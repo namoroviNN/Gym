@@ -1,4 +1,4 @@
-/* Service Worker «Умный дневник тренировок».
+/* Service Worker «GymScope».
    Меняйте CACHE_NAME при каждом изменении списка PRECACHE, старые кэши удаляются при activate.
    localStorage с данными дневника Service Worker не трогает. */
 const CACHE_NAME = 'gym-diary-v3';
