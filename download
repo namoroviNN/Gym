@@ -3,6 +3,3 @@ Thumbs.db
 node_modules/
 .vercel/
 *.log
-# Android signing keys: never commit
-*.jks
-*.keystore
