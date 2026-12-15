@@ -1,0 +1,80 @@
+{
+  "id": "/",
+  "name": "Умный дневник тренировок",
+  "short_name": "Дневник",
+  "description": "Дневник силовых тренировок и кардио: подходы, прогрессия весов по циклам, вес и замеры, аналитика и цели. Без аккаунтов и рекламы, данные хранятся на устройстве.",
+  "lang": "ru",
+  "dir": "ltr",
+  "start_url": "/?source=pwa",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": [
+    "standalone"
+  ],
+  "orientation": "portrait",
+  "background_color": "#09090b",
+  "theme_color": "#09090b",
+  "categories": [
+    "health",
+    "fitness",
+    "lifestyle",
+    "sports"
+  ],
+  "prefer_related_applications": false,
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-maskable-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "/screenshots/01-workout.png",
+      "sizes": "1080x1920",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "Тренировка: подходы, отдых и подсказки веса"
+    },
+    {
+      "src": "/screenshots/02-analytics.png",
+      "sizes": "1080x1920",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "Недельный разбор и аналитика"
+    },
+    {
+      "src": "/screenshots/03-program.png",
+      "sizes": "1080x1920",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "Программа и каталог"
+    },
+    {
+      "src": "/screenshots/04-cardio.png",
+      "sizes": "1080x1920",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "Кардио и цели недели"
+    }
+  ]
+}
