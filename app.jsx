@@ -211,7 +211,7 @@ const Icon = ({ n, size = 20, sw = 2, className = "" }) => (
   </svg>
 );
 
-const APP = { version: '1.7.0', dev: 'DgrD otrYAd', email: 'borys.horlynykyi@gmail.com' };
+const APP = { version: '1.7.1', dev: 'DgrD otrYAd', email: 'borys.horlynykyi@gmail.com' };
 const hostedPages = () => { try { return !!document.querySelector('link[rel="manifest"]') && /^https?:$/.test(window.location.protocol); } catch (e) { return false; } };
 const copyText = async t => { try { await navigator.clipboard.writeText(t); return true; } catch (e) { return false; } };
 const toastBus = { fn: null, undo: null };
@@ -2135,7 +2135,7 @@ function LogTab({ st, setSt, sw, cyc, last, setLast }) {
         const showTop = !!tgt && tgt.id === e.id;
         const showBottom = !!drag && !isDrag && drag.to === dragOthers.length && dragOthers.length > 0 && dragOthers[dragOthers.length - 1].id === e.id;
         return (
-          <section key={e.id} ref={el => { cardRefs.current[e.id] = el; }} className={cardCls + " p-4 relative"} style={isDrag ? { transform: `translateY(${drag.dy}px) scale(1.015)`, zIndex: 25, boxShadow: '0 18px 40px var(--shadow)', borderColor: ACCENT, transition: 'none' } : { ...(allDone ? { borderColor: 'var(--border-accent)', backgroundImage: 'linear-gradient(180deg, var(--accent-soft), transparent 140px)' } : {}), ...(ssRun ? { boxShadow: 'inset 3px 0 0 var(--accent)' } : {}), transition: 'border-color 240ms cubic-bezier(0.22,1,0.36,1)' }}>
+          <section key={e.id} data-sec={day.exercises[0] && day.exercises[0].id === e.id ? 'workout' : undefined} ref={el => { cardRefs.current[e.id] = el; }} className={cardCls + " p-4 relative"} style={isDrag ? { transform: `translateY(${drag.dy}px) scale(1.015)`, zIndex: 25, boxShadow: '0 18px 40px var(--shadow)', borderColor: ACCENT, transition: 'none' } : { ...(allDone ? { borderColor: 'var(--border-accent)', backgroundImage: 'linear-gradient(180deg, var(--accent-soft), transparent 140px)' } : {}), ...(ssRun ? { boxShadow: 'inset 3px 0 0 var(--accent)' } : {}), transition: 'border-color 240ms cubic-bezier(0.22,1,0.36,1)' }}>
             {showTop && <div className="absolute -top-2 left-4 right-4 h-1 rounded-full pointer-events-none" style={{ background: ACCENT }} />}
             {showBottom && <div className="absolute -bottom-2 left-4 right-4 h-1 rounded-full pointer-events-none" style={{ background: ACCENT }} />}
             <div className="flex items-start gap-1">
@@ -6482,6 +6482,23 @@ function MonthCard({ st, setSt }) {
 
 /* Пустые экраны: бледный предпросмотр того, что появится, и одно действие */
 const navBus = { go: null };
+/* Повторное нажатие на активную вкладку: сначала к началу текущего раздела (тренировки, блока, дня), затем в самый верх */
+function smartTop() {
+  try {
+    const y = window.scrollY || 0;
+    if (y < 4) return;
+    const main = document.getElementById('main');
+    if (!main) { window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
+    let els = [...main.querySelectorAll('[data-sec]')];
+    if (!els.length) els = [...main.querySelectorAll('section')].filter(e => !(e.parentElement && e.parentElement.closest('section')));
+    const off = 12;
+    let target = null;
+    els.forEach(e => { const top = e.getBoundingClientRect().top + y; if (top <= y + off + 2 && (target === null || top > target)) target = top; });
+    const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const go = top => window.scrollTo({ top: Math.max(0, top), behavior: reduce ? 'auto' : 'smooth' });
+    if (target !== null && y - (target - off) > 24) go(target - off); else go(0);
+  } catch (e) { try { window.scrollTo(0, 0); } catch (x) {} }
+}
 function Ghost({ kind }) {
   const c = 'var(--accent)', m = 'var(--text-muted)';
   if (kind === 'trend') return (
@@ -7611,7 +7628,7 @@ function App() {
           {tabs.map(([id, label, icon]) => {
             const on = t === id;
             return (
-              <button key={id} onClick={() => { setMenuOpen(false); setTab(id); window.scrollTo(0, 0); }} aria-current={on ? 'page' : undefined} className="flex flex-col items-center gap-1 py-1.5 rounded-[var(--radius-control)]" style={{ color: on ? color : 'var(--text-muted)' }}>
+              <button key={id} onClick={() => { setMenuOpen(false); if (id === t) { smartTop(); return; } setTab(id); window.scrollTo(0, 0); }} aria-current={on ? 'page' : undefined} className="flex flex-col items-center gap-1 py-1.5 rounded-[var(--radius-control)]" style={{ color: on ? color : 'var(--text-muted)' }}>
                 <Icon n={icon} size={26} sw={on ? 2.4 : 1.9} />
                 <span className="text-[11px] font-semibold whitespace-nowrap">{label}</span>
               </button>
@@ -7626,7 +7643,7 @@ function App() {
               {menuItems.map(([id, label, icon]) => {
                 const on = t === id;
                 return (
-                  <button key={id} role="menuitem" onClick={() => { setMenuOpen(false); setTab(id); try { window.scrollTo(0, 0); } catch (e) {} }} aria-current={on ? 'page' : undefined} className="w-full h-12 px-3 rounded-[var(--radius-control)] flex items-center gap-3 text-[15px] font-semibold text-start" style={{ color: on ? color : 'var(--text-primary)', background: on ? 'var(--accent-soft)' : 'transparent', touchAction: 'manipulation', WebkitTapHighlightColor: 'transparent' }}>
+                  <button key={id} role="menuitem" onClick={() => { setMenuOpen(false); if (id === t) { smartTop(); return; } setTab(id); try { window.scrollTo(0, 0); } catch (e) {} }} aria-current={on ? 'page' : undefined} className="w-full h-12 px-3 rounded-[var(--radius-control)] flex items-center gap-3 text-[15px] font-semibold text-start" style={{ color: on ? color : 'var(--text-primary)', background: on ? 'var(--accent-soft)' : 'transparent', touchAction: 'manipulation', WebkitTapHighlightColor: 'transparent' }}>
                     <Icon n={icon} size={20} />{label}
                   </button>
                 );
