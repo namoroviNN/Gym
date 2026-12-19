@@ -1,8 +1,8 @@
 /* Service Worker «GymScope».
    Меняйте CACHE_NAME при каждом изменении списка PRECACHE, старые кэши удаляются при activate.
    localStorage с данными дневника Service Worker не трогает. */
-const CACHE_NAME = 'gym-diary-b3a95703c5';
-const PRECACHE = ['/', '/index.html', '/vendor.js', '/app.b3a95703c5.js', '/app.css', '/fonts/inter.css', '/fonts/Inter-Regular.woff', '/fonts/Inter-Medium.woff', '/fonts/Inter-SemiBold.woff', '/fonts/Inter-Bold.woff', '/fonts/Inter-ExtraBold.woff', '/privacy.html', '/terms.html', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png', '/icon-maskable-192.png', '/icon-maskable-512.png'];
+const CACHE_NAME = 'gym-diary-d4e5f194eb';
+const PRECACHE = ['/', '/index.html', '/vendor.js', '/app.d4e5f194eb.js', '/app.css', '/fonts/inter.css', '/fonts/Inter-Regular.woff', '/fonts/Inter-Medium.woff', '/fonts/Inter-SemiBold.woff', '/fonts/Inter-Bold.woff', '/fonts/Inter-ExtraBold.woff', '/privacy.html', '/terms.html', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png', '/icon-maskable-192.png', '/icon-maskable-512.png'];
 
 /* Раньше приложение брало React и Tailwind с CDN. Теперь они в проекте, список ниже оставлен на случай отката.
    true: кэшируются только эти перечисленные адреса и два хоста шрифтов Google, остальные сторонние запросы не трогаются.
