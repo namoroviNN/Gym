@@ -97,6 +97,8 @@
 <link rel="stylesheet" href="/app.css" />
 <link rel="stylesheet" href="/fonts/inter.css" />
 <link rel="stylesheet" href="/app.css" />
+<link rel="stylesheet" href="/fonts/inter.css" />
+<link rel="stylesheet" href="/app.css" />
 <title>GymScope</title>
 <style>
 :root{color-scheme:dark;
@@ -111,8 +113,8 @@ body{background:var(--bg-app);color:var(--text-primary);font-family:-apple-syste
 .gutter{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 .num{font-variant-numeric:tabular-nums}
 .cur-f{border-color:var(--accent)!important;box-shadow:0 0 0 3px var(--accent-soft)}
-button{cursor:pointer;transition:transform .12s ease,background-color .15s ease,opacity .15s ease}
-button:active:not(:disabled){transform:scale(.95)}
+button{cursor:pointer;transition:transform var(--t-press) var(--ease),background-color var(--dur) var(--ease),color var(--dur) var(--ease),border-color var(--dur) var(--ease),opacity var(--dur) var(--ease)}
+button:active:not(:disabled),[role=button]:active,label[for]:active{transform:scale(.96)}
 button:disabled{opacity:.35;cursor:default}
 input,textarea,select{font:inherit;color:var(--text-primary);outline:none}
 input::placeholder,textarea::placeholder{color:var(--text-muted)}
@@ -126,30 +128,30 @@ input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none}
 input[type=date]{color-scheme:dark}
 .glass{background:var(--bg-glass);border:1px solid var(--border-subtle);-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%)}
 g[role=button]:focus-visible path{stroke:var(--accent);stroke-width:2.5}
-.pop{animation:pop .38s cubic-bezier(.34,1.56,.64,1)}
+.pop{animation:pop 320ms cubic-bezier(.34,1.56,.64,1)}
 @keyframes pop{0%{transform:scale(.3);opacity:0}100%{transform:scale(1);opacity:1}}
 input,textarea{font-variant-numeric:tabular-nums}
 .t-pri{color:var(--text-primary)}.t-sec{color:var(--text-secondary)}.t-mut{color:var(--text-muted)}
 .u{margin-inline-start:4px;font-size:.58em;color:var(--text-secondary);font-weight:500}
 .seg{background:var(--bg-control);border-radius:var(--radius-control)}
-.seg-on{background:var(--accent-soft);color:var(--accent);border:1px solid var(--border-accent)}
+.seg-on{background:var(--accent-soft);color:var(--accent);border:1px solid var(--border-accent)}.seg.glide{position:relative;isolation:isolate}.seg.glide>.seg-ind{position:absolute;left:0;top:0;z-index:0;pointer-events:none;background:var(--accent-soft);border:1px solid var(--border-accent);box-sizing:border-box}.seg.glide>.seg-on{background:transparent;border-color:transparent}.seg.glide>:not(.seg-ind){position:relative;z-index:1}
 .seg-off{background:transparent;color:var(--text-secondary);border:1px solid transparent}
-:root{--ease:cubic-bezier(.22,1,.36,1);--dur:200ms}
+:root{--ease:cubic-bezier(.22,1,.36,1);--ease-exit:cubic-bezier(.4,0,.7,.2);--t-press:110ms;--dur:200ms;--t-open:240ms;--t-exit:170ms;--t-data:420ms}
 button,a,input,select,textarea,[role=button],summary{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
-.seg-on,.seg-off{transition:background-color var(--dur) var(--ease),color var(--dur) var(--ease),border-color var(--dur) var(--ease),transform .12s ease}
-.fold{display:grid;grid-template-rows:0fr;opacity:0;visibility:hidden;transition:grid-template-rows 220ms var(--ease),opacity 220ms var(--ease),visibility 0s linear 220ms}
-.fold.open{grid-template-rows:1fr;opacity:1;visibility:visible;transition:grid-template-rows 220ms var(--ease),opacity 220ms var(--ease),visibility 0s}
+.seg-on,.seg-off{transition:background-color var(--dur) var(--ease),color var(--dur) var(--ease),border-color var(--dur) var(--ease),transform var(--t-press) var(--ease)}
+.fold{display:grid;grid-template-rows:0fr;opacity:0;visibility:hidden;transition:grid-template-rows var(--t-open) var(--ease),opacity var(--t-open) var(--ease),visibility 0s linear var(--t-open)}
+.fold.open{grid-template-rows:1fr;opacity:1;visibility:visible;transition:grid-template-rows var(--t-open) var(--ease),opacity var(--t-open) var(--ease),visibility 0s}
 .fold>.fold-in{overflow:hidden;min-height:0;margin:-4px;padding:4px}
-.hist{display:grid;grid-template-rows:0fr;opacity:0;visibility:hidden;transition:grid-template-rows 200ms var(--ease),opacity 200ms var(--ease),visibility 0s linear 200ms}
-.hist.open{grid-template-rows:1fr;opacity:1;visibility:visible;transition:grid-template-rows 200ms var(--ease),opacity 200ms var(--ease),visibility 0s}
+.hist{display:grid;grid-template-rows:0fr;opacity:0;visibility:hidden;transition:grid-template-rows var(--t-open) var(--ease),opacity var(--t-open) var(--ease),visibility 0s linear var(--t-open)}
+.hist.open{grid-template-rows:1fr;opacity:1;visibility:visible;transition:grid-template-rows var(--t-open) var(--ease),opacity var(--t-open) var(--ease),visibility 0s}
 .hist>.hist-in{overflow:hidden;min-height:0}
-.enter{animation:enter 220ms var(--ease)}
-[role=dialog]>.enter,.sheet{animation:sheet 260ms var(--ease)}
+.enter{animation:enter var(--t-open) var(--ease)}.page{animation:page var(--t-open) var(--ease)}
+[role=dialog]>.enter,.sheet{animation:sheet var(--t-open) var(--ease)}
 @keyframes sheet{from{opacity:0;transform:translateY(28px) scale(.985)}to{opacity:1;transform:none}}
-@keyframes enter{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes page{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}@keyframes fade-out{to{opacity:0}}@keyframes sheet-out{to{opacity:0;transform:translateY(20px) scale(.985)}}@keyframes pop-out{to{opacity:0;transform:translateY(6px) scale(.97)}}.leaving{pointer-events:none!important;animation:fade-out var(--t-exit) var(--ease-exit) forwards}.leaving [role=dialog]>.enter,.leaving [role=dialog].enter,.leaving>.enter,.leaving .sheet,.leaving[role=dialog]>div{animation:sheet-out var(--t-exit) var(--ease-exit) forwards}.leaving[role=menu],.leaving[data-exit]{animation:pop-out var(--t-exit) var(--ease-exit) forwards}@keyframes enter{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 .h1{font-size:30px;font-weight:700;letter-spacing:-.02em;line-height:1.15}
 @media print{nav,.fixed{display:none!important}.min-h-screen{min-height:0!important}main{padding-bottom:0!important}}
-@media (prefers-reduced-motion:reduce){.skip{transition:none}button{transition:none}.pop{animation:none}.enter{animation:none}[role=dialog]>.enter,.sheet{animation:none}.fold,.fold.open,.hist,.hist.open,.seg-on,.seg-off{transition:none}}
+@media (prefers-reduced-motion:reduce){.skip{transition:none}button{transition:none}.pop{animation:none}.enter,.page,.leaving,.leaving *{animation:none!important}[role=dialog]>.enter,.sheet{animation:none}.fold,.fold.open,.hist,.hist.open,.seg-on,.seg-off{transition:none}}
 
 [dir=rtl] .rtl-flip{transform:scaleX(-1)}
 [dir=rtl] .num,[dir=rtl] .tm{direction:ltr;unicode-bidi:isolate}
@@ -211,7 +213,7 @@ button,a,input,select,textarea,[role=button],summary{touch-action:manipulation;-
 })();
 </script>
 <script src="/vendor.js"></script>
-<script src="/app.d4e5f194eb.js"></script>
+<script src="/app.4b88c598b0.js"></script>
 
 </body>
 </html>

@@ -1,5 +1,5 @@
 
-const { useState, useEffect, useRef, useMemo } = React;
+const { useState, useEffect, useRef, useMemo, useLayoutEffect } = React;
 const KEY = 'smart-training-diary-v1';
 
 /* ---------- i18n: i18next (CDN) + запасной мини-движок с тем же API ---------- */
@@ -234,7 +234,7 @@ const SET_COLS = 'clamp(26px,8vw,32px) minmax(0,1fr) minmax(0,1fr) clamp(42px,13
 const SET_COLS_F = 'clamp(28px,8vw,36px) minmax(0,1fr) minmax(0,1fr) clamp(44px,14vw,64px) clamp(48px,15vw,56px)';
 const NARROW_FS = 'clamp(14px,4.4vw,17px)'; /* поля даты/времени на экранах 320px */
 const SET_FS = 'clamp(15px,4.6vw,17px)', SET_FS_F = 'clamp(17px,5.8vw,22px)';
-const APP = { version: '1.10.0', dev: 'DgrD otrYAd', email: 'borys.horlynykyi@gmail.com' };
+const APP = { version: '1.11.0', dev: 'DgrD otrYAd', email: 'borys.horlynykyi@gmail.com' };
 const hostedPages = () => { try { return !!document.querySelector('link[rel="manifest"]') && /^https?:$/.test(window.location.protocol); } catch (e) { return false; } };
 const copyText = async t => { try { await navigator.clipboard.writeText(t); return true; } catch (e) { return false; } };
 const toastBus = { fn: null, undo: null };
@@ -1214,7 +1214,7 @@ function Ring({ value, color, size = 84, stroke = 10, children }) {
     <div className="relative shrink-0" style={{ width: size, height: size }}>
       <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} style={{ transform: 'rotate(-90deg)' }}>
         <circle cx={size / 2} cy={size / 2} r={r} fill="none" strokeWidth={stroke} style={{ stroke: 'var(--accent-soft)' }} />
-        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={color} strokeWidth={stroke} strokeLinecap="round" strokeDasharray={c} strokeDashoffset={c * (1 - v)} style={{ transition: 'stroke-dashoffset .5s ease, opacity .2s ease', opacity: v > 0 ? 1 : 0 }} />
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={color} strokeWidth={stroke} strokeLinecap="round" strokeDasharray={c} strokeDashoffset={c * (1 - v)} style={{ transition: 'stroke-dashoffset var(--t-data) var(--ease), opacity var(--dur) var(--ease)', opacity: v > 0 ? 1 : 0 }} />
       </svg>
       <div className="absolute inset-0 flex items-center justify-center">{children}</div>
     </div>
@@ -1886,7 +1886,7 @@ function LogTab({ st, setSt, sw, cyc, last, setLast }) {
       </button>
     );
   };
-  const addSet = id => updateSets(id, a => [...a, { w: a.length && !a[a.length - 1].wu ? a[a.length - 1].w : '', r: '', rir: 2, done: false, d: null, wu: false }]);
+  const addSet = id => updateSets(id, a => { FRESH.k = id + ':' + a.length; FRESH.t = Date.now(); return [...a, { w: a.length && !a[a.length - 1].wu ? a[a.length - 1].w : '', r: '', rir: 2, done: false, d: null, wu: false }]; });
   const delSet = id => undoable(i18t("Set removed")) || updateSets(id, a => a.filter(x => !x.wu).length > 1 && !a[a.length - 1].wu ? a.slice(0, -1) : a);
   const editNote = (id, note) => setSt(p => ({ ...p, program: p.program.map(d => ({ ...d, exercises: d.exercises.map(x => x.id === id ? { ...x, note } : x) })) }));
 
@@ -2080,7 +2080,7 @@ function LogTab({ st, setSt, sw, cyc, last, setLast }) {
             {sets.map((s, i) => (
               <React.Fragment key={i}>
                 {!s.wu && i > 0 && sets[i - 1].wu && <div className="flex items-center gap-2 py-0.5"><div className="h-px flex-1 bg-[var(--border-subtle)]" /><span className="text-[12px] font-medium t-sec">{i18t("Working sets")}</span><div className="h-px flex-1 bg-[var(--border-subtle)]" /></div>}
-                <div className="grid gap-2 items-center" style={{ gridTemplateColumns: SET_COLS_F, opacity: s.done ? 0.72 : 1 }}>
+                <div className={'grid gap-2 items-center' + (isFresh(focusEx.id, i) ? ' enter' : '')} style={{ gridTemplateColumns: SET_COLS_F, opacity: s.done ? 0.72 : 1 }}>
                   <span className="num text-[15px] font-bold text-center" style={{ color: s.wu ? 'var(--text-muted)' : 'var(--text-primary)' }}>{s.wu ? i18t("W") + (wuIdx(i) + 1) : wIdx(i) + 1}</span>
                   <WInput aria-label={i18t("Weight, set ") + (i + 1)} id={'fw-' + i} className={'rounded-[var(--radius-control)] h-14 w-full px-1 text-center font-semibold num ' + fld(s, i)} style={{ fontSize: SET_FS_F }} placeholder={phW(s, i)} kg={s.w} onKg={v => setField(focusEx.id, i, { w: v })} />
                   <input aria-label={i18t("Reps, set ") + (i + 1)} id={'fr-' + i} inputMode="numeric" className={'rounded-[var(--radius-control)] h-14 w-full px-1 text-center font-semibold num ' + fld(s, i)} style={{ fontSize: SET_FS_F }} placeholder={phR(s, i)} value={s.r} onFocus={selAll} onChange={ev => setField(focusEx.id, i, { r: ev.target.value.replace(/[^0-9]/g, '') })} />
@@ -2217,7 +2217,7 @@ function LogTab({ st, setSt, sw, cyc, last, setLast }) {
           </div>
         </div>
         <div className="h-2 rounded-full bg-[var(--border-subtle)] mt-2 overflow-hidden" role="progressbar" aria-valuemin={0} aria-valuemax={total} aria-valuenow={done} aria-label={i18t("Working sets completed")}>
-          <div className="h-full rounded-full" style={{ width: pctDone + '%', background: ACCENT, transition: 'width .4s ease' }} />
+          <div className="h-full rounded-full" style={{ width: pctDone + '%', background: ACCENT, transition: 'width var(--t-data) var(--ease)' }} />
         </div>
         {total > 0 && done === total && <button onClick={() => setSummary(true)} className="mt-3 w-full h-11 rounded-[var(--radius-control)] text-[14px] font-semibold flex items-center justify-center gap-1.5" style={{ ...tapStyle, background: 'var(--accent-soft)', color: 'var(--accent)', border: '1px solid var(--border-accent)' }}><Icon n="check" size={15} sw={2.6} />{ci ? i18t("Summary") : i18t("Finish")}</button>}
       </div>
@@ -2255,7 +2255,7 @@ function LogTab({ st, setSt, sw, cyc, last, setLast }) {
         const showTop = !!tgt && tgt.id === e.id;
         const showBottom = !!drag && !isDrag && drag.to === dragOthers.length && dragOthers.length > 0 && dragOthers[dragOthers.length - 1].id === e.id;
         return (
-          <section key={e.id} data-sec={day.exercises[0] && day.exercises[0].id === e.id ? 'workout' : undefined} ref={el => { cardRefs.current[e.id] = el; }} className={cardCls + " p-4 relative"} style={isDrag ? { transform: `translateY(${drag.dy}px) scale(1.015)`, zIndex: 25, boxShadow: '0 18px 40px var(--shadow)', borderColor: ACCENT, transition: 'none' } : { ...(allDone ? { borderColor: 'var(--border-accent)', backgroundImage: 'linear-gradient(180deg, var(--accent-soft), transparent 140px)' } : {}), ...(ssRun ? { boxShadow: 'inset 3px 0 0 var(--accent)' } : {}), transition: 'border-color 240ms cubic-bezier(0.22,1,0.36,1)' }}>
+          <section key={e.id} data-sec={day.exercises[0] && day.exercises[0].id === e.id ? 'workout' : undefined} ref={el => { cardRefs.current[e.id] = el; }} className={cardCls + " p-4 relative"} style={isDrag ? { transform: `translateY(${drag.dy}px) scale(1.015)`, zIndex: 25, boxShadow: '0 18px 40px var(--shadow)', borderColor: ACCENT, transition: 'none' } : { ...(allDone ? { borderColor: 'var(--border-accent)', backgroundImage: 'linear-gradient(180deg, var(--accent-soft), transparent 140px)' } : {}), ...(ssRun ? { boxShadow: 'inset 3px 0 0 var(--accent)' } : {}), transition: 'border-color var(--dur) var(--ease)' }}>
             {showTop && <div className="absolute -top-2 left-4 right-4 h-1 rounded-full pointer-events-none" style={{ background: ACCENT }} />}
             {showBottom && <div className="absolute -bottom-2 left-4 right-4 h-1 rounded-full pointer-events-none" style={{ background: ACCENT }} />}
             <div className="flex items-start gap-1">
@@ -2278,8 +2278,8 @@ function LogTab({ st, setSt, sw, cyc, last, setLast }) {
             })()}
             <HistPanel items={histOpen[e.id] !== undefined ? exHistory(st, e, dispName, !!sub) : []} open={!!histOpen[e.id]} onClose={() => toggleHist(e.id)} name={dispName} extra={histOpen[e.id] ? <GoalSlot st={st} setSt={setSt} name={dispName} /> : null} />
             <GoalLine st={st} name={dispName} />
-            {techOpen[e.id] && libFor(e) && (() => { const lb = libFor(e); return (
-              <div className="mt-3 p-3 rounded-[var(--radius-control)] bg-[var(--bg-control)] enter flex gap-3">
+            <Reveal open={!!(techOpen[e.id] && libFor(e))}>{libFor(e) && (() => { const lb = libFor(e); return (
+              <div className="mt-3 p-3 rounded-[var(--radius-control)] bg-[var(--bg-control)] flex gap-3">
                 {POSE_OF[lb.name] && <div className="shrink-0 rounded-[12px] bg-[var(--bg-card)] p-1 self-start"><ExPose lib={lb} size={96} label={i18t("Diagram: {{n}}", { n: i18t(lb.name) })} /></div>}
                 <div className="min-w-0 flex-1">
                   <div className="flex items-start justify-between gap-2"><div className="text-[14px] font-semibold">{i18t("How to perform")}</div><button aria-label={i18t("Close")} onClick={() => setTechOpen(o => ({ ...o, [e.id]: false }))} className="shrink-0 -mt-1 -me-1 w-8 h-8 rounded-full flex items-center justify-center t-sec" style={tapStyle}><Icon n="x" size={15} /></button></div>
@@ -2287,9 +2287,9 @@ function LogTab({ st, setSt, sw, cyc, last, setLast }) {
                   <p className="text-[13px] leading-snug mt-1.5"><span style={{ color: 'var(--accent)', fontWeight: 600 }}>{i18t("Tip")}: </span>{i18t(lb.t)}</p>
                 </div>
               </div>
-            ); })()}
-            {moreOpen[e.id] && !isCol && (
-              <div role="menu" aria-label={i18t("Exercise options")} onKeyDown={ev => { if (ev.key === 'Escape') setMoreOpen(o => ({ ...o, [e.id]: false })); }} className="mt-3 enter overflow-hidden rounded-[var(--radius-control)] bg-[var(--bg-control)] divide-y divide-[color:var(--border-subtle)]">
+            ); })()}</Reveal>
+            <Reveal open={!!moreOpen[e.id] && !isCol}>{(
+              <div role="menu" aria-label={i18t("Exercise options")} onKeyDown={ev => { if (ev.key === 'Escape') setMoreOpen(o => ({ ...o, [e.id]: false })); }} className="mt-3 overflow-hidden rounded-[var(--radius-control)] bg-[var(--bg-control)] divide-y divide-[color:var(--border-subtle)]">
                 {libFor(e) && <button role="menuitem" onClick={() => { setTechOpen(o => ({ ...o, [e.id]: !o[e.id] })); setMoreOpen(o => ({ ...o, [e.id]: false })); }} className="w-full h-12 px-4 text-start text-[15px] font-medium flex items-center gap-3 t-pri" style={{ touchAction: 'manipulation', WebkitTapHighlightColor: 'transparent' }}><span className="flex t-sec"><Icon n="eye" size={18} /></span>{i18t("How to perform")}</button>}
                 <button role="menuitem" onClick={() => { setFocus(e.id); setMoreOpen(o => ({ ...o, [e.id]: false })); }} className="w-full h-12 px-4 text-start text-[15px] font-medium flex items-center gap-3 t-pri" style={{ touchAction: 'manipulation', WebkitTapHighlightColor: 'transparent' }}><span className="flex t-sec"><Icon n="expand" size={18} /></span>{i18t("Single-exercise mode")}</button>
                 {!sub && <button role="menuitem" onClick={() => { setSubOpen(o => o === e.id ? null : e.id); setMoreOpen(o => ({ ...o, [e.id]: false })); }} className="w-full h-12 px-4 text-start text-[15px] font-medium flex items-center gap-3 t-pri" style={{ touchAction: 'manipulation', WebkitTapHighlightColor: 'transparent' }}><span className="flex t-sec"><Icon n="swap" size={18} /></span>{i18t("Swap for today")}</button>}
@@ -2297,7 +2297,7 @@ function LogTab({ st, setSt, sw, cyc, last, setLast }) {
                 {!(e.note || noteOpen[e.id]) && <button role="menuitem" onClick={() => { setNoteOpen(o => ({ ...o, [e.id]: true })); setMoreOpen(o => ({ ...o, [e.id]: false })); }} className="w-full h-12 px-4 text-start text-[15px] font-medium flex items-center gap-3 t-pri" style={{ touchAction: 'manipulation', WebkitTapHighlightColor: 'transparent' }}><span className="flex t-sec"><Icon n="plus" size={18} sw={2.4} /></span>{i18t("Note / machine setup")}</button>}
                 {!isSimple(st) && !metaOf(e.id).on && <button role="menuitem" onClick={() => { toggleDisc(e.id); setMoreOpen(o => ({ ...o, [e.id]: false })); }} className="w-full h-12 px-4 text-start text-[15px] font-medium flex items-center gap-3 t-pri" style={{ touchAction: 'manipulation', WebkitTapHighlightColor: 'transparent' }}><span className="flex t-sec"><Icon n="warn" size={18} /></span>{i18t("Discomfort")}</button>}
               </div>
-            )}
+            )}</Reveal>
             <div className={'fold' + (!isCol ? ' open' : '')} aria-hidden={isCol}><div className="fold-in">
             {(sub || ssRun) && <div className="mt-1 flex items-center gap-2 flex-wrap">
               {sub ? (
@@ -2353,7 +2353,7 @@ function LogTab({ st, setSt, sw, cyc, last, setLast }) {
                 <React.Fragment key={i}>
                   {!s.wu && i > 0 && sets[i - 1].wu && <div className="flex items-center gap-2 py-0.5"><div className="h-px flex-1 bg-[var(--border-subtle)]" /><span className="text-[12px] font-medium t-sec">{i18t("Working sets")}</span><div className="h-px flex-1 bg-[var(--border-subtle)]" /></div>}
                   {i === 0 && s.done && s.rest > 0 && <RestChip sec={s.rest} label={i18t("Rest before exercise")} />}
-                  <div className={'grid gap-2 items-center' + (s.wu ? '' : '')} style={{ gridTemplateColumns: SET_COLS }}>
+                  <div className={'grid gap-2 items-center' + (isFresh(e.id, i) ? ' enter' : '')} style={{ gridTemplateColumns: SET_COLS }}>
                     <span aria-label={s.wu ? i18t("Warm-up set ") + (wuIdx(i) + 1) : i18t("Working set ") + (wIdx(i) + 1)} className="num text-[14px] font-bold text-center" style={{ color: s.wu ? 'var(--text-muted)' : 'var(--text-primary)', opacity: s.done ? 0.72 : 1 }}>{s.wu ? i18t("W") + (wuIdx(i) + 1) : wIdx(i) + 1}</span>
                     <WInput aria-label={i18t("Weight, set {{n}}", { n: i + 1 })} id={`w-${e.id}-${i}`} className={'rounded-[var(--radius-control)] h-12 w-full px-1 text-center font-semibold num ' + fld(s, i)} style={{ opacity: s.done ? 0.72 : 1, fontSize: SET_FS }} placeholder={phW(s, i)} kg={s.w} onKg={v => setField(e.id, i, { w: v })} />
                     <input aria-label={i18t("Reps, set {{n}}", { n: i + 1 })} id={`r-${e.id}-${i}`} inputMode="numeric" className={'rounded-[var(--radius-control)] h-12 w-full px-1 text-center font-semibold num ' + fld(s, i)} style={{ opacity: s.done ? 0.72 : 1, fontSize: SET_FS }} placeholder={phR(s, i)} value={s.r} onFocus={selAll} onChange={ev => setField(e.id, i, { r: ev.target.value.replace(/[^0-9]/g, '') })} />
@@ -2469,7 +2469,7 @@ function ProgramEditor({ st, setSt, onCatalog, onBuild, onMode, onPlan }) {
               <span className="block text-[17px] font-semibold truncate">{d.name || i18t("Workout")}</span>
               <span className="block text-[13px] t-sec truncate num">{d.exercises.length ? i18t("Exercises: {{n}}", { n: d.exercises.length }) + ' · ' + d.exercises.map(x => x.name).join(', ') : i18t("No exercises yet")}</span>
             </span>
-            <span className="shrink-0 flex t-mut" style={{ transform: dayOpen[d.id] ? 'rotate(180deg)' : 'none', transition: 'transform 200ms cubic-bezier(0.22,1,0.36,1)' }}><Icon n="chevd" size={20} /></span>
+            <span className="shrink-0 flex t-mut" style={{ transform: dayOpen[d.id] ? 'rotate(180deg)' : 'none', transition: 'transform var(--t-open) var(--ease)' }}><Icon n="chevd" size={20} /></span>
           </button></h2>
           <div id={`day-${d.id}`} className={'fold' + (dayOpen[d.id] ? ' open' : '')} aria-hidden={!dayOpen[d.id]}><div className="fold-in"><div className="px-4 pb-4 pt-1 space-y-3">
           <label className="block"><span className="text-[13px] font-medium t-sec">{i18t("Day name")}</span>
@@ -2909,7 +2909,7 @@ function PlannerView({ st, setSt, onBack }) {
               <span className="block text-[16px] font-semibold truncate">{i18t("Week {{w}}", { w })} · {WEEKS[w - 1].name}</span>
               <span className="block text-[13px] t-sec truncate num">{WEEKS[w - 1].lo}–{WEEKS[w - 1].hi} {i18t("reps")} · {doneN === list.length && list.length ? i18t("all done") : dated.length ? (dated.length === 1 ? shortDate(dated[0]) : shortDate(dated[0]) + ' – ' + shortDate(dated[dated.length - 1])) + (dated.length < list.length ? ' · ' + i18t("{{n}} without a date", { n: list.length - dated.length }) : '') : i18t("no dates")}</span>
             </span>
-            <span className="shrink-0 flex t-mut" style={{ transform: open ? 'rotate(180deg)' : 'none', transition: 'transform 200ms cubic-bezier(0.22,1,0.36,1)' }}><Icon n="chevd" size={20} /></span>
+            <span className="shrink-0 flex t-mut" style={{ transform: open ? 'rotate(180deg)' : 'none', transition: 'transform var(--t-open) var(--ease)' }}><Icon n="chevd" size={20} /></span>
           </button></h2>
           <div id={'pw-' + w} className={'fold' + (open ? ' open' : '')} aria-hidden={!open}><div className="fold-in"><div className="px-3 pb-3 space-y-1">
             {list.map(x => (
@@ -2936,7 +2936,7 @@ function PlannerView({ st, setSt, onBack }) {
             <div key={h.id} className="rounded-[var(--radius-control)] overflow-hidden" style={{ background: 'var(--bg-control)', borderLeft: '3px solid ' + (h.lvl === 'warn' ? 'var(--accent)' : h.lvl === 'ok' ? 'var(--accent-mid)' : 'var(--border-subtle)') }}>
               <button onClick={() => setHOpen(o => ({ ...o, [h.id]: !o[h.id] }))} aria-expanded={!!hOpen[h.id]} className="w-full px-3 py-2.5 flex items-center gap-2 text-start" style={tapStyle}>
                 <span className="flex-1 min-w-0 text-[14px] font-semibold leading-snug">{h.title}</span>
-                <span className="shrink-0 flex t-mut" style={{ transform: hOpen[h.id] ? 'rotate(180deg)' : 'none', transition: 'transform 200ms cubic-bezier(0.22,1,0.36,1)' }}><Icon n="chevd" size={18} /></span>
+                <span className="shrink-0 flex t-mut" style={{ transform: hOpen[h.id] ? 'rotate(180deg)' : 'none', transition: 'transform var(--t-open) var(--ease)' }}><Icon n="chevd" size={18} /></span>
               </button>
               <div className={'fold' + (hOpen[h.id] ? ' open' : '')} aria-hidden={!hOpen[h.id]}><div className="fold-in"><div className="px-3 pb-2.5">
                 <p className="text-[13px] t-sec leading-snug">{h.why}</p>
@@ -2953,7 +2953,7 @@ function PlannerView({ st, setSt, onBack }) {
         <h2><button onClick={() => setQOpen(o => !o)} aria-expanded={qOpen} aria-controls="pq" className="w-full px-4 py-3 flex items-center gap-3 text-start" style={tapStyle}>
           <span className="shrink-0 w-9 h-9 rounded-full flex items-center justify-center" style={{ background: 'var(--accent-soft)', color: 'var(--accent)' }}><Icon n="list" size={17} /></span>
           <span className="flex-1 min-w-0"><span className="block text-[16px] font-semibold truncate">{i18t("Quick fill")}</span><span className="block text-[13px] t-sec truncate">{i18t("Mon Wed Fri")} · {i18t("Tue Thu Sat")} · {i18t("Mon Thu Sat")}</span></span>
-          <span className="shrink-0 flex t-mut" style={{ transform: qOpen ? 'rotate(180deg)' : 'none', transition: 'transform 200ms cubic-bezier(0.22,1,0.36,1)' }}><Icon n="chevd" size={20} /></span>
+          <span className="shrink-0 flex t-mut" style={{ transform: qOpen ? 'rotate(180deg)' : 'none', transition: 'transform var(--t-open) var(--ease)' }}><Icon n="chevd" size={20} /></span>
         </button></h2>
         <div id="pq" className={'fold' + (qOpen ? ' open' : '')} aria-hidden={!qOpen}><div className="fold-in"><div className="px-4 pb-4">
           <p className="text-[13px] t-sec">{i18t("Places all remaining workouts from today on the chosen weekdays. Done ones stay as they are.")}</p>
@@ -3127,17 +3127,17 @@ function ExHint({ lib }) {
     <div>
       <button aria-expanded={open} onClick={() => setOpen(o => !o)} className="h-8 -ms-0.5 px-0.5 inline-flex items-center gap-1.5 text-[12px] font-semibold" style={{ ...btnBack, color: 'var(--accent)' }}>
         {i18t("How to perform")}
-        <span style={{ display: 'flex', transform: open ? 'rotate(180deg)' : 'none', transition: 'transform var(--dur) var(--ease)' }}><Icon n="chevd" size={14} /></span>
+        <span style={{ display: 'flex', transform: open ? 'rotate(180deg)' : 'none', transition: 'transform var(--t-open) var(--ease)' }}><Icon n="chevd" size={14} /></span>
       </button>
-      {open && (
-        <div className="enter pt-1 pb-1">
+      <Reveal open={open}>{(
+        <div className="pt-1 pb-1">
           {POSE_OF[lib.name] && <div className="float-end ms-3 mb-1 rounded-[var(--radius-control)] bg-[var(--bg-card)] p-1"><ExPose lib={lib} size={104} label={i18t("Diagram: {{n}}", { n: i18t(lib.name) })} /></div>}
           <p className="text-[13px] leading-snug t-pri">{i18t(lib.d)}</p>
           <p className="mt-2 text-[13px] leading-snug rounded-[var(--radius-control)] px-3 py-2" style={{ background: 'var(--accent-soft)' }}><span style={{ color: 'var(--accent)', fontWeight: 600 }}>{i18t("Tip")}: </span>{i18t(lib.t)}</p>
           {mus.length > 0 && <div className="mt-2 flex flex-wrap gap-1">{mus.map(m => <CatChip key={m}>{m}</CatChip>)}</div>}
           <div style={{ clear: 'both' }} />
         </div>
-      )}
+      )}</Reveal>
     </div>
   );
 }
@@ -3679,7 +3679,7 @@ function BodyMeasures({ st, setSt }) {
               <div className="grid grid-cols-2 gap-3 mt-3">{BODY_MAIN.map(fld)}</div>
               <button onClick={() => setMoreF(o => !(o || filled > 0))} aria-expanded={opn} aria-controls="bm-more" className="mt-3 w-full h-11 px-3 rounded-[var(--radius-control)] bg-[var(--bg-control)] flex items-center justify-between text-[14px] font-semibold" style={tapStyle}>
                 <span>{i18t("Other measurements")}{filled > 0 && <span className="num t-sec font-medium">{' · ' + filled}</span>}</span>
-                <span className="t-sec" style={{ display: 'inline-flex', transform: opn ? 'rotate(90deg)' : 'none', transition: 'transform 200ms cubic-bezier(0.22,1,0.36,1)' }}><Icon n="right" size={18} /></span>
+                <span className="t-sec" style={{ display: 'inline-flex', transform: opn ? 'rotate(90deg)' : 'none', transition: 'transform var(--t-open) var(--ease)' }}><Icon n="right" size={18} /></span>
               </button>
               <div id="bm-more" className={'fold' + (opn ? ' open' : '')} aria-hidden={!opn}><div className="fold-in">
                 <div className="grid grid-cols-2 gap-3 mt-3">{extra.map(fld)}</div>
@@ -3737,7 +3737,7 @@ function BodyMeasures({ st, setSt }) {
             {withData.some(id => !BODY_MAIN.includes(id)) && (
               <button onClick={() => setMoreR(o => !o)} aria-expanded={moreR} className="mt-1 h-10 px-1 flex items-center gap-1.5 text-[14px] font-semibold" style={{ ...tapStyle, color: 'var(--accent)' }}>
                 {moreR ? i18t("Hide other measurements") : i18t("Show other measurements ({{n}})", { n: withData.filter(id => !BODY_MAIN.includes(id)).length })}
-                <span style={{ display: 'inline-flex', transform: moreR ? 'rotate(-90deg)' : 'rotate(90deg)', transition: 'transform 200ms cubic-bezier(0.22,1,0.36,1)' }}><Icon n="right" size={16} /></span>
+                <span style={{ display: 'inline-flex', transform: moreR ? 'rotate(-90deg)' : 'rotate(90deg)', transition: 'transform var(--t-open) var(--ease)' }}><Icon n="right" size={16} /></span>
               </button>
             )}
           </div>
@@ -3838,7 +3838,7 @@ function WeightTab({ st, setSt }) {
             {target > 0 && prog != null && (
               <div className="mt-3">
                 <div className="flex justify-between text-[13px]"><span className="font-semibold">{reached ? i18t("Target reached") : i18t("To go: {{n}} {{u}}", { n: fmtN(Math.round(Math.abs(cv(latest.kg - target)) * 10) / 10), u: wLab() })}</span><span className="t-sec num">{i18t("Target")} {disp(target)}</span></div>
-                <div className="mt-2 h-2 rounded-full overflow-hidden" style={{ background: 'var(--accent-soft)' }} role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(prog * 100)}><div style={{ width: Math.round(prog * 100) + '%', height: '100%', background: 'var(--accent)', borderRadius: 999, transition: 'width var(--dur) var(--ease)' }} /></div>
+                <div className="mt-2 h-2 rounded-full overflow-hidden" style={{ background: 'var(--accent-soft)' }} role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(prog * 100)}><div style={{ width: Math.round(prog * 100) + '%', height: '100%', background: 'var(--accent)', borderRadius: 999, transition: 'width var(--t-data) var(--ease)' }} /></div>
               </div>
             )}
           </>
@@ -4008,7 +4008,7 @@ function PeriodCard({ st, setSt }) {
         <div className="mt-2 space-y-1.5">
           {rv.hints.map((h, k) => (
             <div key={k} className="rounded-[10px] overflow-hidden" style={{ background: 'var(--bg-card)', borderLeft: '3px solid ' + (h.lvl === 'warn' ? 'var(--accent)' : h.lvl === 'ok' ? 'var(--accent-mid)' : 'var(--border-subtle)') }}>
-              <button onClick={() => setWhy(o => ({ ...o, [k]: !o[k] }))} aria-expanded={!!why[k]} className="w-full px-3 py-2 flex items-center gap-2 text-start" style={tapStyle}><span className="flex-1 min-w-0 text-[13px] font-semibold leading-snug">{h.title}</span><span className="shrink-0 flex t-mut" style={{ transform: why[k] ? 'rotate(180deg)' : 'none', transition: 'transform 200ms cubic-bezier(0.22,1,0.36,1)' }}><Icon n="chevd" size={16} /></span></button>
+              <button onClick={() => setWhy(o => ({ ...o, [k]: !o[k] }))} aria-expanded={!!why[k]} className="w-full px-3 py-2 flex items-center gap-2 text-start" style={tapStyle}><span className="flex-1 min-w-0 text-[13px] font-semibold leading-snug">{h.title}</span><span className="shrink-0 flex t-mut" style={{ transform: why[k] ? 'rotate(180deg)' : 'none', transition: 'transform var(--t-open) var(--ease)' }}><Icon n="chevd" size={16} /></span></button>
               <div className={'fold' + (why[k] ? ' open' : '')} aria-hidden={!why[k]}><div className="fold-in"><div className="px-3 pb-2">
                 <p className="text-[13px] t-sec leading-snug">{h.why}</p>
                 {h.alt.length > 0 && <ul className="mt-1 space-y-0.5">{h.alt.map((a, j) => <li key={j} className="text-[13px] leading-snug flex gap-2"><span className="t-mut">•</span><span>{a}</span></li>)}</ul>}
@@ -4024,6 +4024,124 @@ function PeriodCard({ st, setSt }) {
 }
 
 /* Сворачиваемая карточка в едином стиле: строка-заголовок с иконкой и сводкой, содержимое выезжает */
+const reduceMotion = () => { try { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) { return false; } };
+/* Плавное изменение высоты блока от прежней к новой (та же длительность и кривая, что у раскрывающихся карточек) */
+function animateHeight(el, from) {
+  try {
+    const to = el.scrollHeight;
+    if (!from || Math.abs(to - from) < 2) return;
+    el.style.height = from + 'px'; el.style.overflow = 'hidden'; el.style.transition = 'none';
+    void el.offsetHeight;
+    el.style.transition = 'height var(--t-open) var(--ease)';
+    el.style.height = to + 'px';
+    let done = false;
+    const end = () => { if (done) return; done = true; el.style.height = ''; el.style.overflow = ''; el.style.transition = ''; el.removeEventListener('transitionend', onEnd); };
+    const onEnd = ev => { if (ev.target === el && ev.propertyName === 'height') end(); };
+    el.addEventListener('transitionend', onEnd);
+    setTimeout(end, 400);
+  } catch (e) {}
+}
+/* Исчезновение окон, меню и уведомлений. React убирает их из DOM сразу, поэтому на миг ставим на их место
+   неинтерактивную копию, она проигрывает анимацию ухода и удаляется. Встроенные в поток элементы не трогаем */
+function installExitGhosts() {
+  const MO = typeof window !== "undefined" && window.MutationObserver;
+  if (!MO || window.__exitGhosts || !document.body) return;
+  window.__exitGhosts = true;
+  const want = n => {
+    if (!n || n.nodeType !== 1 || n.classList.contains('leaving')) return false;
+    if (n.matches('[role=dialog],[role=menu],[data-exit]')) return true;
+    if (n.matches('.fixed') && n.querySelector(':scope > [role=dialog], :scope > div > [role=dialog]')) return true;
+    return false;
+  };
+  const mo = new MO(list => {
+    if (reduceMotion()) return;
+    list.forEach(m => {
+      const parent = m.target;
+      if (!parent || !parent.isConnected) return;
+      m.removedNodes.forEach(n => {
+        if (!want(n)) return;
+        let g;
+        try {
+          g = n.cloneNode(true);
+          g.classList.add('leaving'); g.setAttribute('aria-hidden', 'true'); g.setAttribute('inert', '');
+          g.removeAttribute('id'); g.querySelectorAll('[id]').forEach(x => x.removeAttribute('id'));
+          const ref = m.nextSibling && m.nextSibling.parentNode === parent ? m.nextSibling : null;
+          parent.insertBefore(g, ref);
+        } catch (e) { return; }
+        const pos = window.getComputedStyle(g).position;
+        if (pos !== 'fixed' && pos !== 'absolute') {
+          const alone = n.matches('[data-exit]') && ![...parent.children].some(c => c !== g && !c.classList.contains('leaving'));
+          if (!alone) { g.remove(); return; }
+        }
+        let gone = false;
+        const kill = () => { if (!gone) { gone = true; try { g.remove(); } catch (e) {} } };
+        g.addEventListener('animationend', ev => { if (ev.target === g) kill(); });
+        setTimeout(kill, 450);
+      });
+    });
+  });
+  mo.observe(document.body, { childList: true, subtree: true });
+}
+/* Только что добавленный подход появляется с той же анимацией, что и остальные элементы */
+const FRESH = { k: '', t: 0 };
+const isFresh = (id, i) => FRESH.k === id + ':' + i && Date.now() - FRESH.t < 900;
+/* Переключатели-сегменты: подсветка выбранного варианта плавно переезжает к новому, а не перекрашивается на месте */
+function installSegGlide() {
+  const MO = typeof window !== 'undefined' && window.MutationObserver;
+  if (!MO || window.__segGlide || !document.body) return;
+  window.__segGlide = true;
+  const RO = window.ResizeObserver;
+  const ro = RO ? new RO(es => es.forEach(e => place(e.target, false))) : null;
+  const kids = seg => [...seg.children].filter(c => c.classList && !c.classList.contains('seg-ind') && (c.tagName === 'BUTTON' || /^(radio|tab|option)$/.test(c.getAttribute('role') || '')));
+  function place(seg, animate) {
+    const ind = seg.__ind; if (!ind) return;
+    const on = kids(seg).find(c => c.classList.contains('seg-on'));
+    if (!on) { ind.style.opacity = '0'; return; }
+    const cs = window.getComputedStyle(on);
+    ind.style.transition = animate && !reduceMotion() ? 'transform var(--t-open) var(--ease), width var(--t-open) var(--ease), height var(--t-open) var(--ease), opacity var(--dur) var(--ease)' : 'none';
+    ind.style.width = on.offsetWidth + 'px'; ind.style.height = on.offsetHeight + 'px';
+    ind.style.transform = 'translate(' + on.offsetLeft + 'px,' + on.offsetTop + 'px)';
+    ind.style.borderRadius = cs.borderTopLeftRadius;
+    ind.style.opacity = '1';
+  }
+  function setup(seg) {
+    if (seg.__ind || !seg.isConnected) return;
+    const ks = kids(seg);
+    if (ks.length < 2 || ks.some(c => c.style && (c.style.background || c.style.backgroundColor))) return;
+    const ind = document.createElement('span');
+    ind.className = 'seg-ind'; ind.setAttribute('aria-hidden', 'true');
+    seg.__ind = ind; seg.classList.add('glide'); seg.insertBefore(ind, seg.firstChild);
+    place(seg, false);
+    if (ro) ro.observe(seg);
+  }
+  const scan = root => { if (root.nodeType !== 1) return; if (root.classList.contains('seg')) setup(root); root.querySelectorAll && root.querySelectorAll('.seg').forEach(setup); };
+  scan(document.body);
+  const mo = new MO(list => list.forEach(m => {
+    if (m.type === 'childList') { m.addedNodes.forEach(scan); const p = m.target; if (p.classList && p.classList.contains('seg')) { if (p.__ind && !p.contains(p.__ind)) { p.__ind = null; p.classList.remove('glide'); } setup(p); place(p, true); } return; }
+    const seg = m.target.parentElement;
+    if (seg && seg.__ind) place(seg, true);
+  }));
+  mo.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+}
+/* Встроенная панель, которая раскрывается и сворачивается одинаково (как карточки): высота + прозрачность, затем размонтирование */
+function Reveal({ open, children }) {
+  const [shown, setShown] = useState(!!open);
+  const [on, setOn] = useState(!!open);
+  useEffect(() => {
+    if (open) {
+      setShown(true);
+      let r2 = 0; const r1 = requestAnimationFrame(() => { r2 = requestAnimationFrame(() => setOn(true)); });
+      return () => { cancelAnimationFrame(r1); cancelAnimationFrame(r2); };
+    }
+    setOn(false);
+    const t = setTimeout(() => setShown(false), 280);
+    return () => clearTimeout(t);
+  }, [open]);
+  if (!open && !shown) return null;
+  const vis = open ? on : false;
+  return <div className={'fold' + (vis ? ' open' : '')} aria-hidden={vis ? undefined : true}><div className="fold-in">{children}</div></div>;
+}
+
 /* Общее правило для всех раскрывающихся окон: нажатие на само окно (текст, пустое место) сворачивает его,
    нажатия на кнопки, поля и другие элементы управления внутри — нет */
 function tapClose(ev, close) {
@@ -4053,7 +4171,7 @@ function FoldCard({ id, icon, title, sub, accent, defaultOpen, children }) {
       <h2><button onClick={() => setOpen(o => !o)} aria-expanded={open} aria-controls={id} className="w-full px-4 py-3 flex items-center gap-3 text-start" style={tapStyle}>
         <span className="shrink-0 w-9 h-9 rounded-full flex items-center justify-center" style={{ background: 'var(--accent-soft)', color: 'var(--accent)' }}><Icon n={icon} size={17} /></span>
         <span className="flex-1 min-w-0"><span className="block text-[16px] font-semibold truncate">{title}</span>{sub && <span className="block text-[13px] truncate num" style={{ color: accent ? 'var(--accent)' : 'var(--text-secondary)' }}>{sub}</span>}</span>
-        <span className="shrink-0 flex t-mut" style={{ transform: open ? 'rotate(180deg)' : 'none', transition: 'transform 200ms cubic-bezier(0.22,1,0.36,1)' }}><Icon n="chevd" size={20} /></span>
+        <span className="shrink-0 flex t-mut" style={{ transform: open ? 'rotate(180deg)' : 'none', transition: 'transform var(--t-open) var(--ease)' }}><Icon n="chevd" size={20} /></span>
       </button></h2>
       <div id={id} className={'fold' + (open ? ' open' : '')} aria-hidden={!open}><div className="fold-in"><div className="px-4 pb-4" onClick={open ? (ev => tapClose(ev, () => setOpen(false))) : undefined}>{children}</div></div></div>
     </section>
@@ -4329,16 +4447,16 @@ function ThemeEditor({ ui, setUi }) {
       <div className="flex gap-2 flex-wrap">
         {ACCENT_SWATCHES.map(c => <button key={c} aria-label={c} onClick={() => setBase('accent', c)} className="rounded-full" style={{ ...tapStyle, width: 32, height: 32, background: c, border: ui.custom.base.accent === c ? '2px solid var(--text-primary)' : '2px solid transparent', boxShadow: '0 0 0 1px var(--border-subtle)' }} />)}
       </div>
-      <button onClick={() => setMore(m => !m)} aria-expanded={more} className="mt-4 w-full h-11 rounded-[var(--radius-control)] bg-[var(--bg-control)] text-[14px] font-semibold flex items-center justify-between px-3" style={tapStyle}>{i18t("Every color in detail")}<span style={{ display: 'flex', transform: more ? 'rotate(180deg)' : 'none', transition: 'transform var(--dur) var(--ease)' }}><Icon n="chevd" size={16} /></span></button>
-      {more && (
-        <div className="enter mt-2">
+      <button onClick={() => setMore(m => !m)} aria-expanded={more} className="mt-4 w-full h-11 rounded-[var(--radius-control)] bg-[var(--bg-control)] text-[14px] font-semibold flex items-center justify-between px-3" style={tapStyle}>{i18t("Every color in detail")}<span style={{ display: 'flex', transform: more ? 'rotate(180deg)' : 'none', transition: 'transform var(--t-open) var(--ease)' }}><Icon n="chevd" size={16} /></span></button>
+      <Reveal open={more}>{(
+        <div className="mt-2">
           <div className="text-[12px] t-mut">{i18t("Changing a main color resets the fine settings that depend on it.")}</div>
           <div className="divide-y divide-[color:var(--border-subtle)]">
             {TOKEN_ROWS.map(r => <ColorRow key={r[0]} withAlpha label={i18t(r[1])} value={vars[r[0]]} onChange={v => setOver(r[0], v)} />)}
           </div>
           {Object.keys(ui.custom.over).length > 0 && <button onClick={() => setUi(u => ({ ...u, custom: { ...u.custom, over: {} } }))} className="mt-2 text-[13px] font-semibold" style={{ color: 'var(--accent)', ...tapStyle }}>{i18t("Reset fine settings")}</button>}
         </div>
-      )}
+      )}</Reveal>
       <button onClick={() => setShare(s => !s)} className="mt-3 text-[13px] font-semibold" style={{ color: 'var(--accent)', ...tapStyle }}>{share ? i18t("Hide theme text") : i18t("Share or import theme text")}</button>
       {share && (
         <div className="mt-2 space-y-2">
@@ -4515,7 +4633,7 @@ function ImportCard({ st, setSt }) {
       <h2><button onClick={() => setOpen(o => !o)} aria-expanded={open} aria-controls="imp-body" className="w-full px-4 py-3 flex items-center gap-3 text-start" style={tapStyle}>
         <span className="shrink-0 w-9 h-9 rounded-full flex items-center justify-center" style={{ background: 'var(--accent-soft)', color: 'var(--accent)' }}><Icon n="download" size={17} /></span>
         <span className="flex-1 min-w-0"><span className="block text-[16px] font-semibold truncate">{i18t("Move from another app")}</span><span className="block text-[13px] t-sec truncate num">{imp ? i18t("{{w}} workouts imported from {{s}}", { w: imp.sessions.length, s: imp.source || 'CSV' }) : i18t("Strong or Hevy, CSV file")}</span></span>
-        <span className="shrink-0 flex t-mut" style={{ transform: open ? 'rotate(180deg)' : 'none', transition: 'transform 200ms cubic-bezier(0.22,1,0.36,1)' }}><Icon n="chevd" size={20} /></span>
+        <span className="shrink-0 flex t-mut" style={{ transform: open ? 'rotate(180deg)' : 'none', transition: 'transform var(--t-open) var(--ease)' }}><Icon n="chevd" size={20} /></span>
       </button></h2>
       <div id="imp-body" className={'fold' + (open ? ' open' : '')} aria-hidden={!open}><div className="fold-in"><div className="px-4 pb-4">
       <p className="text-[13px] t-sec leading-snug">{i18t("Bring your history from Strong or Hevy: export a CSV there and load it here. Records, exercise history and suggested weights will take it into account.")}</p>
@@ -4576,7 +4694,7 @@ function RemindersCard({ st, setSt }) {
       <h2><button onClick={() => setOpen(o => !o)} aria-expanded={open} aria-controls="rem-body" className="w-full px-4 py-3 flex items-center gap-3 text-start" style={tapStyle}>
         <span className="shrink-0 w-9 h-9 rounded-full flex items-center justify-center" style={{ background: 'var(--accent-soft)', color: 'var(--accent)' }}><Icon n="cal" size={17} /></span>
         <span className="flex-1 min-w-0"><span className="block text-[16px] font-semibold truncate">{i18t("Reminders")}</span><span className="block text-[13px] t-sec truncate num">{summary}</span></span>
-        <span className="shrink-0 flex t-mut" style={{ transform: open ? 'rotate(180deg)' : 'none', transition: 'transform 200ms cubic-bezier(0.22,1,0.36,1)' }}><Icon n="chevd" size={20} /></span>
+        <span className="shrink-0 flex t-mut" style={{ transform: open ? 'rotate(180deg)' : 'none', transition: 'transform var(--t-open) var(--ease)' }}><Icon n="chevd" size={20} /></span>
       </button></h2>
       <div id="rem-body" className={'fold' + (open ? ' open' : '')} aria-hidden={!open}><div className="fold-in"><div className="px-4 pb-4">
       <p className="text-[13px] t-sec">{i18t("Reminders go to your phone's calendar: it notifies you even when the app is closed.")}</p>
@@ -4590,7 +4708,7 @@ function RemindersCard({ st, setSt }) {
       </div>
       <button role="switch" aria-checked={r.weigh} onClick={() => set({ weigh: !r.weigh })} className="mt-3 w-full flex items-center justify-between gap-3 text-start" style={tapStyle}>
         <span className="min-w-0"><span className="block text-[14px] font-semibold">{i18t("Weekly weigh-in")}</span><span className="block text-[13px] t-sec">{i18t("Same day and time each week gives a cleaner trend")}</span></span>
-        <span className="relative shrink-0 w-11 h-6 rounded-full" style={{ background: r.weigh ? 'var(--accent)' : 'var(--bg-control)', transition: 'background 200ms cubic-bezier(0.22,1,0.36,1)' }} aria-hidden="true"><span className="absolute top-0.5 w-5 h-5 rounded-full" style={{ left: r.weigh ? 22 : 2, background: r.weigh ? 'var(--on-accent)' : 'var(--text-muted)', transition: 'left 200ms cubic-bezier(0.22,1,0.36,1)' }} /></span>
+        <span className="relative shrink-0 w-11 h-6 rounded-full" style={{ background: r.weigh ? 'var(--accent)' : 'var(--bg-control)', transition: 'background var(--dur) var(--ease)' }} aria-hidden="true"><span className="absolute top-0.5 w-5 h-5 rounded-full" style={{ left: r.weigh ? 22 : 2, background: r.weigh ? 'var(--on-accent)' : 'var(--text-muted)', transition: 'left var(--dur) var(--ease)' }} /></span>
       </button>
       <div className={'fold' + (r.weigh ? ' open' : '')} aria-hidden={!r.weigh}><div className="fold-in">
         <div className="grid grid-cols-7 gap-1.5 mt-2" role="radiogroup" aria-label={i18t("Weigh-in day")}>
@@ -4662,7 +4780,7 @@ function OtherTab({ st, setSt, onMode, onArrange }) {
         <h2><button onClick={() => setApOpen(o => !o)} aria-expanded={apOpen} aria-controls="ap-body" className="w-full px-4 py-3 flex items-center gap-3 text-start" style={tapStyle}>
           <span className="shrink-0 w-9 h-9 rounded-full flex items-center justify-center" style={{ background: 'var(--accent-soft)' }}><span className="w-4 h-4 rounded-full" style={{ background: 'var(--accent)' }} /></span>
           <span className="flex-1 min-w-0"><span className="block text-[16px] font-semibold truncate">{i18t("Appearance")}</span><span className="block text-[13px] t-sec truncate num">{(ui.theme === 'main' ? i18t("Main theme") : ui.theme === 'dark' ? i18t("Dark theme") : ui.theme === 'light' ? i18t("Light theme") : i18t("Custom theme")) + ' · ' + i18t("scale {{n}}%", { n: ui.zoom })}</span></span>
-          <span className="shrink-0 flex t-mut" style={{ transform: apOpen ? 'rotate(180deg)' : 'none', transition: 'transform 200ms cubic-bezier(0.22,1,0.36,1)' }}><Icon n="chevd" size={20} /></span>
+          <span className="shrink-0 flex t-mut" style={{ transform: apOpen ? 'rotate(180deg)' : 'none', transition: 'transform var(--t-open) var(--ease)' }}><Icon n="chevd" size={20} /></span>
         </button></h2>
         <div id="ap-body" className={'fold' + (apOpen ? ' open' : '')} aria-hidden={!apOpen}><div className="fold-in"><div className="px-4 pb-4">
         <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label={i18t("Theme")}>
@@ -4689,9 +4807,9 @@ function OtherTab({ st, setSt, onMode, onArrange }) {
           {slider(i18t("Interface scale"), ui.zoom, 85, 150, '%', v => setUi(u => ({ ...u, zoom: v })))}
         </div>
         <button onClick={() => setUi(u => ({ ...u, theme: 'main', accent: null, radius: { card: 24, control: 14 }, zoom: 100 }))} className="text-[13px] font-semibold" style={{ color: 'var(--accent)', ...tapStyle }}>{i18t("Reset appearance")}</button>
-        <button onClick={() => setAdv(a => !a)} aria-expanded={adv} className="mt-4 w-full h-11 rounded-[var(--radius-control)] bg-[var(--bg-control)] text-[14px] font-semibold flex items-center justify-between px-3" style={tapStyle}>{i18t("Advanced")}<span style={{ display: 'flex', transform: adv ? 'rotate(180deg)' : 'none', transition: 'transform 200ms var(--ease)' }}><Icon n="chevd" size={16} /></span></button>
-        {adv && (
-          <div className="enter mt-3">
+        <button onClick={() => setAdv(a => !a)} aria-expanded={adv} className="mt-4 w-full h-11 rounded-[var(--radius-control)] bg-[var(--bg-control)] text-[14px] font-semibold flex items-center justify-between px-3" style={tapStyle}>{i18t("Advanced")}<span style={{ display: 'flex', transform: adv ? 'rotate(180deg)' : 'none', transition: 'transform var(--t-open) var(--ease)' }}><Icon n="chevd" size={16} /></span></button>
+        <Reveal open={adv}>{(
+          <div className="mt-3">
             <div className="text-[12px] t-sec mb-3">{i18t("Your own palette, corner radius and the layout of the screens.")}</div>
             <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label={i18t("Custom theme")}>
               <ThemeTile name={i18t("Custom theme")} base={ui.custom.base} on={ui.theme === 'custom'} onPick={() => setUi(u => ({ ...u, theme: 'custom' }))} />
@@ -4711,7 +4829,7 @@ function OtherTab({ st, setSt, onMode, onArrange }) {
               {customized && <button onClick={() => { if (!resetAsk) { setResetAsk(true); return; } setUi(u => ({ ...u, layout: {} })); setResetAsk(false); notify(i18t("Layouts reset")); }} className="mt-3 w-full h-11 rounded-[var(--radius-control)] font-semibold text-[14px]" style={{ ...tapStyle, background: resetAsk ? 'var(--danger)' : 'var(--danger-soft)', color: resetAsk ? 'var(--on-accent)' : 'var(--danger)' }}>{resetAsk ? i18t("Tap again: reset all layouts") : i18t("Reset all layouts")}</button>}
             </div>
           </div>
-        )}
+        )}</Reveal>
         </div></div></div>
       </section>
       <RemindersCard st={st} setSt={setSt} />
@@ -4774,7 +4892,7 @@ function GoalBar({ p }) {
   const v = Math.round(p * 100);
   return (
     <div role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={v} style={{ height: 6, borderRadius: 99, background: 'var(--bg-control)', overflow: 'hidden' }}>
-      <div style={{ width: v + '%', height: '100%', borderRadius: 99, background: 'var(--accent)', transition: 'width var(--dur) var(--ease)' }} />
+      <div style={{ width: v + '%', height: '100%', borderRadius: 99, background: 'var(--accent)', transition: 'width var(--t-data) var(--ease)' }} />
     </div>
   );
 }
@@ -4881,7 +4999,7 @@ function GoalRow({ st, setSt, g, c, onEdit }) {
         <div className="mt-2 flex items-center gap-2 flex-wrap">
           <span className="text-[12px] font-semibold px-2.5 py-1 rounded-full" style={statusStyle(c.status)}>{statusLab(c.status)}</span>
           <span className="num text-[12px] t-sec">{p}%{fc ? ' · ' + fc : ''}</span>
-          <span className="ms-auto flex t-mut" style={{ transform: open ? 'rotate(180deg)' : 'none', transition: 'transform var(--dur) var(--ease)' }}><Icon n="chevd" size={16} /></span>
+          <span className="ms-auto flex t-mut" style={{ transform: open ? 'rotate(180deg)' : 'none', transition: 'transform var(--t-open) var(--ease)' }}><Icon n="chevd" size={16} /></span>
         </div>
       </button>
       <div className={'fold' + (open ? ' open' : '')} aria-hidden={!open}><div className="fold-in">
@@ -4933,7 +5051,7 @@ function GoalsCard({ st, setSt }) {
         <>
           <button onClick={() => setShowDone(s => !s)} aria-expanded={showDone} className="w-full h-11 mt-2 rounded-[var(--radius-control)] bg-[var(--bg-control)] text-[13px] font-semibold t-sec flex items-center justify-center gap-1.5" style={goalTapStyle}>
             {i18t("Reached goals: {{n}}", { n: dn.length })}
-            <span style={{ display: 'flex', transform: showDone ? 'rotate(180deg)' : 'none', transition: 'transform var(--dur) var(--ease)' }}><Icon n="chevd" size={16} /></span>
+            <span style={{ display: 'flex', transform: showDone ? 'rotate(180deg)' : 'none', transition: 'transform var(--t-open) var(--ease)' }}><Icon n="chevd" size={16} /></span>
           </button>
           <div className={'fold' + (showDone ? ' open' : '')} aria-hidden={!showDone}><div className="fold-in">
             {dn.map(g => (
@@ -5058,7 +5176,7 @@ function RecoveryCard({ st, setSt }) {
           {mine.map(x => { const q = x.k.split('|'); return <div key={x.k} className="num text-[13px] flex justify-between py-1 border-t border-[color:var(--border-subtle)] first:border-t-0"><span>{i18t("Cycle {{c}} · week {{w}}", { c: q[0], w: q[1] })}</span><span className="t-sec">{x.at ? gDate(x.at) : ''}</span></div>; })}
         </div>
       )}
-      <button onClick={() => setInfo(o => !o)} aria-expanded={info} className="mt-3 text-[13px] font-semibold flex items-center gap-1" style={{ ...goalTapStyle, color: 'var(--accent)', background: 'none', border: 0, padding: 0 }}>{i18t("How it works")}<span style={{ display: 'flex', transform: info ? 'rotate(180deg)' : 'none', transition: 'transform var(--dur) var(--ease)' }}><Icon n="chevd" size={14} /></span></button>
+      <button onClick={() => setInfo(o => !o)} aria-expanded={info} className="mt-3 text-[13px] font-semibold flex items-center gap-1" style={{ ...goalTapStyle, color: 'var(--accent)', background: 'none', border: 0, padding: 0 }}>{i18t("How it works")}<span style={{ display: 'flex', transform: info ? 'rotate(180deg)' : 'none', transition: 'transform var(--t-open) var(--ease)' }}><Icon n="chevd" size={14} /></span></button>
       <div className={'fold' + (info ? ' open' : '')} aria-hidden={!info}><div className="fold-in"><p className="text-[12px] t-sec mt-2">{i18t("The app compares your last 10 days with the previous 4 weeks: e1RM, reps in reserve, missed reps, discomfort marks, wellbeing and how many weeks in a row you have trained. A deload week keeps the exercises but cuts working sets to 2 and weights by about 15%. Deload weeks are skipped when the next cycle's weights are planned and in these comparisons.")}</p></div></div>
     </section>
   );
@@ -6186,7 +6304,7 @@ function BodyMap({ view, vols, sel, onSel }) {
         const v = vols[id] ? vols[id].v : 0;
         const p = { style: { fill: muscleColor(v), stroke: sel === id ? 'var(--accent-peak)' : (v > 0 ? 'var(--bg-app)' : 'var(--sil-line)') }, strokeWidth: sel === id ? 2.4 : 1, strokeLinejoin: 'round' };
         return (
-          <g key={id} role="button" tabIndex={0} aria-label={MUSCLES[id] + ': ' + i18t("{{n}} sets", { n: fmtN(v) }) + (sel === id ? i18t(", selected") : '')} aria-pressed={sel === id} filter={(v > 0 || sel === id) ? 'url(#mglow)' : undefined} onClick={() => onSel(id)} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSel(id); } }} style={{ cursor: 'pointer', outline: 'none', opacity: sel && sel !== id ? 0.45 : 1, transition: 'opacity .2s ease' }}>
+          <g key={id} role="button" tabIndex={0} aria-label={MUSCLES[id] + ': ' + i18t("{{n}} sets", { n: fmtN(v) }) + (sel === id ? i18t(", selected") : '')} aria-pressed={sel === id} filter={(v > 0 || sel === id) ? 'url(#mglow)' : undefined} onClick={() => onSel(id)} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSel(id); } }} style={{ cursor: 'pointer', outline: 'none', opacity: sel && sel !== id ? 0.45 : 1, transition: 'opacity var(--dur) var(--ease)' }}>
             <path d={d} {...p} />
             {mirror && <path d={d} {...p} transform={FLIP} />}
           </g>
@@ -6404,14 +6522,20 @@ function WeeklyReview({ st }) {
 }
 
 function Acc({ id, title, icon, sum, open, onToggle, children }) {
-  const rowRef = useRef(null), colRef = useRef(null), touched = useRef(false);
+  const rowRef = useRef(null), colRef = useRef(null), touched = useRef(false), boxRef = useRef(null), prevH = useRef(0);
   useEffect(() => {
     if (!touched.current) return;
     try { const el = open ? colRef.current : rowRef.current; if (el) el.focus({ preventScroll: true }); } catch (e) {}
   }, [open]);
-  const tog = () => { touched.current = true; onToggle(); };
+  /* Высота блока плавно меняется между свёрнутым и раскрытым видом — так же, как у остальных раскрывающихся карточек */
+  useLayoutEffect(() => {
+    const box = boxRef.current;
+    if (!touched.current || !box || reduceMotion()) return;
+    animateHeight(box, prevH.current);
+  }, [open]);
+  const tog = () => { touched.current = true; try { prevH.current = boxRef.current ? boxRef.current.offsetHeight : 0; } catch (e) {} onToggle(); };
   if (!open) return (
-    <section className={cardCls} data-acc={id}>
+    <section ref={boxRef} className={cardCls + (touched.current ? ' enter' : '')} data-acc={id}>
       <h2><button ref={rowRef} onClick={tog} aria-expanded={false} className="w-full min-h-14 px-4 py-3 flex items-center gap-3 text-start" style={tapStyle}>
         {icon && <span className="shrink-0 w-9 h-9 rounded-full flex items-center justify-center" style={{ background: 'var(--accent-soft)', color: 'var(--accent)' }}><Icon n={icon} size={17} /></span>}
         <span className="flex-1 min-w-0 text-[16px] font-semibold truncate">{title}</span>
@@ -6423,7 +6547,7 @@ function Acc({ id, title, icon, sum, open, onToggle, children }) {
   /* Открытый блок сворачивается нажатием на сам блок (заголовок, текст, пустое место), а не на элементы управления внутри */
   const onBlock = ev => tapClose(ev, tog);
   return (
-    <div className="enter relative" data-acc={id} onClick={onBlock} style={{ cursor: 'default' }}>
+    <div ref={boxRef} className="enter relative" data-acc={id} onClick={onBlock} style={{ cursor: 'default' }}>
       <button ref={colRef} onClick={tog} aria-expanded={true} aria-label={i18t("Collapse: {{t}}", { t: title })} className="sr-only focus-visible:not-sr-only focus-visible:absolute focus-visible:right-2 focus-visible:top-2 focus-visible:z-10 focus-visible:px-3 focus-visible:h-9 focus-visible:rounded-full focus-visible:bg-[var(--bg-control)] text-[13px] font-semibold">{i18t("Collapse: {{t}}", { t: title })}</button>
       {children}
       <div className="mt-1 h-6 flex items-center justify-center t-mut" aria-hidden="true"><span className="flex" style={{ transform: 'rotate(180deg)' }}><Icon n="chevd" size={16} /></span></div>
@@ -7225,11 +7349,11 @@ function StatsTab({ st, setSt }) {
                           {has && c.workoutRating ? <span className="flex items-center gap-0.5" style={{ color: 'var(--accent)' }}><StarGlyph on size={13} />{c.workoutRating}</span> : null}
                           {has && c.wellbeing ? <span style={{ color: 'var(--accent)' }} className="flex"><Face v={c.wellbeing} size={17} /></span> : null}
                           {has && c.waterIntake ? <span>{fmtWater(c.waterIntake)}</span> : null}
-                          <span className="t-mut flex" style={{ transform: open ? 'rotate(180deg)' : 'none', transition: 'transform var(--dur) var(--ease)' }}><Icon n="chevd" size={16} sw={1.75} /></span>
+                          <span className="t-mut flex" style={{ transform: open ? 'rotate(180deg)' : 'none', transition: 'transform var(--t-open) var(--ease)' }}><Icon n="chevd" size={16} sw={1.75} /></span>
                         </div>
                       </button>
-                      {open && (
-                        <div className="enter pb-3">
+                      <Reveal open={open}>{(
+                        <div className="pb-3">
                           <div className="grid grid-cols-3 gap-2">
                             <div className="rounded-[var(--radius-control)] bg-[var(--bg-control)] p-2.5"><div className="text-[11px] t-sec">{i18t("Volume")}</div><div className="num text-[16px] font-bold">{fmtKg(w.ton)}<span className="u">{wLab()}</span></div></div>
                             <div className="rounded-[var(--radius-control)] bg-[var(--bg-control)] p-2.5"><div className="text-[11px] t-sec">{i18t("Sets")}</div><div className="num text-[16px] font-bold">{w.sets}</div></div>
@@ -7252,7 +7376,7 @@ function StatsTab({ st, setSt }) {
                             </div>
                           ))}
                         </div>
-                      )}
+                      )}</Reveal>
                     </div>
                   );
                 })}
@@ -7517,7 +7641,7 @@ function Onboarding({ st, setSt, onDone }) {
     <div role="dialog" aria-modal="true" aria-labelledby="onb-title" className="fixed inset-0 z-50 overflow-y-auto" style={{ background: 'var(--bg-app)' }}>
       <div className="gutter mx-auto w-full max-w-md flex flex-col" style={{ minHeight: '100%', paddingTop: 'calc(env(safe-area-inset-top, 0px) + 16px)', paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 16px)' }}>
         <div className="flex items-center justify-between h-10">
-          <div className="flex gap-1.5" aria-hidden="true">{[0, 1, 2].map(i => <span key={i} className="h-1.5 rounded-full" style={{ width: i === step ? 22 : 8, background: i <= step ? 'var(--accent)' : 'var(--border-subtle)', transition: 'width 220ms cubic-bezier(0.22,1,0.36,1)' }} />)}</div>
+          <div className="flex gap-1.5" aria-hidden="true">{[0, 1, 2].map(i => <span key={i} className="h-1.5 rounded-full" style={{ width: i === step ? 22 : 8, background: i <= step ? 'var(--accent)' : 'var(--border-subtle)', transition: 'width var(--t-data) var(--ease)' }} />)}</div>
           <button onClick={() => finish(null)} className="h-10 px-2 text-[14px] font-semibold t-sec" style={tapStyle}>{i18t("Skip")}</button>
         </div>
         <div className="text-[13px] t-sec mt-4 num">{i18t("Step {{n}} of {{t}}", { n: step + 1, t: 3 })}</div>
@@ -7603,6 +7727,7 @@ function DemoBanner({ setSt }) {
 
 function App() {
   useLang();
+  useEffect(() => { installExitGhosts(); installSegGlide(); }, []);
   const [st, setSt] = useState(load);
   UNIT.sys = st.units === 'imperial' ? 'imperial' : 'metric';
   applyPer(st.per);
@@ -7769,14 +7894,14 @@ function App() {
               </div>
               <button role="switch" aria-checked={bothMode} onClick={toggleBoth} aria-label={i18t("Strength and cardio together")} className="shrink-0 h-12 ps-3 pe-2 rounded-[var(--radius-control)] flex items-center gap-2 text-[14px] font-semibold" style={{ ...tapStyle, background: bothMode ? 'var(--accent-soft)' : 'var(--bg-card)', border: '1px solid ' + (bothMode ? 'var(--border-accent)' : 'var(--border-subtle)'), color: bothMode ? 'var(--accent)' : 'var(--text-secondary)' }}>
                 {i18t("Both")}
-                <span className="relative w-9 h-5 rounded-full" style={{ background: bothMode ? 'var(--accent)' : 'var(--bg-control)', transition: 'background 200ms cubic-bezier(0.22,1,0.36,1)' }} aria-hidden="true">
-                  <span className="absolute top-0.5 w-4 h-4 rounded-full" style={{ left: bothMode ? 18 : 2, background: bothMode ? 'var(--on-accent)' : 'var(--text-muted)', transition: 'left 200ms cubic-bezier(0.22,1,0.36,1)' }} />
+                <span className="relative w-9 h-5 rounded-full" style={{ background: bothMode ? 'var(--accent)' : 'var(--bg-control)', transition: 'background var(--dur) var(--ease)' }} aria-hidden="true">
+                  <span className="absolute top-0.5 w-4 h-4 rounded-full" style={{ left: bothMode ? 18 : 2, background: bothMode ? 'var(--on-accent)' : 'var(--text-muted)', transition: 'left var(--dur) var(--ease)' }} />
                 </span>
               </button>
             </div>
           );
         })()}
-        <div ref={wrapRef}>
+        <div ref={wrapRef}><div key={t + (gymLog ? '|s' : '') + (todayCardio ? '|c' : '')} className="page">
         {gymLog && <LogTab st={st} setSt={setSt} sw={sw} cyc={cyc} last={last} setLast={setLast} />}
         {todayCardio && <CardioLog st={st} setSt={setSt} />}
         {t === 'program' && <ProgramTab st={st} setSt={setSt} onMode={setMode} />}
@@ -7787,13 +7912,13 @@ function App() {
         {t === 'c-prog' && <GoalsTab st={st} setSt={setSt} onMode={setMode} />}
         {t === 'c-stats' && <CardioStats st={st} setSt={setSt} />}
         {t === 'more' && <OtherTab st={st} setSt={setSt} onMode={setMode} onArrange={startArrange} />}
-        </div>
+        </div></div>
       </main>
       <div className="fixed left-0 right-0 z-40 flex flex-col items-center gap-2 pointer-events-none gutter" style={{ bottom: 'calc(88px + env(safe-area-inset-bottom, 0px))' }} role="status" aria-live="polite">
         {!online && <div className="enter rounded-full px-3 py-1.5 text-[12px] font-medium" style={{ color: 'var(--text-muted)', background: 'var(--bg-glass)', border: '1px solid var(--border-subtle)', WebkitBackdropFilter: 'blur(20px)', backdropFilter: 'blur(20px)' }}>{i18t("Offline · data is saved on this device")}</div>}
         {toast && (toast.undo
-          ? <div key={toast.k} className="enter glass pointer-events-auto rounded-full ps-4 pe-1.5 py-1.5 text-[14px] font-medium flex items-center gap-3 shadow-[0_8px_30px_var(--shadow)]" style={{ border: '1px solid var(--border-accent)', maxWidth: 'min(28rem, 100%)' }}><span className="min-w-0 truncate">{toast.m}</span><button onClick={toast.undo} className="shrink-0 h-9 px-4 rounded-full text-[14px] font-semibold" style={btnPri}>{i18t("Undo")}</button></div>
-          : <div key={toast.k} className="enter glass rounded-[var(--radius-control)] px-4 py-2.5 text-[14px] font-medium text-center" style={{ border: '1px solid var(--border-accent)', maxWidth: 'min(28rem, 100%)' }}>{toast.m}</div>)}
+          ? <div key={toast.k} data-exit="" className="enter glass pointer-events-auto rounded-full ps-4 pe-1.5 py-1.5 text-[14px] font-medium flex items-center gap-3 shadow-[0_8px_30px_var(--shadow)]" style={{ border: '1px solid var(--border-accent)', maxWidth: 'min(28rem, 100%)' }}><span className="min-w-0 truncate">{toast.m}</span><button onClick={toast.undo} className="shrink-0 h-9 px-4 rounded-full text-[14px] font-semibold" style={btnPri}>{i18t("Undo")}</button></div>
+          : <div key={toast.k} data-exit="" className="enter glass rounded-[var(--radius-control)] px-4 py-2.5 text-[14px] font-medium text-center" style={{ border: '1px solid var(--border-accent)', maxWidth: 'min(28rem, 100%)' }}>{toast.m}</div>)}
       </div>
       {edit && arrangeable && (
         <div className="fixed left-0 right-0 z-40 flex justify-center gutter pointer-events-none" style={{ top: 'calc(env(safe-area-inset-top, 0px) + 8px)' }}>
