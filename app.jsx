@@ -241,7 +241,7 @@ const SET_COLS = 'clamp(26px,8vw,32px) minmax(0,1fr) minmax(0,1fr) clamp(42px,13
 const SET_COLS_F = 'clamp(28px,8vw,36px) minmax(0,1fr) minmax(0,1fr) clamp(44px,14vw,64px) clamp(48px,15vw,56px)';
 const NARROW_FS = 'clamp(14px,4.4vw,17px)'; /* поля даты/времени на экранах 320px */
 const SET_FS = 'clamp(15px,4.6vw,17px)', SET_FS_F = 'clamp(17px,5.8vw,22px)';
-const APP = { version: '1.37.3', dev: 'DgrD otrYAd', email: 'borys.horlynskyi@gmail.com' };
+const APP = { version: '1.37.4', dev: 'DgrD otrYAd', email: 'borys.horlynskyi@gmail.com' };
 const hostedPages = () => { try { return !!document.querySelector('link[rel="manifest"]') && /^https?:$/.test(window.location.protocol); } catch (e) { return false; } };
 const copyText = async t => { try { await navigator.clipboard.writeText(t); return true; } catch (e) { return false; } };
 const toastBus = { fn: null, undo: null };
@@ -1795,7 +1795,25 @@ function LogTab({ st, setSt, sw, cyc, last, setLast }) {
   });
   const metaOf = id => { const lg = st.logs[lk(st.cycle, st.week, id)] || {}; return { on: lg.discomfort === true, text: typeof lg.sessionNote === 'string' ? lg.sessionNote : '' }; };
   const toggleDisc = id => { const m = metaOf(id); setMeta(id, m.on ? { discomfort: false, sessionNote: '' } : { discomfort: true }); };
-  const setField = (id, i, patch) => updateSets(id, sets => sets.map((s, j) => j === i ? { ...s, ...patch } : s));
+  /* смена веса рабочего подхода пересчитывает несделанную разминку, если она стоит по прошлой рекомендации (ручной ввод не трогаем) */
+  const setField = (id, i, patch) => updateSets(id, sets => {
+    const next = sets.map((s, j) => j === i ? { ...s, ...patch } : s);
+    if (!('w' in patch) || !sets[i] || sets[i].wu) return next;
+    const ex = day.exercises.find(x => x.id === id);
+    if (!ex) return next;
+    const ent0 = st.logs[lk(st.cycle, st.week, id)];
+    const sug = ent0 && ent0.sub ? null : sugFor(st, ex), lw = lastWorkW(st.logs, id);
+    if (workBase(sets, sug, lw) === workBase(next, sug, lw)) return next;
+    const oldB = workBase(sets, sug, lw);
+    return next.map((s, j) => {
+      if (!s.wu || s.done || num(s.w) <= 0) return s;
+      const k = sets.slice(0, j).filter(x => x.wu).length, f = k === 0 ? 0.5 : 0.75;
+      const was = [warmRec(sets, sug, j, ex.step, lw).w, Math.max(ex.step || 2.5, roundStep(oldB * f, ex.step))];
+      if (!was.some(v => Math.abs(v - num(s.w)) < 0.01)) return s;
+      const nw = warmRec(next, sug, j, ex.step, lw).w;
+      return { ...s, w: nw > 0 ? kgStr(nw) : '' };
+    });
+  });
   /* отдых до подхода: секундомер с конца прошлого подхода этой тренировки; у первого подхода дня и при простое больше часа отдыха нет */
   const restFor = () => {
     const any = day.exercises.some(x2 => getSets(st.logs, st.cycle, st.week, x2.id).some(x => x.done));
