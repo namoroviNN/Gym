@@ -49,28 +49,28 @@
   ],
   "screenshots": [
     {
-      "src": "/screenshots/01-workout.png",
+      "src": "/01-workout.png",
       "sizes": "1080x1920",
       "type": "image/png",
       "form_factor": "narrow",
       "label": "Тренировка: подходы, отдых и подсказки веса"
     },
     {
-      "src": "/screenshots/02-analytics.png",
+      "src": "/02-analytics.png",
       "sizes": "1080x1920",
       "type": "image/png",
       "form_factor": "narrow",
       "label": "Недельный разбор и аналитика"
     },
     {
-      "src": "/screenshots/03-program.png",
+      "src": "/03-program.png",
       "sizes": "1080x1920",
       "type": "image/png",
       "form_factor": "narrow",
       "label": "Программа и каталог"
     },
     {
-      "src": "/screenshots/04-cardio.png",
+      "src": "/04-cardio.png",
       "sizes": "1080x1920",
       "type": "image/png",
       "form_factor": "narrow",

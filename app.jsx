@@ -241,7 +241,7 @@ const SET_COLS = 'clamp(26px,8vw,32px) minmax(0,1fr) minmax(0,1fr) clamp(42px,13
 const SET_COLS_F = 'clamp(28px,8vw,36px) minmax(0,1fr) minmax(0,1fr) clamp(44px,14vw,64px) clamp(48px,15vw,56px)';
 const NARROW_FS = 'clamp(14px,4.4vw,17px)'; /* поля даты/времени на экранах 320px */
 const SET_FS = 'clamp(15px,4.6vw,17px)', SET_FS_F = 'clamp(17px,5.8vw,22px)';
-const APP = { version: '1.37.1', dev: 'DgrD otrYAd', email: 'borys.horlynskyi@gmail.com' };
+const APP = { version: '1.37.2', dev: 'DgrD otrYAd', email: 'borys.horlynskyi@gmail.com' };
 const hostedPages = () => { try { return !!document.querySelector('link[rel="manifest"]') && /^https?:$/.test(window.location.protocol); } catch (e) { return false; } };
 const copyText = async t => { try { await navigator.clipboard.writeText(t); return true; } catch (e) { return false; } };
 const toastBus = { fn: null, undo: null };
