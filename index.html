@@ -35,7 +35,7 @@ button{cursor:pointer;transition:transform var(--t-press) var(--ease),background
 button:active:not(:disabled),[role=button]:active,label[for]:active{transform:scale(.96)}
 button:disabled{opacity:.35;cursor:default}
 input,textarea,select{font:inherit;color:var(--text-primary);outline:none}
-input::placeholder,textarea::placeholder{color:var(--text-muted)}
+input::placeholder,textarea::placeholder{color:var(--text-muted)}input,textarea,select,[contenteditable]{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}body:has([role="dialog"][aria-modal="true"]) .toast-wrap{top:calc(env(safe-area-inset-top,0px) + 10px)!important;bottom:auto!important}
 input:focus-visible,textarea:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 a:focus-visible,[role=button]:focus-visible,[role=switch]:focus-visible,[role=radio]:focus-visible,[role=tab]:focus-visible,[role=option]:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 [tabindex="-1"]:focus{outline:none}
@@ -82,7 +82,23 @@ button,a,input,select,textarea,[role=button],summary{touch-action:manipulation;-
 (function () {
   try {
     if (!('serviceWorker' in navigator) || !/^https?:$/.test(location.protocol) || !document.querySelector('link[rel="manifest"]')) return;
-    var go = function () { try { navigator.serviceWorker.register('/sw.js').catch(function () {}); } catch (e) {} };
+    /* Новая версия: файл обновлений сам подменяется, а страница сообщает об этом приложению (плашка «Обновить»).
+       Первая установка не считается обновлением. Проверка — при каждом возвращении в приложение. */
+    var had = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.addEventListener('controllerchange', function () {
+      if (!had) { had = true; return; }
+      window.__updateReady = true;
+      try { window.dispatchEvent(new Event('app-update')); } catch (e) {}
+    });
+    var go = function () {
+      try {
+        navigator.serviceWorker.register('/sw.js').then(function (reg) {
+          var check = function () { try { reg.update().catch(function () {}); } catch (e) {} };
+          document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') check(); });
+          setInterval(check, 30 * 60 * 1000);
+        }).catch(function () {});
+      } catch (e) {}
+    };
     if (document.readyState === 'complete') go(); else window.addEventListener('load', go);
   } catch (e) {}
 })();
@@ -131,7 +147,7 @@ button,a,input,select,textarea,[role=button],summary{touch-action:manipulation;-
 })();
 </script>
 <script src="/vendor.js"></script>
-<script src="/app.b3de7157c8.js"></script>
+<script>window.__LOCALE_URL={de:"/locales/de.26c91b5e69.json"};</script><script src="/app.4a7c6578a3.js"></script>
 
 </body>
 </html>
