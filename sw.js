@@ -1,8 +1,8 @@
 /* Service Worker «GymOtrYAd».
    Меняйте CACHE_NAME при каждом изменении списка PRECACHE, старые кэши удаляются при activate.
    localStorage с данными дневника Service Worker не трогает. */
-const CACHE_NAME = 'gym-diary-8fc6160a9f';
-const PRECACHE = ['/', '/index.html', '/vendor.js', '/app.8fc6160a9f.js', '/de.8796931cd7.json', '/app.css', '/inter.css', '/Inter-Regular.woff', '/Inter-Medium.woff', '/Inter-SemiBold.woff', '/Inter-Bold.woff', '/Inter-ExtraBold.woff', '/privacy.html', '/terms.html', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png', '/icon-maskable-192.png', '/icon-maskable-512.png'];
+const CACHE_NAME = 'gym-diary-3a336522c7';
+const PRECACHE = ['/', '/index.html', '/vendor.js', '/app.3a336522c7.js', '/de.edaa6785bd.json', '/app.css', '/inter.css', '/Inter-Regular.woff', '/Inter-Medium.woff', '/Inter-SemiBold.woff', '/Inter-Bold.woff', '/Inter-ExtraBold.woff', '/privacy.html', '/terms.html', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png', '/icon-maskable-192.png', '/icon-maskable-512.png'];
 
 /* Раньше приложение брало React и Tailwind с CDN. Теперь они в проекте, список ниже оставлен на случай отката.
    true: кэшируются только эти перечисленные адреса и два хоста шрифтов Google, остальные сторонние запросы не трогаются.
@@ -70,6 +70,7 @@ self.addEventListener('fetch', event => {
   const req = event.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
+  if (url.origin === self.location.origin && url.pathname.indexOf('/_vercel/') === 0) return; /* статистика идёт мимо кэша */
   if (req.mode === 'navigate') { event.respondWith(networkFirstNavigation(req)); return; }
   if (url.origin === self.location.origin) { event.respondWith(staleWhileRevalidate(event)); return; }
   if (CACHE_PINNED_CDN && PINNED_HOSTS.indexOf(url.hostname) !== -1) { event.respondWith(staleWhileRevalidate(event)); return; }
