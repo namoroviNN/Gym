@@ -33,13 +33,11 @@ body{background:var(--bg-app);color:var(--text-primary);font-family:-apple-syste
 .cur-f{border-color:var(--accent)!important;box-shadow:0 0 0 3px var(--accent-soft)}
 .set-now{isolation:isolate}.set-now::before{content:"";position:absolute;inset:-6px -4px;z-index:-1;border-radius:calc(var(--radius-control) + 6px);background:var(--accent-soft);border:1px solid var(--accent);pointer-events:none;animation:fade-in var(--dur) var(--ease)}
 .streak{background:var(--bg-control);border:1px solid transparent;transition:background var(--dur) var(--ease),border-color var(--dur) var(--ease)}
-.streak.lit{background:linear-gradient(120deg,rgba(255,122,26,.26),rgba(255,176,46,.10));border-color:rgba(255,122,26,.45)}
-.streak-fire{display:flex;align-items:center;justify-content:center;width:52px;height:52px;flex:none;border-radius:50%;background:rgba(255,122,26,.10)}
-.streak.lit .streak-fire{background:radial-gradient(circle,rgba(255,140,40,.45),rgba(255,122,26,.12) 70%)}
+.streak.lit{background:var(--accent-soft);border-color:var(--border-accent)}
+.streak-fire{display:flex;align-items:center;justify-content:center;width:40px;height:40px;flex:none;border-radius:50%;background:var(--bg-card);color:var(--text-secondary)}
+.streak.lit .streak-fire{color:var(--accent)}
 .streak-fire.pop{animation:streak-pop .5s var(--ease)}
-.streak-n{font-size:34px;line-height:1;font-weight:800;letter-spacing:-.02em}
-.streak-bar{flex:1;height:8px;border-radius:9px;background:rgba(255,122,26,.18);overflow:hidden}
-.streak-bar>span{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,#FF5A1F,#FFB02E);transition:width var(--t-open) var(--ease)}
+.streak-n{font-size:26px;line-height:1;font-weight:800;letter-spacing:-.02em}
 @media (prefers-reduced-motion:reduce){.streak-fire.pop{animation:none}}
 @keyframes streak-pop{0%{transform:scale(.7)}55%{transform:scale(1.22)}100%{transform:none}}
 @keyframes fade-in{from{opacity:0}}@keyframes now-pulse{0%{box-shadow:0 0 0 0 var(--border-accent)}70%,100%{box-shadow:0 0 0 9px transparent}}.now-btn{animation:now-pulse 1.8s var(--ease) infinite}@media (prefers-reduced-motion:reduce){.now-btn,.set-now::before{animation:none}}
@@ -159,7 +157,7 @@ button,a,input,select,textarea,[role=button],summary{touch-action:manipulation;-
 })();
 </script>
 <script src="/vendor.js"></script>
-<script>window.__LOCALE_URL={de:"/de.c1194d3f36.json"};</script><script src="/app.4b7ead02ad.js"></script>
+<script>window.__LOCALE_URL={de:"/de.5a044b16b6.json"};</script><script src="/app.c930952d03.js"></script>
 
 </body>
 </html>
