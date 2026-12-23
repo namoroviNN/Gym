@@ -518,8 +518,8 @@
   .w-14 {
     width: calc(var(--spacing) * 14);
   }
-  .w-44 {
-    width: calc(var(--spacing) * 44);
+  .w-40 {
+    width: calc(var(--spacing) * 40);
   }
   .w-\[6px\] {
     width: 6px;
@@ -932,9 +932,6 @@
   }
   .ps-5 {
     padding-inline-start: calc(var(--spacing) * 5);
-  }
-  .ps-7 {
-    padding-inline-start: calc(var(--spacing) * 7);
   }
   .ps-9 {
     padding-inline-start: calc(var(--spacing) * 9);

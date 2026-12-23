@@ -31,6 +31,8 @@ body{background:var(--bg-app);color:var(--text-primary);font-family:-apple-syste
 .gutter{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 .num{font-variant-numeric:tabular-nums}
 .cur-f{border-color:var(--accent)!important;box-shadow:0 0 0 3px var(--accent-soft)}
+.set-now{isolation:isolate}.set-now::before{content:"";position:absolute;inset:-6px -4px;z-index:-1;border-radius:calc(var(--radius-control) + 6px);background:var(--accent-soft);border:1px solid var(--accent);pointer-events:none;animation:fade-in var(--dur) var(--ease)}
+@keyframes fade-in{from{opacity:0}}@keyframes now-pulse{0%{box-shadow:0 0 0 0 var(--border-accent)}70%,100%{box-shadow:0 0 0 9px transparent}}.now-btn{animation:now-pulse 1.8s var(--ease) infinite}@media (prefers-reduced-motion:reduce){.now-btn,.set-now::before{animation:none}}
 button{cursor:pointer;transition:transform var(--t-press) var(--ease),background-color var(--dur) var(--ease),color var(--dur) var(--ease),border-color var(--dur) var(--ease),opacity var(--dur) var(--ease)}
 button:active:not(:disabled),[role=button]:active,label[for]:active{transform:scale(.96)}
 button:disabled{opacity:.35;cursor:default}
@@ -41,7 +43,7 @@ a:focus-visible,[role=button]:focus-visible,[role=switch]:focus-visible,[role=ra
 [tabindex="-1"]:focus{outline:none}
 .skip{position:fixed;top:-64px;left:12px;z-index:100;padding:10px 14px;border-radius:12px;background:var(--accent);color:var(--on-accent);font-weight:600;font-size:14px;text-decoration:none;transition:top var(--dur) var(--ease)}
 .skip:focus-visible{top:calc(8px + env(safe-area-inset-top,0px))}
-@media (pointer:coarse){:where(button,[role=button],[role=switch],[role=radio],[role=tab],[role=option]){position:relative}:where(button,[role=button],[role=switch],[role=radio],[role=tab],[role=option])::after{content:"";position:absolute;left:50%;top:50%;width:100%;height:100%;min-width:44px;min-height:44px;transform:translate(-50%,-50%)}}
+@media (pointer:coarse){:where(button,[role=button],[role=switch],[role=radio],[role=tab],[role=option]):where(:not(.absolute,.fixed,.sticky,.sr-only)){position:relative}:where(button,[role=button],[role=switch],[role=radio],[role=tab],[role=option])::after{content:"";position:absolute;left:50%;top:50%;width:100%;height:100%;min-width:44px;min-height:44px;transform:translate(-50%,-50%)}}
 input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none}
 input[type=date]{color-scheme:dark}
 .glass{background:var(--bg-glass);border:1px solid var(--border-subtle);-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%)}
@@ -147,7 +149,7 @@ button,a,input,select,textarea,[role=button],summary{touch-action:manipulation;-
 })();
 </script>
 <script src="/vendor.js"></script>
-<script>window.__LOCALE_URL={de:"/de.01fa55ac49.json"};</script><script src="/app.aa96234368.js"></script>
+<script>window.__LOCALE_URL={de:"/de.53d02ea04c.json"};</script><script src="/app.9017d6b5c2.js"></script>
 
 </body>
 </html>
