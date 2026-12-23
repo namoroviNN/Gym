@@ -751,6 +751,9 @@
   .overflow-y-auto {
     overflow-y: auto;
   }
+  .rounded-\[4px\] {
+    border-radius: 4px;
+  }
   .rounded-\[5px\] {
     border-radius: 5px;
   }
@@ -963,9 +966,6 @@
   .pe-4 {
     padding-inline-end: calc(var(--spacing) * 4);
   }
-  .pe-5 {
-    padding-inline-end: calc(var(--spacing) * 5);
-  }
   .pe-10 {
     padding-inline-end: calc(var(--spacing) * 10);
   }
@@ -1052,6 +1052,10 @@
   }
   .text-\[30px\] {
     font-size: 30px;
+  }
+  .leading-\[14px\] {
+    --tw-leading: 14px;
+    line-height: 14px;
   }
   .leading-\[16px\] {
     --tw-leading: 16px;

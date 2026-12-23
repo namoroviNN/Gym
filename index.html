@@ -21,7 +21,7 @@
 <style>
 :root{color-scheme:dark;
 --bg-app:#09090b;--bg-card:#131217;--bg-control:#1d1b24;--bg-glass:rgba(19,18,23,.78);
---text-primary:#f5f3fa;--text-secondary:rgba(245,243,250,.72);--text-muted:rgba(245,243,250,.62);
+--text-primary:#f5f3fa;--text-secondary:rgba(245,243,250,.78);--text-muted:rgba(245,243,250,.68);
 --border-subtle:rgba(255,255,255,.07);--border-accent:rgba(182,157,248,.3);
 --accent:#b69df8;--accent-soft:rgba(182,157,248,.14);--accent-mid:#7c6a9e;--accent-low:#2d263b;--accent-peak:#e9e0ff;--on-accent:#0e0b16;
 --danger:#f27d72;--danger-soft:rgba(242,125,114,.12);
@@ -31,13 +31,23 @@ body{background:var(--bg-app);color:var(--text-primary);font-family:-apple-syste
 .gutter{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 .num{font-variant-numeric:tabular-nums}
 .cur-f{border-color:var(--accent)!important;box-shadow:0 0 0 3px var(--accent-soft)}
-.set-now{isolation:isolate}.set-now::before{content:"";position:absolute;inset:-6px -4px;z-index:-1;border-radius:calc(var(--radius-control) + 6px);background:var(--accent-soft);border:1px solid var(--accent);pointer-events:none;animation:fade-in var(--dur) var(--ease)}
+.set-now{isolation:isolate}.set-now::before{content:"";position:absolute;inset:-6px -4px;z-index:-1;border-radius:calc(var(--radius-control) + 6px);background:linear-gradient(90deg,transparent,var(--accent-soft));border:1px solid var(--border-accent);pointer-events:none;animation:fade-in var(--dur) var(--ease)}
 .streak-fire{display:flex}
 .streak-fire.pop{animation:streak-pop .5s var(--ease)}
 .streak-n{font-size:24px;line-height:1;font-weight:700;letter-spacing:-.02em}
 @media (prefers-reduced-motion:reduce){.streak-fire.pop{animation:none}}
+/* плитки: две колонки, всё остальное — во всю ширину */
+.tg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;grid-auto-flow:dense}.tg>*{grid-column:1/-1;margin-top:0!important;margin-bottom:0!important;min-width:0}.tg>.tl{grid-column:auto}
 @keyframes streak-pop{0%{transform:scale(.7)}55%{transform:scale(1.22)}100%{transform:none}}
-@keyframes fade-in{from{opacity:0}}@keyframes now-pulse{0%{box-shadow:0 0 0 0 var(--border-accent)}70%,100%{box-shadow:0 0 0 9px transparent}}.now-btn{animation:now-pulse 1.8s var(--ease) infinite}@media (prefers-reduced-motion:reduce){.now-btn,.set-now::before{animation:none}}
+@keyframes fade-in{from{opacity:0}}@keyframes now-bar{0%,100%{transform:scaleY(.38)}50%{transform:scaleY(1)}}@keyframes now-ping{0%{transform:scale(1);opacity:.8}100%{transform:scale(1.2);opacity:0}}
+/* идущий подход: волна в центре, пульс мягко уходит наружу; плоско и в цвете темы, галочка остаётся только у сделанных */
+.now-btn{position:relative!important}
+.now-wave::before{content:"";position:absolute;inset:0;border-radius:50%;background:var(--accent-soft);pointer-events:none}
+.now-btn::before{content:"";position:absolute;inset:0;border-radius:50%;border:1.5px solid var(--accent);pointer-events:none;animation:now-ping 2.4s ease-out infinite}
+.now-wave{display:flex;align-items:center;gap:3px;height:18px}
+.now-wave i{position:relative;width:3.5px;height:100%;border-radius:2px;background:var(--accent);animation:now-bar 1.5s ease-in-out infinite}
+.now-wave i:nth-child(1){animation-delay:-.3s;height:72%}.now-wave i:nth-child(3){animation-delay:-.95s;height:72%}
+@media (prefers-reduced-motion:reduce){.now-wave i,.now-btn::before,.set-now::before{animation:none}}
 button{cursor:pointer;transition:transform var(--t-press) var(--ease),background-color var(--dur) var(--ease),color var(--dur) var(--ease),border-color var(--dur) var(--ease),opacity var(--dur) var(--ease)}
 button:active:not(:disabled),[role=button]:active,label[for]:active{transform:scale(.96)}
 button:disabled{opacity:.35;cursor:default}
@@ -137,24 +147,43 @@ button,a,input,select,textarea,[role=button],summary{touch-action:manipulation;-
     d.onclick = function () { if (!armed) { armed = true; d.textContent = 'Нажмите ещё раз: удалить дневник'; d.style.background = 'var(--danger)'; d.style.color = 'var(--on-accent)'; return; } window.__recover('data'); };
   }
   window.__showFail = showFail;
+  /* Журнал ошибок: до 40 записей на устройстве, повторы складываются. Длинные куски в кавычках вырезаются, чтобы в журнал не попали записи пользователя */
+  window.__logErr = function (kind, e, where) {
+    try {
+      var LK = 'diary-errlog', clean = function (x) { return String(x == null ? '' : x).replace(/(["'`])[^"'`]{24,}\1/g, '«…»').replace(/https?:\/\/[^\s)]*\//g, ''); };
+      var m = clean(e && (e.name && e.message ? e.name + ': ' + e.message : e.message) || e).slice(0, 240) || 'unknown';
+      if (/ResizeObserver loop/.test(m)) return;
+      var s = e && e.stack ? clean(e.stack).split('\n').filter(function (l) { return /:\d+/.test(l); }).slice(0, 3).map(function (l) { return l.trim().slice(0, 110); }).join(' | ') : '';
+      var a = []; try { a = JSON.parse(localStorage.getItem(LK) || '[]'); if (!Array.isArray(a)) a = []; } catch (x) { a = []; }
+      var v = window.__appV || '', i = -1; for (var j = 0; j < a.length; j++) if (a[j] && a[j].k === kind && a[j].m === m && a[j].s === s) i = j;
+      var r = i >= 0 ? a.splice(i, 1)[0] : { k: kind, m: m, s: s, n: 0, w: clean(where).slice(0, 160) };
+      if (i >= 0 && kind === 'quiet' && Date.now() - r.t < 60000) return;
+      r.n = (r.n || 0) + 1; r.t = Date.now(); r.v = v; a.push(r);
+      while (a.length > 40) { var q = 0; for (var z = 0; z < a.length; z++) if (a[z].k === 'quiet') { q = z; break; } a.splice(q, 1); }
+      localStorage.setItem(LK, JSON.stringify(a));
+      if (kind !== 'quiet') setTimeout(function () { try { window.dispatchEvent(new Event('diary-err')); } catch (x) {} }, 0);
+    } catch (x) {}
+  };
   window.addEventListener('error', function (e) {
     var t = e.target, msg;
     if (t && t.tagName === 'SCRIPT' && /i18next/.test(t.src || '')) return;
     if (t && t.tagName === 'SCRIPT') msg = 'Не загрузился скрипт: ' + (t.src || 'встроенный');
     else if (t && t !== window) return;
     else msg = (e.message || 'Ошибка') + (e.lineno ? ' (строка ' + e.lineno + ')' : '');
+    window.__logErr(t && t.tagName === 'SCRIPT' ? 'script' : 'js', e.error || msg);
     errs.push(msg); showFail(errs.join('\n'));
   }, true);
-  window.addEventListener('unhandledrejection', function (e) { errs.push('Promise: ' + (e.reason && (e.reason.message || e.reason))); showFail(errs.join('\n')); });
+  window.addEventListener('unhandledrejection', function (e) { if (!(e.reason && e.reason.name === 'AbortError')) window.__logErr('promise', e.reason); errs.push('Promise: ' + (e.reason && (e.reason.message || e.reason))); showFail(errs.join('\n')); });
   setTimeout(function () {
     if (window.__booted) return;
+    window.__logErr('boot', 'timeout 12s');
     var why = (typeof React === 'undefined' ? 'React не загрузился. ' : '');
     showFail((errs.length ? errs.join('\n') + '\n' : '') + (why || 'Приложение не запустилось за 12 секунд.'));
   }, 12000);
 })();
 </script>
 <script src="/vendor.js"></script>
-<script>window.__LOCALE_URL={de:"/de.2bb966e87d.json"};</script><script src="/app.9fd4049d6b.js"></script>
+<script>window.__LOCALE_URL={de:"/de.f19a37e5ef.json"};</script><script src="/app.20b2008f75.js"></script>
 
 </body>
 </html>
