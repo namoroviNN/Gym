@@ -278,9 +278,6 @@
   .mx-auto {
     margin-inline: auto;
   }
-  .my-1\.5 {
-    margin-block: calc(var(--spacing) * 1.5);
-  }
   .-ms-0\.5 {
     margin-inline-start: calc(var(--spacing) * -0.5);
   }
@@ -651,6 +648,9 @@
   .gap-3 {
     gap: calc(var(--spacing) * 3);
   }
+  .gap-\[2px\] {
+    gap: 2px;
+  }
   .gap-\[3px\] {
     gap: 3px;
   }
@@ -941,6 +941,9 @@
   }
   .ps-5 {
     padding-inline-start: calc(var(--spacing) * 5);
+  }
+  .ps-7 {
+    padding-inline-start: calc(var(--spacing) * 7);
   }
   .ps-9 {
     padding-inline-start: calc(var(--spacing) * 9);
