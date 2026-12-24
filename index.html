@@ -39,6 +39,8 @@
 body{background:var(--bg-app);color:var(--text-primary);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text",Inter,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
 .gutter{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 .num{font-variant-numeric:tabular-nums}
+/* на самых узких экранах кнопка остаётся значком, чтобы хватило места названию */
+@media (max-width:359px){.wide-only{display:none}}
 .cur-f{border-color:var(--accent)!important;box-shadow:0 0 0 3px var(--accent-soft)}
 .set-now{isolation:isolate}.set-now::before{content:"";position:absolute;inset:-6px -4px;z-index:-1;border-radius:calc(var(--radius-control) + 6px);background:linear-gradient(90deg,transparent,var(--accent-soft));border:1px solid var(--border-accent);pointer-events:none;animation:fade-in var(--dur) var(--ease)}
 .streak-fire{display:flex}
@@ -195,7 +197,7 @@ button,a,input,select,textarea,[role=button],summary{touch-action:manipulation;-
 })();
 </script>
 <script src="/vendor.js"></script>
-<script>window.__LOCALE_URL={de:"/de.fac8b08172.json"};</script><script src="/app.7302e1644a.js"></script>
+<script>window.__LOCALE_URL={de:"/de.ddadaea8c5.json"};</script><script src="/app.a3bc88acd7.js"></script>
 
 <script>
 /* Статистика посещений Vercel: только счётчик открытий, без записей дневника. Грузится после запуска приложения, чтобы ничему не мешать */
