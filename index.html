@@ -15,6 +15,15 @@
 <link rel="icon" type="image/svg+xml" href="/icon.svg" />
 <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
 <style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
+<script>
+/* Язык первого экрана */
+(function () {
+  try {
+    var l = localStorage.getItem('smart-training-diary-lang') || (localStorage.getItem('smart-training-diary-v1') ? 'ru' : (navigator.languages && navigator.languages[0]) || navigator.language || '');
+    window.__bootLang = l = String(l).slice(0, 2).toLowerCase();
+  } catch (e) {}
+})();
+</script>
 <link rel="stylesheet" href="/inter.css" />
 <link rel="stylesheet" href="/app.css" />
 <title>GymOtrYAd</title>
@@ -124,6 +133,7 @@ button,a,input,select,textarea,[role=button],summary{touch-action:manipulation;-
 </head>
 <body>
 <div id="root"><div style="padding:80px 24px;text-align:center;color:var(--text-secondary);font-size:15px">Загружаю дневник…</div></div>
+<script>(function (l) { if (l && !/^(ru|uk|be|kk)$/.test(l)) document.getElementById('root').firstChild.textContent = l === 'de' ? 'Tagebuch wird geladen…' : 'Loading your diary…'; })(window.__bootLang);</script>
 
 <script>
 (function () {
@@ -185,7 +195,7 @@ button,a,input,select,textarea,[role=button],summary{touch-action:manipulation;-
 })();
 </script>
 <script src="/vendor.js"></script>
-<script>window.__LOCALE_URL={de:"/de.1527c4cb17.json"};</script><script src="/app.1c0bca12d2.js"></script>
+<script>window.__LOCALE_URL={de:"/de.fac8b08172.json"};</script><script src="/app.7302e1644a.js"></script>
 
 <script>
 /* Статистика посещений Vercel: только счётчик открытий, без записей дневника. Грузится после запуска приложения, чтобы ничему не мешать */

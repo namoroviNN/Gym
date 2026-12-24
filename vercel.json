@@ -2,7 +2,7 @@
   "cleanUrls": false,
   "headers": [
     {
-      "source": "/app.(.*).js",
+      "source": "/(app|de)\\.([0-9a-f]+)\\.(js|json)",
       "headers": [
         {
           "key": "Cache-Control",
