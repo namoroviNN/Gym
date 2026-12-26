@@ -143,38 +143,47 @@ function MuscleCard({ avg, day, exName, onClose, onSel, sel, st, val, vols }) {
 /* Карта нагрузки: одна крупная фигура, другая сторона — в углу и служит переключателем; под ними список или карточка мышцы.
    weeks — на сколько недель делить подходы периода */
 /* going — неделя ещё идёт: показываем сделанное, но не говорим «мало» */
-function LoadMapBlock({ day: oneDay, going, exName, scope, selM, setSelM, st, unmapped, vols, weeks, work }) {
+const mapMode = { v: 'load' }; /* выбранный режим помним, пока приложение открыто */
+function LoadMapBlock({ all, T, day: oneDay, going, exName, scope, selM, setSelM, st, unmapped, vols, weeks, work }) {
   const [view, setView] = useState('front'), other = view === 'front' ? 'back' : 'front';
   const day = oneDay || !!going, avg = weeks > 1, side = v => v === 'front' ? i18t("Front") : i18t("Rear");
-  const pick = id => { if (!onSide(view, id)) setView(other); setSelM(p => p === id ? null : id); };
+  const [mode, setMode0] = useState(mapMode.v), resting = mode === 'rest';
+  const setMode = m => { mapMode.v = m; setMode0(m); if (CHEST_PARTS.includes(selM)) setSelM('chest'); };
+  const rest = useMemo(() => resting ? muscleRest(all, id => mapWeights(baseId(id), exName(baseId(id))), T) : {}, [resting, all, st.program, st.programs, T]);
+  const look = resting ? { tone: m => REST_STEPS[Math.min(2, restLeft(rest, m))], label: m => restWhen(restLeft(rest, m)) } : {};
+  const pick = id0 => { const id = resting && CHEST_PARTS.includes(id0) ? 'chest' : id0; if (!onSide(view, id)) setView(other); setSelM(p => p === id ? null : id); };
   const flip = () => { if (selM && !onSide(other, selM)) setSelM(null); setView(other); };
   const val = m => vols[m] ? Math.round(vols[m].v / weeks * 10) / 10 : 0;
   const goals = useMemo(() => new Set(st.program.flatMap(d => d.exercises).flatMap(x => { const w = mapWeights(x.id, x.name) || {}; return NO_GOAL.filter(m => w[m] >= 100); })), [st.program]);
   return (
     <section className={cardCls + " p-4"}>
       <h2 className="text-[17px] font-semibold">{i18t("Load map")}</h2>
-      <div className="text-[13px] t-sec">{avg ? RQ('Рабочие подходы на мышцу, в среднем за неделю. Помогающие мышцы считаются частично.', 'Working sets per muscle, weekly average. Supporting muscles count partially.') : RQ('Рабочие подходы на мышцу. Помогающие мышцы считаются частично.', 'Working sets per muscle. Supporting muscles count partially.')}</div>
+      <div className="seg p-1 mt-2 mb-3 flex gap-1" role="radiogroup" aria-label={RQ('Что показывает карта', 'What the map shows')}>
+        {[['load', RQ('Нагрузка', 'Load')], ['rest', RQ('Отдых', 'Recovery')]].map(([m, l]) => <button key={m} data-mode={m} role="radio" aria-checked={mode === m} onClick={() => setMode(m)} className={'flex-1 h-11 rounded-[var(--radius-control)] text-[14px] font-semibold ' + (mode === m ? 'seg-on' : 'seg-off')}>{l}</button>)}
+      </div>
+      <div className="text-[13px] t-sec">{resting ? RQ('Когда мышцу снова можно нагружать. Примерная оценка по числу подходов и дням после них. Если мышца болит, дайте ей ещё день.', 'When a muscle is ready again. A rough estimate from sets and days since. If a muscle is sore, give it another day.') : avg ? RQ('Рабочие подходы на мышцу, в среднем за неделю. Помогающие мышцы считаются частично.', 'Working sets per muscle, weekly average. Supporting muscles count partially.') : RQ('Рабочие подходы на мышцу. Помогающие мышцы считаются частично.', 'Working sets per muscle. Supporting muscles count partially.')}</div>
       <div data-keep="1">
         {/* data-nodrag: долгое нажатие на фигуру выбирает мышцу, а не поднимает всю карточку */}
         <div data-nodrag="1" className="mt-3 flex justify-center items-start gap-2">
-          <div key={view} className="enter flex-1 min-w-0 max-w-[260px]"><BodyMap view={view} val={val} sel={selM} onSel={pick} /></div>
+          <div key={view} className="enter flex-1 min-w-0 max-w-[260px]"><BodyMap view={view} val={val} sel={selM} onSel={pick} {...look} /></div>
           <div className="shrink-0 w-[78px]">
             <button data-flip={other} onClick={flip} aria-label={view === 'front' ? RQ('Показать вид сзади', 'Show back view') : RQ('Показать вид спереди', 'Show front view')} className="w-full px-1.5 pt-2 pb-1.5 rounded-[var(--radius-control)] bg-[var(--bg-control)] text-[13px] t-sec" style={{ border: '1px solid var(--border-subtle)' }}>
-              <BodyMap mini view={other} val={val} />
+              <BodyMap mini view={other} val={val} {...look} />
               <span className="block mt-1">{side(other)}</span>
             </button>
             <div className="mt-4 grid gap-2 pl-1.5 text-[12px] t-sec">
-              {LOAD_STEPS.map(([l, c, o]) => (
+              {(resting ? REST_STEPS.map(([l, c, o]) => [l(), c, o]) : LOAD_STEPS).map(([l, c, o]) => (
                 <span key={l} className="num flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ background: c, opacity: o, boxShadow: 'inset 0 0 0 1px var(--sil-line)' }} />{l}</span>
               ))}
             </div>
           </div>
         </div>
-        {selM ? <MuscleCard avg={avg} day={day} exName={exName} onClose={() => setSelM(null)} onSel={setSelM} sel={selM} st={st} val={val} vols={vols} />
+        {resting ? (selM ? <RestCard exName={exName} id={selM} onClose={() => setSelM(null)} rest={rest} /> : <RestDays rest={rest} st={st} />)
+          : selM ? <MuscleCard avg={avg} day={day} exName={exName} onClose={() => setSelM(null)} onSel={setSelM} sel={selM} st={st} val={val} vols={vols} />
           : work.length > 0 ? <LoadList day={day} going={going} goals={goals} onSel={pick} val={val} />
           : <div className="mt-3 text-center text-[13px] t-sec">{scope.some(x => x.wu) ? i18t("Only working sets are highlighted.") : RQ('За этот период рабочих подходов нет. После тренировки мышцы подсветятся.', 'No working sets in this period. Muscles light up after a workout.')}</div>}
       </div>
-      {unmapped.length > 0 && <div className="text-[13px] t-sec mt-2 text-center">{i18t("Not linked to muscles:")}{' '}{unmapped.map(exName).join(', ')}</div>}
+      {!resting && unmapped.length > 0 && <div className="text-[13px] t-sec mt-2 text-center">{i18t("Not linked to muscles:")}{' '}{unmapped.map(exName).join(', ')}</div>}
     </section>
   );
 }

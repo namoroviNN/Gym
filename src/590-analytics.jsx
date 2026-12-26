@@ -328,7 +328,7 @@ function StatsTab({ st, setSt }) {
           <PeriodExercisesBlock exName={exName} exRows={exRows} maxExTon={maxExTon} />
         )),
           A('map', i18t("Load map"), 'activity', tl.map, (
-          <LoadMapBlock day={period === 'day'} going={period === 'week' && wkNow.plan > 0 && wkNow.wo.length < wkNow.plan && T < addDays(mon, 6) ? [wkNow.wo.length, wkNow.plan] : null} exName={exName} scope={scope} selM={selM} setSelM={setSelM} st={st} unmapped={unmapped} vols={mapVols} weeks={mapWeeks} work={work} />
+          <LoadMapBlock all={all} T={T} day={period === 'day'} going={period === 'week' && wkNow.plan > 0 && wkNow.wo.length < wkNow.plan && T < addDays(mon, 6) ? [wkNow.wo.length, wkNow.plan] : null} exName={exName} scope={scope} selM={selM} setSelM={setSelM} st={st} unmapped={unmapped} vols={mapVols} weeks={mapWeeks} work={work} />
         )),
           A('bal', i18t("Movement balance"), 'swap', tl.bal, (
           <BalanceBlock pullV={pullV} pushPct={pushPct} pushV={pushV} />
