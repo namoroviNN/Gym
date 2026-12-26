@@ -220,7 +220,7 @@ function LogTab({ st, setSt, sw, cyc, last, setLast, moveSets }) {
       {/* Упражнения */}
       {day.exercises.length === 0 && <div className={cardCls + " p-6 text-center t-sec"}>{i18t("No exercises in this day yet. Add them in the \"Program\" tab.")}</div>}
       {day.exercises.map(e => {
-        const ec = ctxOf(e), { sets, sug, wIdx, wuIdx, phW, phR, curIdx, curW, fld, allDone, sub, dispName } = ec;
+        const ec = ctxOf(e), { sets, sug, allDone, sub, dispName } = ec;
         const isCol = allDone && col[e.id] !== false;
         const ssRun = ssRunOf(day.exercises, e.id), ssPos = ssRun ? ssRun.findIndex(x => x.id === e.id) : -1, ssHasNext = day.exercises.findIndex(x => x.id === e.id) < day.exercises.length - 1;
         return (

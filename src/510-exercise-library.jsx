@@ -6,7 +6,6 @@ const normQ = t => String(t || '').toLowerCase().replace(/ё/g, 'е').replace(/[
 /* Как эти мышцы называют в зале: по ним тоже ищут */
 const MUS_SYN = { traps: 'трапеции trapezius', obl: 'косые пресс oblique', add: 'приводящие внутренняя поверхность бедра adductor', abd: 'отводящие средняя ягодичная gluteus medius abductor' };
 const libHay = l => normQ(i18t(l.name) + ' ' + l.name + ' ' + (LIB_SYN[l.name] || '') + (l.g === 'fore' ? ' ' + i18t("Forearms") : '') + EXTRA_M.filter(m => l.w && l.w[m] >= 60).map(m => ' ' + MUSCLES[m] + ' ' + MUS_SYN[m]).join(''));
-const libMatch = (l, q) => { const words = normQ(q).split(' ').filter(Boolean); if (!words.length) return true; const h = libHay(l); return words.every(w => h.includes(w)); };
 /* Автоподбор: с первой же буквы. Сначала названия, которые начинаются с введённого, потом те, где с него начинается другое слово, потом синонимы и английские названия,
    и только с трёх букв — совпадения внутри слова. При равенстве выше упражнения на ту же мышцу, что у заменяемого */
 const libRank = (l, q) => {

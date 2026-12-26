@@ -18,7 +18,7 @@ const SET_FS = 'max(var(--fld),clamp(16px,4.6vw,17px))', SET_FS_F = 'max(var(--f
 /* Колонки строки подхода. Вес не уже, чем нужно числу «102,5» при этом размере цифр: место отдают повторы */
 const setCols = (n, fs, rir, ok) => n + ' minmax(calc(' + fs + '*2.95 + 6px),1fr) minmax(0,1fr) ' + rir + ' ' + ok;
 const SET_COLS = setCols('clamp(26px,8vw,32px)', SET_FS, 'clamp(42px,13vw,56px)', '48px'), SET_COLS_F = setCols('clamp(28px,8vw,36px)', SET_FS_F, 'clamp(44px,14vw,64px)', 'clamp(48px,15vw,56px)');
-const APP = { version: '1.89.0', dev: 'DgrD otrYAd', email: 'borys.horlynskyi@gmail.com', tg: 'namorovin' };
+const APP = { version: '1.89.1', dev: 'DgrD otrYAd', email: 'borys.horlynskyi@gmail.com', tg: 'namorovin' };
 const hostedPages = () => { try { return !!document.querySelector('link[rel="manifest"]') && /^https?:$/.test(window.location.protocol); } catch (e) { return false; } };
 const copyText = async t => { try { await navigator.clipboard.writeText(t); return true; } catch (e) { return false; } };
 /* ---------- Журнал ошибок: только на устройстве, без записей о тренировках. Пишет window.__logErr из index.html (работает и до запуска приложения) ---------- */
@@ -27,7 +27,6 @@ const logErr = (kind, e, where) => { try { if (window.__logErr) window.__logErr(
 /* Ожидаемые отказы браузера (отменили окно, нет разрешения, палец уже убран) ошибками не считаются */
 const quiet = e => { try { if (!e || /^(NotAllowedError|AbortError|InvalidStateError|NotFoundError|InvalidPointerId|SecurityError|NotSupportedError)$/.test(e.name || '')) return; logErr('quiet', e); } catch (x) { /* см. выше */ } };
 const readErr = () => { try { const a = JSON.parse(localStorage.getItem(ERR_KEY) || '[]'); return Array.isArray(a) ? a.filter(x => x && typeof x.m === 'string') : []; } catch (x) { return []; } };
-const errTime = t => { const d = new Date(t); return d.toLocaleDateString(LOC(), { day: 'numeric', month: 'short' }) + ', ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
 function errReport(st, note, extra) {
   const L = ['GymOtrYAd ' + APP.version], a = readErr().slice().reverse(), g = f => { try { return f(); } catch (x) { return '?'; } };
   if (note) L.push('', String(note).trim().slice(0, 600));

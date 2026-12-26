@@ -5,11 +5,16 @@
   "scripts": {
     "bundle": "node build.mjs",
     "bundle:app": "node build.mjs app.jsx",
+    "lint": "node lint.mjs",
     "test": "node --test",
     "e2e": "node --test e2e/workout.mjs"
   },
   "devDependencies": {
+    "@eslint/js": "10.0.1",
     "esbuild": "0.28.2",
+    "eslint": "10.17.0",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "globals": "17.15.1",
     "playwright": "1.63.0",
     "tailwindcss": "4.3.3",
     "typescript": "6.0.3"

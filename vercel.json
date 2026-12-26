@@ -89,6 +89,10 @@
           "value": "nosniff"
         },
         {
+          "key": "Content-Security-Policy",
+          "value": "object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+        },
+        {
           "key": "Referrer-Policy",
           "value": "no-referrer"
         },

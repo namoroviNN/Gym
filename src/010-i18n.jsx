@@ -93,7 +93,6 @@ function countUntranslated(state, target) {
   Object.keys(state.programs || {}).forEach(k => { const v = state.programs[k]; if (v) walk(v.program); });
   return n;
 }
-const inRu = fn => { const p = OVERRIDE; OVERRIDE = 'ru'; try { return fn(); } finally { OVERRIDE = p; } };
 
 const locCache = {};
 const LOC = () => {

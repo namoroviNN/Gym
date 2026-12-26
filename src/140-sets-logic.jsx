@@ -97,13 +97,6 @@ function buildCsv(state) {
   const head = RQ(['Дата', 'Цикл', 'Неделя', 'Тренировка', 'Упражнение', 'Тип подхода', 'Вес, кг', 'Повторы', 'RIR', 'e1RM, кг', 'Время подхода, с', 'Отдых перед подходом, с', 'Переход в суперсете, с', 'Заметка'], ['Date', 'Cycle', 'Week', 'Workout', 'Exercise', 'Set type', 'Weight, kg', 'Reps', 'RIR', 'e1RM, kg', 'Set time, s', 'Rest before set, s', 'Superset transition, s', 'Note']).join(csvSep());
   return '\uFEFF' + [head, ...rows.map(r => r.line)].join('\r\n') + '\r\n';
 }
-const backupPreview = b => {
-  let last = '';
-  Object.keys(b.logs || {}).forEach(k => { ((b.logs[k] && b.logs[k].sets) || []).forEach(x => { if (x && x.done && typeof x.d === 'string' && x.d > last) last = x.d; }); });
-  (b.notes || []).forEach(n => { if (n && typeof n.date === 'string' && n.date > last) last = n.date; });
-  (b.cardio || []).forEach(x => { if (x && typeof x.date === 'string' && x.date > last) last = x.date; });
-  return { n: countWorkouts(b), notes: (b.notes || []).length, c: (b.cardio || []).length, bw: (b.body || []).length, last: last ? fmtD(last) : '—' };
-};
 
 /* Пометка о дискомфорте: хранится только в записи конкретной тренировки (sessionNote, discomfort) */
 function DiscChip({ on, onToggle }) {

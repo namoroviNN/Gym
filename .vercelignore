@@ -5,6 +5,8 @@
 /e2e
 /template.html
 /build.mjs
+/lint.mjs
+/eslint.config.mjs
 /package.json
 /package-lock.json
 /share-card
