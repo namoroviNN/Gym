@@ -314,6 +314,7 @@ function StatsTab({ st, setSt }) {
             {[[wkNow.plan > 0 && wkNow.wo.length <= wkNow.plan ? i18t("{{n}} of {{m}}", { n: wkNow.wo.length, m: wkNow.plan }) : String(wkNow.wo.length), RQ('тренировки', 'workouts')], [String(wkNow.cur.sets), RQ('подходы', 'sets')], [tonShort(wkNow.cur.ton), RQ('тоннаж', 'volume')]].map(([v, l]) => <div key={l} className="min-w-0"><div className="num text-[22px] font-bold leading-tight whitespace-nowrap" style={{ letterSpacing: '-.02em' }}>{v}</div><div className="text-[14px] t-sec">{l}</div></div>)}
           </div>
         </section>
+        <CopiesCard st={st} setSt={setSt} T={T} nameOr={nameOr} />
         {G('top', [
           A('wr', i18t("Weekly review"), 'cal', tl.wr, (<WeeklyReview st={st} />)),
           A('rec', i18t("Recovery"), 'moon', tl.rec, (
