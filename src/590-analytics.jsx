@@ -369,7 +369,7 @@ function StatsTab({ st, setSt }) {
       {seg === 'body' && <BodyMeasures st={st} setSt={setSt} />}
 
       {!(seg === 'str' && anyDoneEver(st)) && aiCard}
-      {isSimple(st) && anyDoneEver(st) && <button onClick={() => navBus.go && navBus.go('more')} className="w-full text-start p-4 rounded-[var(--radius-card)] bg-[var(--bg-control)] flex items-center gap-3" style={tapStyle}><span className="shrink-0 w-9 h-9 rounded-full flex items-center justify-center" style={{ background: 'var(--accent-soft)', color: 'var(--accent)' }}><Icon n="chart" size={17} /></span><span className="flex-1 min-w-0"><span className="block text-[15px] font-semibold">{i18t("More analytics")}</span><span className="block text-[13px] t-sec">{i18t("Load map, recovery, goals, weekly review and the AI coach are in advanced mode (More).")}</span></span><Icon n="right" size={18} /></button>}
+      {isSimple(st) && anyDoneEver(st) && <MoreAnalytics setSt={setSt} />}
     </div>
   );
 }
