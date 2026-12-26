@@ -1,0 +1,45 @@
+// Единственное место, которое знает, где лежит код приложения.
+// Тесты берут функции только отсюда: если код переедет, меняется один этот файл.
+//
+// app.jsx целиком в Node не запустить: там JSX и обращения к браузеру. Поэтому отсюда
+// берутся только нужные объявления верхнего уровня, без изменений, прямо из текста файла.
+import { readFileSync } from 'node:fs';
+
+const APP = new URL('../app.jsx', import.meta.url);
+
+const NAMES = [
+  // числа и единицы веса
+  'num', 'fmtN', 'UNIT', 'KG_LBS', 'wUnit', 'wLab', 'r3', 'formatWeight', 'fW',
+  // недели цикла
+  'PER_MAXW', 'PER_TYPES', 'PER_PRESETS', 'cloneW', 'normPer', 'PER', 'perFlat', 'WEEKS', 'applyPer', 'NW',
+  // подсказка веса
+  'lk', 'prevInfo', 'roundStep', 'suggestion',
+  // обновление старых данных
+  'migrate',
+  // импорт CSV
+  'parseCsvText', 'MON', 'impDate', 'parseWorkoutCsv',
+];
+
+// Объявление верхнего уровня: от строки с именем до следующей строки без отступа.
+// Строки, начинающиеся с закрывающей скобки, ещё относятся к нему.
+function declaration(lines, name) {
+  const re = new RegExp(`^(?:const|let|function) ${name}\\b`);
+  const start = lines.findIndex(l => re.test(l));
+  if (start < 0) throw new Error(`В app.jsx не найдено объявление ${name}: обновите tests/load-app.mjs`);
+  let end = start + 1;
+  while (end < lines.length && (lines[end] === '' || /^[\s})\]]/.test(lines[end]))) end++;
+  return lines.slice(start, end).join('\n');
+}
+
+const lines = readFileSync(APP, 'utf8').split(/\r?\n/);
+const code = [
+  "'use strict';",
+  // Вместо словарей: английский текст с подстановкой значений.
+  "const i18t = (key, v) => key.replace(/\\{\\{\\s*(\\w+)\\s*\\}\\}/g, (m, k) => v && v[k] != null ? String(v[k]) : m);",
+  "const LOC = () => 'en-US';",
+  ...NAMES.map(n => declaration(lines, n)),
+  'applyPer(null);',
+  'return { suggestion, migrate, parseWorkoutCsv, applyPer, WEEKS };',
+].join('\n');
+
+export const { suggestion, migrate, parseWorkoutCsv, applyPer, WEEKS } = new Function(code)();
