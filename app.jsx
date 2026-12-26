@@ -243,7 +243,7 @@ const SET_FS = 'max(var(--fld),clamp(16px,4.6vw,17px))', SET_FS_F = 'max(var(--f
 /* Колонки строки подхода. Вес не уже, чем нужно числу «102,5» при этом размере цифр: место отдают повторы */
 const setCols = (n, fs, rir, ok) => n + ' minmax(calc(' + fs + '*2.95 + 6px),1fr) minmax(0,1fr) ' + rir + ' ' + ok;
 const SET_COLS = setCols('clamp(26px,8vw,32px)', SET_FS, 'clamp(42px,13vw,56px)', '48px'), SET_COLS_F = setCols('clamp(28px,8vw,36px)', SET_FS_F, 'clamp(44px,14vw,64px)', 'clamp(48px,15vw,56px)');
-const APP = { version: '1.86.0', dev: 'DgrD otrYAd', email: 'borys.horlynskyi@gmail.com', tg: 'namorovin' };
+const APP = { version: '1.86.1', dev: 'DgrD otrYAd', email: 'borys.horlynskyi@gmail.com', tg: 'namorovin' };
 const hostedPages = () => { try { return !!document.querySelector('link[rel="manifest"]') && /^https?:$/.test(window.location.protocol); } catch (e) { return false; } };
 const copyText = async t => { try { await navigator.clipboard.writeText(t); return true; } catch (e) { return false; } };
 /* ---------- Журнал ошибок: только на устройстве, без записей о тренировках. Пишет window.__logErr из index.html (работает и до запуска приложения) ---------- */
@@ -12049,6 +12049,23 @@ function buildAiReport({ T, avgRest, avgRir, best, cur, cycC, exMap, exName, fai
     L.push(RQ('Разбери динамику, оцени прогрессию и усталость с учётом сна, сауны и домашнего турника, и предложи, как скорректировать нагрузку и веса на следующую неделю и цикл.', 'Analyse the trends, assess progression and fatigue taking sleep, sauna and home pull-ups into account, and suggest how to adjust the load and weights for the next week and cycle.'));
     return L.join('\n');
   }
+/* ---------- «Аналитика»: включить продвинутый режим, не уходя с экрана ---------- */
+function MoreAnalytics({ setSt }) {
+  const on = () => { undoable(i18t("Advanced mode on")); setSt(p => ({ ...p, level: 'pro' })); try { window.scrollTo(0, 0); } catch (e) { quiet(e); } };
+  return (
+    <section data-more-an="" className="p-4 rounded-[var(--radius-card)] bg-[var(--bg-control)]">
+      <div className="flex items-start gap-3">
+        <span className="shrink-0 w-9 h-9 rounded-full flex items-center justify-center" style={{ background: 'var(--accent-soft)', color: 'var(--accent)' }}><Icon n="chart" size={17} /></span>
+        <div className="flex-1 min-w-0">
+          <h2 className="text-[15px] font-semibold">{i18t("More analytics")}</h2>
+          <p className="text-[13px] t-sec leading-snug">{RQ('Карта нагрузки, восстановление, цели, недельный разбор и AI-тренер есть в продвинутом режиме.', 'Load map, recovery, goals, weekly review and the AI coach are part of advanced mode.')}</p>
+        </div>
+      </div>
+      <button onClick={on} className="mt-3 w-full h-11 rounded-[var(--radius-control)] text-[14px] font-semibold" style={btnSoft}>{RQ('Включить продвинутый режим', 'Turn on advanced mode')}</button>
+      <p className="mt-2 text-[13px] t-sec leading-snug">{RQ('В дневнике тоже станет больше функций. Вернуть простой режим можно во вкладке «Прочее».', 'The diary gets more features too. You can switch back to simple mode in the More tab.')}</p>
+    </section>
+  );
+}
 function StatsTab({ st, setSt }) {
   const [seg, setSegRaw] = useState(() => {
     try { const v = localStorage.getItem('diary-an-seg'); return v === 'body' ? v : 'str'; } catch (e) { return 'str'; }
@@ -12420,7 +12437,7 @@ function StatsTab({ st, setSt }) {
       {seg === 'body' && <BodyMeasures st={st} setSt={setSt} />}
 
       {!(seg === 'str' && anyDoneEver(st)) && aiCard}
-      {isSimple(st) && anyDoneEver(st) && <button onClick={() => navBus.go && navBus.go('more')} className="w-full text-start p-4 rounded-[var(--radius-card)] bg-[var(--bg-control)] flex items-center gap-3" style={tapStyle}><span className="shrink-0 w-9 h-9 rounded-full flex items-center justify-center" style={{ background: 'var(--accent-soft)', color: 'var(--accent)' }}><Icon n="chart" size={17} /></span><span className="flex-1 min-w-0"><span className="block text-[15px] font-semibold">{i18t("More analytics")}</span><span className="block text-[13px] t-sec">{i18t("Load map, recovery, goals, weekly review and the AI coach are in advanced mode (More).")}</span></span><Icon n="right" size={18} /></button>}
+      {isSimple(st) && anyDoneEver(st) && <MoreAnalytics setSt={setSt} />}
     </div>
   );
 }

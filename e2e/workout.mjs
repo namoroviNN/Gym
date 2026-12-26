@@ -78,6 +78,13 @@ test('пошаговая тренировка: от знакомства до и
   await button(page, 'Аналитика').click();
   await page.getByText('Эта неделя', { exact: true }).waitFor();
   await page.getByText(`1 из ${state.program.length}`).waitFor();
+
+  await button(page, 'Включить продвинутый режим').click(); // остаёмся в «Аналитике», новое видно сразу
+  await page.getByText('Карта нагрузки', { exact: true }).waitFor();
+  await waitSaved(page, s => s.level === 'pro');
+  await button(page, 'Отменить').click();
+  await button(page, 'Включить продвинутый режим').waitFor();
+  await waitSaved(page, s => s.level === 'simple');
   assert.deepEqual(errors, []);
 });
 
