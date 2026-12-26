@@ -1,0 +1,30 @@
+# Проверка каждого pull request и каждого слияния в main: тесты и свежесть собранных файлов
+name: Проверка
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  check:
+    name: Тесты и сборка
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Тесты
+        run: npm test
+      - name: Собранные файлы совпадают с src/
+        run: |
+          npm run bundle
+          if [ -n "$(git status --porcelain)" ]; then
+            git status --short
+            echo "::error::Собранные файлы устарели: выполните npm run bundle и добавьте результат в коммит"
+            exit 1
+          fi
