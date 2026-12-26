@@ -243,7 +243,7 @@ const SET_FS = 'max(var(--fld),clamp(16px,4.6vw,17px))', SET_FS_F = 'max(var(--f
 /* Колонки строки подхода. Вес не уже, чем нужно числу «102,5» при этом размере цифр: место отдают повторы */
 const setCols = (n, fs, rir, ok) => n + ' minmax(calc(' + fs + '*2.95 + 6px),1fr) minmax(0,1fr) ' + rir + ' ' + ok;
 const SET_COLS = setCols('clamp(26px,8vw,32px)', SET_FS, 'clamp(42px,13vw,56px)', '48px'), SET_COLS_F = setCols('clamp(28px,8vw,36px)', SET_FS_F, 'clamp(44px,14vw,64px)', 'clamp(48px,15vw,56px)');
-const APP = { version: '1.78.4', dev: 'DgrD otrYAd', email: 'borys.horlynskyi@gmail.com', tg: 'namorovin' };
+const APP = { version: '1.79.0', dev: 'DgrD otrYAd', email: 'borys.horlynskyi@gmail.com', tg: 'namorovin' };
 const hostedPages = () => { try { return !!document.querySelector('link[rel="manifest"]') && /^https?:$/.test(window.location.protocol); } catch (e) { return false; } };
 const copyText = async t => { try { await navigator.clipboard.writeText(t); return true; } catch (e) { return false; } };
 /* ---------- Журнал ошибок: только на устройстве, без записей о тренировках. Пишет window.__logErr из index.html (работает и до запуска приложения) ---------- */
@@ -2529,6 +2529,48 @@ function StartWeight({ now, step, eq, onFill, onSkip, initial }) {
 
 /* ---------- Готовность к тренировке и облегчённый режим ---------- */
 const firstNum = t => { const m = String(t || '').replace(',', '.').match(/\d+(?:\.\d+)?/); return m ? parseFloat(m[0]) : null; };
+/* ---------- Сон из заметок «Вне зала» ----------
+   Длительность вписывают как угодно: «7 ч 30 мин», «7:30», «7,5», «450 мин», «23:00–7:00», «7–8».
+   Возвращает часы или null, если это не похоже на длительность сна. */
+function sleepHours(text, free) {
+  const s = String(text == null ? '' : text).toLowerCase().replace(/(\d),(\d)/g, '$1.$2').replace(/(\d)\s*½/g, '$1.5').replace(/(\d+)\s+с половиной/g, '$1.5');
+  const ok = h => (h > 0 && h <= 16 ? h : null), n = parseFloat;
+  let m = s.match(/(\d+(?:\.\d+)?)\s*(?:ч|h|std|stund)[а-яёa-z]*\.?\s*(?:(?:и|and|und)\s+)?(?:(\d{1,2})\s*(?:м|m|$))?/);
+  if (m && !/\d\s*[-–—]\s*$/.test(s.slice(0, m.index))) return ok(n(m[1]) + (m[2] ? n(m[2]) / 60 : 0));
+  if (free) return null; /* в комментарии верим только числу с «ч»: там бывает и «проснулся 3 раза» */
+  m = s.match(/(\d{1,2}):(\d{2})\s*(?:[-–—]|до|to|bis)\s*(\d{1,2}):(\d{2})/);
+  if (m) return ok(((n(m[3]) * 60 + n(m[4]) - n(m[1]) * 60 - n(m[2]) + 1440) % 1440) / 60);
+  m = s.match(/(\d+(?:\.\d+)?)\s*[-–—]\s*(\d+(?:\.\d+)?)/);
+  if (m) { const a = n(m[1]), b = n(m[2]); return a < b ? ok((a + b) / 2) : a >= 18 && a <= 24 && b <= 12 ? ok(b + 24 - a) : null; }
+  m = s.match(/(\d{1,2}):(\d{2})/);
+  if (m) return ok(n(m[1]) + n(m[2]) / 60);
+  m = s.match(/(\d+)\s*(?:м|m)/);
+  if (m) return ok(n(m[1]) / 60);
+  m = s.match(/^\s*[~≈]?\s*(\d+(?:\.\d+)?)\s*(?:$|[.;,(])/) || s.match(/^\D*\s(\d+(?:\.\d+)?)\s*$/);
+  return m ? ok(n(m[1])) : null;
+}
+const noteSleep = n => (n.amount ? sleepHours(n.amount) : sleepHours(n.text, true));
+/* Среднее за дни from…to: несколько записей одного дня складываются (ночь и дневной сон). null, если часов нигде нет */
+function sleepAvg(notes, from, to) {
+  const by = {};
+  (notes || []).forEach(n => {
+    if (!n || n.tag !== 'sleep' || !(n.date >= from && n.date <= to)) return;
+    const h = noteSleep(n);
+    if (h != null) by[n.date] = Math.min(24, (by[n.date] || 0) + h);
+  });
+  const v = Object.values(by);
+  return v.length ? { h: v.reduce((t, x) => t + x, 0) / v.length, n: v.length } : null;
+}
+function fmtHours(h) {
+  const t = Math.round(h * 60), H = Math.floor(t / 60), M = t % 60;
+  return (H ? tpl(RQ('{h} ч', '{h} h'), { h: H }) : '') + (H && M ? ' ' : '') + (M || !H ? tpl(RQ('{m} мин', '{m} min'), { m: M }) : '');
+}
+/* Подпись к виду заметки в разборе недели: у сна часы, у остального число записей */
+const noteSum = (r, t) => {
+  const tg = TAGS.find(x => x.id === t), name = tg ? tg.name : t;
+  if (t === 'sleep' && r.sleep) return name + ': ' + (r.sleep.n > 1 ? RQ('в среднем ', 'average ') : '') + fmtHours(r.sleep.h);
+  return name + ': ' + tpl(RQ('записей {n}', 'entries {n}'), { n: r.notes[t] });
+};
 function readinessSignals(st, T) {
   const out = [];
   const y = addDays(T, -1);
@@ -2536,8 +2578,8 @@ function readinessSignals(st, T) {
   if (rd && rd.sleep === 'bad') out.push({ id: 'sleep', strong: true, text: i18t("You marked poor sleep today") });
   if (rd && rd.energy === 'low') out.push({ id: 'energy', strong: true, text: i18t("You marked high fatigue today") });
   (st.notes || []).filter(n => n && (n.date === T || n.date === y)).forEach(n => {
-    const v = firstNum(n.amount || n.text);
-    if (n.tag === 'sleep' && v != null && v > 0 && v < 6 && !out.some(o => o.id === 'sleepNote')) out.push({ id: 'sleepNote', strong: v < 5, text: i18t("Short sleep in Off-gym: {{h}} h", { h: fmtN(v) }) });
+    const v = n.tag === 'sleep' ? noteSleep(n) : firstNum(n.amount || n.text);
+    if (n.tag === 'sleep' && v != null && v > 0 && v < 6 && !out.some(o => o.id === 'sleepNote')) out.push({ id: 'sleepNote', strong: v < 5, text: i18t("Short sleep in Off-gym: {{h}} h", { h: fmtN(Math.round(v * 10) / 10) }) });
     if (n.tag === 'feel' && v != null && v >= 1 && v <= 4 && !out.some(o => o.id === 'feelNote')) out.push({ id: 'feelNote', strong: v <= 3, text: i18t("Low well-being in Off-gym: {{v}}/10", { v: fmtN(v) }) });
   });
   const ck = Object.values(st.checkins || {}).filter(c => c && c.date && c.date >= addDays(T, -2) && c.date <= T && typeof c.wellbeing === 'number').sort((a, b) => (a.date < b.date ? 1 : -1))[0];
@@ -4249,17 +4291,16 @@ function ProgramEditor({ st, setSt, onCatalog, onBuild, onMode, onPlan, pid, onB
 }
 
 
-/* Сброс всех данных — в «Прочем», рядом с резервной копией (раньше был в «Программе») */
+/* Сброс всех данных — в самом низу «Прочего» и свёрнут, чтобы не нажать случайно */
 function DataReset({ setSt }) {
   const [confirm, setConfirm] = useState(false);
   useEffect(() => { if (!confirm) return; const t = setTimeout(() => setConfirm(false), 5000); return () => clearTimeout(t); }, [confirm]);
   return (
-    <section className={cardCls + " p-4"}>
-        <div className="text-[15px] font-semibold">{RQ('Сброс данных', 'Reset data')}</div>
-        <p className="text-[14px] t-sec mt-1">{i18t("Everything is stored in this browser. Reset will delete workouts, notes and settings with no way back.")}</p>
+    <FoldCard id="reset-body" icon="trash" title={RQ('Сброс данных', 'Reset data')} sub={RQ('Удалить всё и начать заново', 'Delete everything and start over')}>
+        <p className="text-[14px] t-sec">{i18t("Everything is stored in this browser. Reset will delete workouts, notes and settings with no way back.")}</p>
         <button onClick={() => { if (!confirm) { setConfirm(true); return; } dropUndo(); setSt(defaultState()); setConfirm(false); notify(i18t("Data reset")); }} className="mt-3 w-full h-12 rounded-[var(--radius-control)] font-semibold" style={confirm ? { background: 'var(--danger)', color: 'var(--on-accent)', transition: 'background-color var(--dur) var(--ease), color var(--dur) var(--ease)' } : { background: 'var(--danger-soft)', color: 'var(--danger)', transition: 'background-color var(--dur) var(--ease), color var(--dur) var(--ease)' }}>{confirm ? i18t("Tap again: delete everything") : i18t("Reset all data")}</button>
         {confirm && <button onClick={() => setConfirm(false)} className="mt-2 w-full h-10 text-[14px] font-medium t-sec">{i18t("Cancel")}</button>}
-    </section>
+    </FoldCard>
   );
 }
 
@@ -6830,11 +6871,12 @@ function ThemeEditor({ ui, setUi }) {
 
 /* ---------- Напоминания: календарный файл .ics ---------- */
 const ICS_DAYS = ['MO', 'TU', 'WE', 'TH', 'FR', 'SA', 'SU'];
+/* ics: '' — настроено, но файл для календаря ещё не сохранён; дата — когда сохранён; undefined — запись до 1.79, неизвестно */
 function normRem(r) {
   const o = r && typeof r === 'object' ? r : {};
   const tm = v => (typeof v === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(v) ? v : null);
   const days = Array.isArray(o.days) ? o.days.filter(d => Number.isInteger(d) && d >= 0 && d <= 6) : [0, 2, 4];
-  return { days: [...new Set(days)].sort(), time: tm(o.time) || '18:30', mins: [30, 45, 60, 75, 90, 120].includes(o.mins) ? o.mins : 60, weigh: o.weigh !== false, wDay: Number.isInteger(o.wDay) && o.wDay >= 0 && o.wDay <= 6 ? o.wDay : 0, wTime: tm(o.wTime) || '07:30' };
+  return { days: [...new Set(days)].sort(), time: tm(o.time) || '18:30', mins: [30, 45, 60, 75, 90, 120].includes(o.mins) ? o.mins : 60, weigh: o.weigh !== false, wDay: Number.isInteger(o.wDay) && o.wDay >= 0 && o.wDay <= 6 ? o.wDay : 0, wTime: tm(o.wTime) || '07:30', ics: typeof o.ics === 'string' ? o.ics : undefined };
 }
 function buildIcs(rem, title, weighTitle, alarmText, fromDate) {
   const r = normRem(rem);
@@ -7031,7 +7073,8 @@ function ImportCard({ st, setSt, inline }) {
 
 function RemindersCard({ st, setSt }) {
   const r = normRem(st.rem);
-  const set = patch => setSt(p => ({ ...p, rem: normRem({ ...normRem(p.rem), ...patch }) }));
+  const set = patch => setSt(p => ({ ...p, rem: normRem({ ...normRem(p.rem), ics: '', ...patch }) }));
+  const saved = () => { set({ ics: today() }); setMsg(i18t("Calendar file saved. Open it to add the reminders to your calendar.")); };
   const [dl, setDl] = useState(null);
   const [msg, setMsg] = useState('');
   useEffect(() => {
@@ -7044,20 +7087,20 @@ function RemindersCard({ st, setSt }) {
     const text = buildIcs(r, i18t("Workout · GymOtrYAd"), i18t("Weigh-in · GymOtrYAd"), i18t("Time to train"), today());
     const name = 'training-reminders.ics';
     if (dl) {
-      try { await dl.save({ filename: name, data: text }); setMsg(i18t("Calendar file saved. Open it to add the reminders to your calendar.")); return; }
+      try { await dl.save({ filename: name, data: text }); saved(); return; }
       catch (e) { if (e && e.code === 'declined') { setMsg(i18t("Save cancelled")); return; } }
     }
     try {
       const url = URL.createObjectURL(new Blob([text], { type: 'text/calendar' }));
       const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 4000);
-      setMsg(i18t("Calendar file saved. Open it to add the reminders to your calendar."));
+      saved();
     } catch (e) { setMsg(i18t("Couldn't save the file here")); }
   };
   const [open, setOpen] = useState(false);
   const timeFix = { WebkitAppearance: 'none', appearance: 'none', display: 'block', width: '100%', minWidth: 0, maxWidth: '100%', boxSizing: 'border-box' };
   const daysTxt = r.days.length ? [...r.days].sort((x, y) => x - y).map(d => weekdayShort(d)).join(' ') + ' · ' + r.time : i18t("no workout days");
-  const summary = daysTxt + (r.weigh ? ' · ' + i18t("weigh-in {{d}} {{t}}", { d: weekdayShort(r.wDay), t: r.wTime }).replace(/ (?=\S*$)/, '\u00a0') : '');
+  const summary = !st.rem || (!r.days.length && !r.weigh) ? RQ('Не настроены', 'Not set up') : r.ics === '' ? RQ('Осталось добавить в календарь', 'Not added to the calendar yet') : daysTxt + (r.weigh ? ' · ' + i18t("weigh-in {{d}} {{t}}", { d: weekdayShort(r.wDay), t: r.wTime }).replace(/ (?=\S*$)/, '\u00a0') : '');
   const dayBtn = (on, label, onClick, key) => <button key={key} role="checkbox" aria-checked={on} onClick={onClick} className={'h-10 rounded-full text-[13px] font-semibold ' + (on ? 'seg-on' : 'bg-[var(--bg-control)] t-sec')} style={tapStyle}>{label}</button>;
   return (
     <section className={cardCls + " overflow-hidden"}>
@@ -7214,9 +7257,9 @@ function OtherTab({ st, setSt, onMode, onArrange }) {
       <RemindersCard st={st} setSt={setSt} />
       <h2 className="text-[13px] font-semibold t-sec uppercase tracking-[0.06em] px-1 pt-2">{RQ('Данные', 'Data')}</h2>
       <CardioData st={st} setSt={setSt} />
-      <DataReset setSt={setSt} />
       <FeedbackCard st={st} />
       <AboutCard />
+      <DataReset setSt={setSt} />
     </div>
   );
 }
@@ -8398,6 +8441,7 @@ function NoteCard({ dirty, n, open, onOpen, onClose, onSave, onDelete }) {
   );
 }
 
+const NOTES_TOP = 5; /* столько последних заметок видно сразу */
 function OutTab({ st, setSt }) {
   const [v, setV] = useState({ tag: 'sauna', date: today(), amount: '', text: '' });
   const [ed, setEd] = useState(null);
@@ -8409,12 +8453,17 @@ function OutTab({ st, setSt }) {
   useBack(closeForm, form);
   const dirty = useRef(false);
   const openNote = id => { if (dirty.current) notify(RQ('Сначала сохраните или отмените правку открытой заметки', 'Save or cancel the open note first')); else setEd(id); };
+  const [all, setAll] = useState(false);
+  const flipAll = () => { if (all && dirty.current) { openNote(ed); return; } if (all) setEd(null); setAll(!all); };
+  /* заметка с давней датой оказалась бы под «Показать все»: раскрываем список, чтобы она не пропала из виду */
+  const keepSeen = (date, id) => { if (st.notes.filter(n => n.id !== id && n.date > date).length >= NOTES_TOP) setAll(true); };
   const add = () => {
     if (!typed) return;
+    keepSeen(v.date || today());
     setSt(p => ({ ...p, notes: [{ id: uid(), tag: v.tag, date: v.date || today(), amount: v.amount.trim(), text: v.text.trim(), at: Date.now() }, ...p.notes] }));
     setV(p => ({ ...p, amount: '', text: '' })); closeForm(); notify(RQ('Заметка сохранена', 'Note saved'));
   };
-  const sorted = [...st.notes].sort((a, b) => b.date.localeCompare(a.date));
+  const sorted = [...st.notes].sort((a, b) => b.date.localeCompare(a.date)), T = today(), slp = sleepAvg(st.notes, addDays(T, -6), T);
   return (
     <div className="space-y-3">
       <div className="pt-2">
@@ -8435,13 +8484,19 @@ function OutTab({ st, setSt }) {
           </div>
         </section>
       </Reveal>
+      {slp && <div data-sleep="1" className={cardCls + " px-4 py-3 flex items-center gap-3"}>
+        <span className="shrink-0 w-9 h-9 rounded-full flex items-center justify-center" style={{ background: 'var(--accent-soft)', color: 'var(--accent)' }}><Icon n="moon" size={17} /></span>
+        <span className="flex-1 min-w-0"><span className="block text-[15px] font-semibold leading-tight">{RQ('Средний сон', 'Average sleep')}</span><span className="num block text-[13px] t-sec leading-snug mt-0.5">{tpl(RQ('За 7 дней, записано {n}', 'Last 7 days, {n} logged'), { n: slp.n })}</span></span>
+        <b className="num shrink-0 text-[17px]">{fmtHours(slp.h)}</b>
+      </div>}
       <div className="space-y-2">
-        {sorted.map(n => (
+        {(all ? sorted : sorted.slice(0, NOTES_TOP)).map(n => (
           <NoteCard key={n.id} dirty={dirty} n={n} open={ed === n.id} onOpen={() => openNote(n.id)} onClose={() => setEd(null)}
-            onSave={x => { undoable(RQ('Заметка изменена', 'Note updated')); setSt(p => ({ ...p, notes: p.notes.map(y => y.id === n.id ? { ...y, ...x, ed: Date.now() } : y) })); }}
+            onSave={x => { keepSeen(x.date, n.id); undoable(RQ('Заметка изменена', 'Note updated')); setSt(p => ({ ...p, notes: p.notes.map(y => y.id === n.id ? { ...y, ...x, ed: Date.now() } : y) })); }}
             onDelete={() => { undoable(i18t("Note deleted")); setSt(p => ({ ...p, notes: p.notes.filter(y => y.id !== n.id) })); setEd(null); }} />
         ))}
       </div>
+      {sorted.length > NOTES_TOP && <button data-notes-all="1" aria-expanded={all} onClick={flipAll} className="w-full h-11 rounded-[var(--radius-control)] bg-[var(--bg-control)] font-semibold text-[14px]" style={tapStyle}>{all ? i18t("Show less") : i18t("Show all ({{n}})", { n: sorted.length })}</button>}
     </div>
   );
 }
@@ -10736,7 +10791,7 @@ function weekReview(st, mon, T) {
   const wsN = lastIn((st.girth || []).filter(x => x.waist > 0)), wsP = (st.girth || []).filter(x => x.waist > 0 && x.date < mon).pop() || null;
   const rec = T >= mon && T <= addDays(end, 7) ? deloadCheck(st, T) : null;
   return { mon, end, ended: T > end, isCur: T >= mon && T <= end, plan, wo, wpN: wp.length, cur, prev, same: fairWeek(st, mon, end), records, rating: avgOf(x => x.workoutRating), well: avgOf(x => x.wellbeing), disc, g, cs, cp,
-    cardioHit: goalHit(g, cs), notes, kg: kgN ? { now: kgN.kg, was: kgP ? kgP.kg : null } : null, waist: wsN ? { now: wsN.waist, was: wsP ? wsP.waist : null } : null, rec: rec && rec.enough ? rec : null };
+    cardioHit: goalHit(g, cs), notes, sleep: sleepAvg(st.notes, mon, end), kg: kgN ? { now: kgN.kg, was: kgP ? kgP.kg : null } : null, waist: wsN ? { now: wsN.waist, was: wsP ? wsP.waist : null } : null, rec: rec && rec.enough ? rec : null };
 }
 const reviewHas = r => r.wo.length > 0 || r.cur.sets > 0 || r.cs.n > 0 || !!r.kg || !!r.waist || Object.keys(r.notes).length > 0;
 const pctD = (a, b) => b > 0 ? Math.round((a / b - 1) * 100) : null, pctS = p => (p > 0 ? '+' : p < 0 ? '−' : '') + Math.abs(p) + '%';
@@ -10775,7 +10830,7 @@ function reviewLines(r) {
   if (r.kg) L.push(i18t("Weight") + ': ' + fW(r.kg.now) + ' ' + wLab() + (r.kg.was ? ' (' + sgn(Math.round((r.kg.now - r.kg.was) * (UNIT.sys === 'imperial' ? KG_LBS : 1) * 10) / 10) + ')' : ''));
   if (r.waist) L.push(i18t("Waist") + ': ' + fmtN(r1(cvId('waist', r.waist.now))) + ' ' + lenLab() + (r.waist.was ? ' (' + sgn(r1(cvId('waist', r.waist.now) - cvId('waist', r.waist.was))) + ')' : ''));
   const nt = Object.keys(r.notes);
-  if (nt.length) L.push(i18t("Off-gym") + ': ' + nt.map(t => { const tg = TAGS.find(x => x.id === t); return (tg ? tg.name : t) + ' ×' + r.notes[t]; }).join(', '));
+  if (nt.length) L.push(i18t("Off-gym") + ': ' + nt.map(t => noteSum(r, t)).join(', '));
   if (r.rec) L.push(i18t("Recovery") + ': ' + levelLab(r.rec.level));
   if (reviewHas(r)) L.push(i18t("For next week") + ': ' + weekFocus(r).join(' '));
   else L.push(i18t("No entries for this week."));
@@ -10836,7 +10891,7 @@ function WeeklyReview({ st }) {
           ))}
           {(nt.length > 0 || r.rec) && sec(i18t("Recovery"), (
             <div className="flex flex-wrap gap-1.5">
-              {nt.map(t => { const tg = TAGS.find(x => x.id === t); return <span key={t} className="num text-[13px] font-semibold px-2.5 py-1 rounded-full bg-[var(--bg-control)] t-sec">{(tg ? tg.name : t) + ' ×' + r.notes[t]}</span>; })}
+              {nt.map(t => <span key={t} className="num text-[13px] font-semibold px-2.5 py-1 rounded-full bg-[var(--bg-control)] t-sec">{noteSum(r, t)}</span>)}
               {r.rec && <span className="text-[13px] font-semibold px-2.5 py-1 rounded-full" style={{ background: 'var(--accent-soft)', color: 'var(--accent)' }}>{levelLab(r.rec.level)}</span>}
             </div>
           ))}

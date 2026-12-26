@@ -1,8 +1,9 @@
+/* ics: '' — настроено, но файл для календаря ещё не сохранён; дата — когда сохранён; undefined — запись до 1.79, неизвестно */
 function normRem(r) {
   const o = r && typeof r === 'object' ? r : {};
   const tm = v => (typeof v === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(v) ? v : null);
   const days = Array.isArray(o.days) ? o.days.filter(d => Number.isInteger(d) && d >= 0 && d <= 6) : [0, 2, 4];
-  return { days: [...new Set(days)].sort(), time: tm(o.time) || '18:30', mins: [30, 45, 60, 75, 90, 120].includes(o.mins) ? o.mins : 60, weigh: o.weigh !== false, wDay: Number.isInteger(o.wDay) && o.wDay >= 0 && o.wDay <= 6 ? o.wDay : 0, wTime: tm(o.wTime) || '07:30' };
+  return { days: [...new Set(days)].sort(), time: tm(o.time) || '18:30', mins: [30, 45, 60, 75, 90, 120].includes(o.mins) ? o.mins : 60, weigh: o.weigh !== false, wDay: Number.isInteger(o.wDay) && o.wDay >= 0 && o.wDay <= 6 ? o.wDay : 0, wTime: tm(o.wTime) || '07:30', ics: typeof o.ics === 'string' ? o.ics : undefined };
 }
 function buildIcs(rem, title, weighTitle, alarmText, fromDate) {
   const r = normRem(rem);

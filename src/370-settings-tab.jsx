@@ -1,6 +1,7 @@
 function RemindersCard({ st, setSt }) {
   const r = normRem(st.rem);
-  const set = patch => setSt(p => ({ ...p, rem: normRem({ ...normRem(p.rem), ...patch }) }));
+  const set = patch => setSt(p => ({ ...p, rem: normRem({ ...normRem(p.rem), ics: '', ...patch }) }));
+  const saved = () => { set({ ics: today() }); setMsg(i18t("Calendar file saved. Open it to add the reminders to your calendar.")); };
   const [dl, setDl] = useState(null);
   const [msg, setMsg] = useState('');
   useEffect(() => {
@@ -13,20 +14,20 @@ function RemindersCard({ st, setSt }) {
     const text = buildIcs(r, i18t("Workout · GymOtrYAd"), i18t("Weigh-in · GymOtrYAd"), i18t("Time to train"), today());
     const name = 'training-reminders.ics';
     if (dl) {
-      try { await dl.save({ filename: name, data: text }); setMsg(i18t("Calendar file saved. Open it to add the reminders to your calendar.")); return; }
+      try { await dl.save({ filename: name, data: text }); saved(); return; }
       catch (e) { if (e && e.code === 'declined') { setMsg(i18t("Save cancelled")); return; } }
     }
     try {
       const url = URL.createObjectURL(new Blob([text], { type: 'text/calendar' }));
       const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 4000);
-      setMsg(i18t("Calendar file saved. Open it to add the reminders to your calendar."));
+      saved();
     } catch (e) { setMsg(i18t("Couldn't save the file here")); }
   };
   const [open, setOpen] = useState(false);
   const timeFix = { WebkitAppearance: 'none', appearance: 'none', display: 'block', width: '100%', minWidth: 0, maxWidth: '100%', boxSizing: 'border-box' };
   const daysTxt = r.days.length ? [...r.days].sort((x, y) => x - y).map(d => weekdayShort(d)).join(' ') + ' · ' + r.time : i18t("no workout days");
-  const summary = daysTxt + (r.weigh ? ' · ' + i18t("weigh-in {{d}} {{t}}", { d: weekdayShort(r.wDay), t: r.wTime }).replace(/ (?=\S*$)/, '\u00a0') : '');
+  const summary = !st.rem || (!r.days.length && !r.weigh) ? RQ('Не настроены', 'Not set up') : r.ics === '' ? RQ('Осталось добавить в календарь', 'Not added to the calendar yet') : daysTxt + (r.weigh ? ' · ' + i18t("weigh-in {{d}} {{t}}", { d: weekdayShort(r.wDay), t: r.wTime }).replace(/ (?=\S*$)/, '\u00a0') : '');
   const dayBtn = (on, label, onClick, key) => <button key={key} role="checkbox" aria-checked={on} onClick={onClick} className={'h-10 rounded-full text-[13px] font-semibold ' + (on ? 'seg-on' : 'bg-[var(--bg-control)] t-sec')} style={tapStyle}>{label}</button>;
   return (
     <section className={cardCls + " overflow-hidden"}>
@@ -183,9 +184,9 @@ function OtherTab({ st, setSt, onMode, onArrange }) {
       <RemindersCard st={st} setSt={setSt} />
       <h2 className="text-[13px] font-semibold t-sec uppercase tracking-[0.06em] px-1 pt-2">{RQ('Данные', 'Data')}</h2>
       <CardioData st={st} setSt={setSt} />
-      <DataReset setSt={setSt} />
       <FeedbackCard st={st} />
       <AboutCard />
+      <DataReset setSt={setSt} />
     </div>
   );
 }
