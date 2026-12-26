@@ -243,7 +243,7 @@ const SET_FS = 'max(var(--fld),clamp(16px,4.6vw,17px))', SET_FS_F = 'max(var(--f
 /* Колонки строки подхода. Вес не уже, чем нужно числу «102,5» при этом размере цифр: место отдают повторы */
 const setCols = (n, fs, rir, ok) => n + ' minmax(calc(' + fs + '*2.95 + 6px),1fr) minmax(0,1fr) ' + rir + ' ' + ok;
 const SET_COLS = setCols('clamp(26px,8vw,32px)', SET_FS, 'clamp(42px,13vw,56px)', '48px'), SET_COLS_F = setCols('clamp(28px,8vw,36px)', SET_FS_F, 'clamp(44px,14vw,64px)', 'clamp(48px,15vw,56px)');
-const APP = { version: '1.85.3', dev: 'DgrD otrYAd', email: 'borys.horlynskyi@gmail.com', tg: 'namorovin' };
+const APP = { version: '1.85.4', dev: 'DgrD otrYAd', email: 'borys.horlynskyi@gmail.com', tg: 'namorovin' };
 const hostedPages = () => { try { return !!document.querySelector('link[rel="manifest"]') && /^https?:$/.test(window.location.protocol); } catch (e) { return false; } };
 const copyText = async t => { try { await navigator.clipboard.writeText(t); return true; } catch (e) { return false; } };
 /* ---------- Журнал ошибок: только на устройстве, без записей о тренировках. Пишет window.__logErr из index.html (работает и до запуска приложения) ---------- */
@@ -619,6 +619,30 @@ function sane(s) {
   registerLib(program); Object.keys(programs).forEach(k => registerLib(programs[k].program));
   return { ...s, guide: typeof s.guide === 'boolean' ? s.guide : undefined, gRun: typeof s.gRun === 'string' ? s.gRun.slice(0, 80) : '', grips: normGrips(s.grips), plates: normPlates(s.plates), ui: normUi(s.ui), sGoals: normSGoals(s.sGoals), deloads: normDeloads(s.deloads), dlSkip: typeof s.dlSkip === 'string' && s.dlSkip.length <= 60 ? s.dlSkip : '', mode: s.mode === 'cardio' ? 'cardio' : 'strength', cardio: normCardio(s.cardio), body: normBody(s.body), girth: normGirth(s.girth), cGoals: normGoals(s.cGoals), program, progId, progName: typeof s.progName === 'string' ? s.progName.slice(0, 60) : '', programs, logs, checkins: normCheckins(s.checkins), makeups: normMakeups(s.makeups), units: s.units === 'imperial' ? 'imperial' : 'metric', mkActive: typeof s.mkActive === 'string' ? s.mkActive : null, notes: Array.isArray(s.notes) ? s.notes.filter(n => n && typeof n === 'object') : [], cycle, maxCycle: Math.max(cycle, Math.floor(nm(s.maxCycle)) || 1), week: Math.min(normPer(s.per).w.length, Math.max(1, Math.round(Number(s.week)) || 1)), day: program.some(x => x.id === s.day) ? s.day : program[0].id };
 }
+/* ---------- Упражнение убрали и добавили снова ----------
+   Записи лежат под номером упражнения, поэтому вернувшееся получает прежний номер: история, вес и сделанные сегодня подходы на месте.
+   Ищем только в том же дне той же программы: в другом дне или программе под этим номером появились бы чужие отметки недели.
+   past — прежние версии программы, от новой к старой; libOf — упражнение библиотеки или null */
+const sameEx = (a, b, libOf) => { const n = x => String(x.name || '').trim().toLowerCase().replace(/ё/g, 'е').replace(/\s+/g, ' '), la = libOf(a), lb = libOf(b); return la || lb ? la === lb : n(a) !== '' && n(a) === n(b); };
+const reviveEx = (logs, prog, dayId, nx, past, libOf) => {
+  const busy = new Set(prog.flatMap(d => exsAll(d).map(e => e.id))), last = {}, seen = new Set();
+  Object.keys(logs || {}).forEach(k => { const [c, w, id] = k.split('|'); if (anyDoneLog(logs[k])) last[id] = Math.max(last[id] || 0, +c * 10 + +w); });
+  let best = null;
+  past.forEach(pr => (Array.isArray(pr) ? pr : []).forEach(d => {
+    if (!d || d.id !== dayId || !Array.isArray(d.exercises)) return;
+    exsAll(d).forEach(e => {
+      if (!e || seen.has(e.id) || busy.has(e.id) || !last[e.id]) return;
+      seen.add(e.id); /* берём самую новую версию этого упражнения */
+      if (sameEx(e, nx, libOf) && (!best || last[e.id] > last[best.id])) best = e;
+    });
+  }));
+  if (!best) return nx;
+  const { prev, ss, from, ...old } = best, pv = prevOf(best).filter(x => x && !busy.has(x.id));
+  return { ...old, name: nx.name, ...(nx.lib ? { lib: nx.lib } : {}), ...(nx.from ? { from: nx.from } : {}), ...(pv.length ? { prev: pv } : {}) };
+};
+/* Прежние версии программы: журнал, затем её начальный состав */
+const pastProgs = pid => { const t = PROG_TPL.find(x => x.id === pid); return [...readPH().filter(x => x.pid === pid).reverse().map(x => normProgram(x.program)), ...(t ? [buildTplProgram(t)] : pid === 'main' ? [defaultState().program] : [])]; };
+const reviveIn = (st, pid, dayId, nx) => reviveEx(st.logs, progOf(st, pid), dayId, nx, pastProgs(pid), libFor);
 /* ---------- Несколько открытых копий дневника ----------
    Иконка на экране и вкладка браузера (или две вкладки) пишут в одно хранилище. Чтобы копии не затирали друг друга:
    1) другая копия что-то записала или мы вернулись в приложение — сразу забираем новое (pull);
@@ -4179,15 +4203,21 @@ function ProgramEditor({ st, setSt, onCatalog, onBuild, onMode, onPlan, pid, onB
   const dsD = useDragSort(prog.map(d => d.id), commitD);
   navBus.arrD = commitD;
   /* новое упражнение появляется со следующей незаконченной тренировки этого дня */
-  const born = dayId => {
+  const born = (dayId, id) => {
     const d = prog.find(x => x.id === dayId), last = d ? lastFinished(st, d) : 0;
     if (!last) return {};
-    if (isAct && last >= st.cycle * 10 + st.week) notify(RQ('Тренировка уже закончена: упражнение появится в следующей', 'This workout is finished: the exercise will appear in the next one'));
+    if (isAct && last >= st.cycle * 10 + st.week && !anyDoneLog(st.logs[lk(st.cycle, st.week, id)])) notify(RQ('Тренировка уже закончена: упражнение появится в следующей', 'This workout is finished: the exercise will appear in the next one'));
     return { from: last + 1 };
   };
   const addEx = (dayId, bx = born(dayId)) => upd(pr => pr.map(d => d.id !== dayId ? d : { ...d, exercises: [...d.exercises, { ...ex('x' + uid(), i18t("New exercise"), 2.5), ...bx }] }));
   const removeLib = (dayId, lib) => rate({ hold: true }) || upd(pr => pr.map(d => { if (d.id !== dayId) return d; const i = d.exercises.map(x => libFor(x)).lastIndexOf(lib); return i < 0 ? d : { ...d, exercises: d.exercises.filter((_, k) => k !== i) }; }));
-  const addLib = (dayId, lib) => { const nx = { id: 'x' + uid(), name: i18t(lib.name), step: lib.step, note: '', lib: lib.id, ...born(dayId) }; registerLib([{ exercises: [nx] }]); rate({ hold: true }); upd(pr => pr.map(d => d.id !== dayId ? d : { ...d, exercises: [...d.exercises, nx] })); };
+  /* уже стояло в этом дне — возвращается со своей историей (reviveEx) */
+  const addKnown = (dayId, e0) => {
+    const e = reviveIn(st, tid, dayId, e0), nx = { ...e, ...born(dayId, e.id) };
+    registerLib([{ exercises: [nx] }]); rate({ hold: true });
+    upd(pr => pr.map(d => d.id !== dayId || d.exercises.some(x => x.id === nx.id) ? d : { ...d, exercises: [...d.exercises, nx] }));
+  };
+  const addLib = (dayId, lib) => addKnown(dayId, { id: 'x' + uid(), name: i18t(lib.name), step: lib.step, note: '', lib: lib.id });
   /* замена: сразу попадает в дневник; если прежнее в текущей тренировке уже начато, сегодня остаётся оно */
   const [repl, setRepl] = useState(null);
   const nameRef = useRef(null);
@@ -4321,7 +4351,7 @@ function ProgramEditor({ st, setSt, onCatalog, onBuild, onMode, onPlan, pid, onB
         {tplProg && tplEdited(st, tid) && <button onClick={() => { undoable(RQ('Программа восстановлена', 'Program restored')); upd(() => buildTplProgram(tplProg)); }} className="w-full h-11 rounded-[var(--radius-control)] text-[14px] font-semibold bg-[var(--bg-control)] t-sec" style={btnBack}>{RQ('Вернуть исходные упражнения', 'Restore the original exercises')}</button>}
       </div>
       {repl && (() => { const dd = prog.find(x => x.id === repl.day), ce = dd && dd.exercises.find(x => x.id === repl.id); if (!ce) return null; const pick = nx => { setRepl(null); doReplace(repl.day, repl.id, nx, null, ce.name); }; return <LibPanel pick={ce} onClose={() => setRepl(null)} onAdd={l => pick({ name: i18t(l.name), step: l.step, lib: l.id })} onAddOwn={nm => pick({ name: nm, step: 2.5 })} has={l => dd.exercises.filter(x => libFor(x) === l).length} />; })()}
-      {libDay && <LibPanel onClose={() => { setLibDay(null); if (rateBus.flush) rateBus.flush(); }} onAdd={lib => addLib(libDay, lib)} onRemove={lib => removeLib(libDay, lib)} onAddOwn={nm => { const bx = born(libDay); rate({ hold: true }); upd(pr => pr.map(d => d.id !== libDay ? d : { ...d, exercises: [...d.exercises, { ...ex('x' + uid(), nm, 2.5), ...bx }] })); }} has={l => { const dd = prog.find(x => x.id === libDay); return dd ? dd.exercises.filter(x => libFor(x) === l).length : 0; }} />}
+      {libDay && <LibPanel onClose={() => { setLibDay(null); if (rateBus.flush) rateBus.flush(); }} onAdd={lib => addLib(libDay, lib)} onRemove={lib => removeLib(libDay, lib)} onAddOwn={nm => addKnown(libDay, ex('x' + uid(), nm, 2.5))} has={l => { const dd = prog.find(x => x.id === libDay); return dd ? dd.exercises.filter(x => libFor(x) === l).length : 0; }} />}
     </div>
   );
 }
@@ -11867,9 +11897,9 @@ function MuscleAdd({ id, setSt, st }) {
   if (!ideas.length || !day) return null;
   const inProg = l => st.program.some(d => d.exercises.some(e => libFor(e) === l));
   const add = l => {
-    const nx = { id: 'x' + uid(), name: i18t(l.name), step: l.step, note: '', lib: l.id }, last = lastFinished(st, day);
+    const nx = reviveIn(st, st.progId || 'main', day.id, { id: 'x' + uid(), name: i18t(l.name), step: l.step, note: '', lib: l.id }), last = lastFinished(st, day);
     registerLib([{ exercises: [nx] }]);
-    undoable(tpl(last >= st.cycle * 10 + st.week ? RQ('«{e}» добавлено: {d}, со следующей тренировки', '“{e}” added: {d}, from the next workout') : RQ('«{e}» добавлено: {d}', '“{e}” added: {d}'), { e: nx.name, d: day.name }));
+    undoable(tpl(last >= st.cycle * 10 + st.week && !anyDoneLog(st.logs[lk(st.cycle, st.week, nx.id)]) ? RQ('«{e}» добавлено: {d}, со следующей тренировки', '“{e}” added: {d}, from the next workout') : RQ('«{e}» добавлено: {d}', '“{e}” added: {d}'), { e: nx.name, d: day.name }));
     setSt(p => addToDay(p, day.id, nx));
   };
   return (

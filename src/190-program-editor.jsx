@@ -29,15 +29,21 @@ function ProgramEditor({ st, setSt, onCatalog, onBuild, onMode, onPlan, pid, onB
   const dsD = useDragSort(prog.map(d => d.id), commitD);
   navBus.arrD = commitD;
   /* новое упражнение появляется со следующей незаконченной тренировки этого дня */
-  const born = dayId => {
+  const born = (dayId, id) => {
     const d = prog.find(x => x.id === dayId), last = d ? lastFinished(st, d) : 0;
     if (!last) return {};
-    if (isAct && last >= st.cycle * 10 + st.week) notify(RQ('Тренировка уже закончена: упражнение появится в следующей', 'This workout is finished: the exercise will appear in the next one'));
+    if (isAct && last >= st.cycle * 10 + st.week && !anyDoneLog(st.logs[lk(st.cycle, st.week, id)])) notify(RQ('Тренировка уже закончена: упражнение появится в следующей', 'This workout is finished: the exercise will appear in the next one'));
     return { from: last + 1 };
   };
   const addEx = (dayId, bx = born(dayId)) => upd(pr => pr.map(d => d.id !== dayId ? d : { ...d, exercises: [...d.exercises, { ...ex('x' + uid(), i18t("New exercise"), 2.5), ...bx }] }));
   const removeLib = (dayId, lib) => rate({ hold: true }) || upd(pr => pr.map(d => { if (d.id !== dayId) return d; const i = d.exercises.map(x => libFor(x)).lastIndexOf(lib); return i < 0 ? d : { ...d, exercises: d.exercises.filter((_, k) => k !== i) }; }));
-  const addLib = (dayId, lib) => { const nx = { id: 'x' + uid(), name: i18t(lib.name), step: lib.step, note: '', lib: lib.id, ...born(dayId) }; registerLib([{ exercises: [nx] }]); rate({ hold: true }); upd(pr => pr.map(d => d.id !== dayId ? d : { ...d, exercises: [...d.exercises, nx] })); };
+  /* уже стояло в этом дне — возвращается со своей историей (reviveEx) */
+  const addKnown = (dayId, e0) => {
+    const e = reviveIn(st, tid, dayId, e0), nx = { ...e, ...born(dayId, e.id) };
+    registerLib([{ exercises: [nx] }]); rate({ hold: true });
+    upd(pr => pr.map(d => d.id !== dayId || d.exercises.some(x => x.id === nx.id) ? d : { ...d, exercises: [...d.exercises, nx] }));
+  };
+  const addLib = (dayId, lib) => addKnown(dayId, { id: 'x' + uid(), name: i18t(lib.name), step: lib.step, note: '', lib: lib.id });
   /* замена: сразу попадает в дневник; если прежнее в текущей тренировке уже начато, сегодня остаётся оно */
   const [repl, setRepl] = useState(null);
   const nameRef = useRef(null);
@@ -171,7 +177,7 @@ function ProgramEditor({ st, setSt, onCatalog, onBuild, onMode, onPlan, pid, onB
         {tplProg && tplEdited(st, tid) && <button onClick={() => { undoable(RQ('Программа восстановлена', 'Program restored')); upd(() => buildTplProgram(tplProg)); }} className="w-full h-11 rounded-[var(--radius-control)] text-[14px] font-semibold bg-[var(--bg-control)] t-sec" style={btnBack}>{RQ('Вернуть исходные упражнения', 'Restore the original exercises')}</button>}
       </div>
       {repl && (() => { const dd = prog.find(x => x.id === repl.day), ce = dd && dd.exercises.find(x => x.id === repl.id); if (!ce) return null; const pick = nx => { setRepl(null); doReplace(repl.day, repl.id, nx, null, ce.name); }; return <LibPanel pick={ce} onClose={() => setRepl(null)} onAdd={l => pick({ name: i18t(l.name), step: l.step, lib: l.id })} onAddOwn={nm => pick({ name: nm, step: 2.5 })} has={l => dd.exercises.filter(x => libFor(x) === l).length} />; })()}
-      {libDay && <LibPanel onClose={() => { setLibDay(null); if (rateBus.flush) rateBus.flush(); }} onAdd={lib => addLib(libDay, lib)} onRemove={lib => removeLib(libDay, lib)} onAddOwn={nm => { const bx = born(libDay); rate({ hold: true }); upd(pr => pr.map(d => d.id !== libDay ? d : { ...d, exercises: [...d.exercises, { ...ex('x' + uid(), nm, 2.5), ...bx }] })); }} has={l => { const dd = prog.find(x => x.id === libDay); return dd ? dd.exercises.filter(x => libFor(x) === l).length : 0; }} />}
+      {libDay && <LibPanel onClose={() => { setLibDay(null); if (rateBus.flush) rateBus.flush(); }} onAdd={lib => addLib(libDay, lib)} onRemove={lib => removeLib(libDay, lib)} onAddOwn={nm => addKnown(libDay, ex('x' + uid(), nm, 2.5))} has={l => { const dd = prog.find(x => x.id === libDay); return dd ? dd.exercises.filter(x => libFor(x) === l).length : 0; }} />}
     </div>
   );
 }

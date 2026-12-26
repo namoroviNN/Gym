@@ -10,9 +10,9 @@ function MuscleAdd({ id, setSt, st }) {
   if (!ideas.length || !day) return null;
   const inProg = l => st.program.some(d => d.exercises.some(e => libFor(e) === l));
   const add = l => {
-    const nx = { id: 'x' + uid(), name: i18t(l.name), step: l.step, note: '', lib: l.id }, last = lastFinished(st, day);
+    const nx = reviveIn(st, st.progId || 'main', day.id, { id: 'x' + uid(), name: i18t(l.name), step: l.step, note: '', lib: l.id }), last = lastFinished(st, day);
     registerLib([{ exercises: [nx] }]);
-    undoable(tpl(last >= st.cycle * 10 + st.week ? RQ('«{e}» добавлено: {d}, со следующей тренировки', '“{e}” added: {d}, from the next workout') : RQ('«{e}» добавлено: {d}', '“{e}” added: {d}'), { e: nx.name, d: day.name }));
+    undoable(tpl(last >= st.cycle * 10 + st.week && !anyDoneLog(st.logs[lk(st.cycle, st.week, nx.id)]) ? RQ('«{e}» добавлено: {d}, со следующей тренировки', '“{e}” added: {d}, from the next workout') : RQ('«{e}» добавлено: {d}', '“{e}” added: {d}'), { e: nx.name, d: day.name }));
     setSt(p => addToDay(p, day.id, nx));
   };
   return (
