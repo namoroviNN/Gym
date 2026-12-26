@@ -48,39 +48,50 @@ const platesTxt = (w, bar, r) => !r.list ? (r.side < 0 ? RQ('Меньше вес
   : r.list.length ? tpl(RQ('Гриф {b} + по {s} на сторону', 'Bar {b} + {s} per side'), { b: fmtN(bar), s: fmtN(r.side) }) : tpl(RQ('Пустой гриф {b}', 'Empty bar {b}'), { b: fmtN(bar) });
 /* Вид блина: цвет как у соревновательных дисков, h и t — высота и толщина на рисунке, ink — цифра */
 const PLATE_LOOK = {
-  25: ['#C93A3A', '#fff', 118, 21], 20: ['#2B66CC', '#fff', 110, 20], 15: ['#E5B53A', '#1b1b20', 98, 19], 10: ['#23854A', '#fff', 84, 18], 5: ['#ECECF1', '#1b1b20', 66, 16], 2.5: ['#4A4A57', '#fff', 52, 16], 1.25: ['#A4A4B2', '#1b1b20', 42, 15], 0.5: ['#C98F5A', '#1b1b20', 32, 15],
+  25: ['#C93A3A', '#fff', 112, 17], 20: ['#2B66CC', '#fff', 106, 16], 15: ['#E5B53A', '#1b1b20', 96, 15], 10: ['#23854A', '#fff', 82, 15], 5: ['#ECECF1', '#1b1b20', 62, 14], 2.5: ['#4A4A57', '#fff', 50, 13], 1.25: ['#A4A4B2', '#1b1b20', 42, 13], 0.5: ['#C98F5A', '#1b1b20', 32, 13],
   lbs: { 45: 20, 35: 15, 25: 10, 10: 5, 5: 2.5, 2.5: 1.25, 1.25: 0.5 },
 };
 const plateLook = p => PLATE_LOOK[wUnit() === 'lbs' ? PLATE_LOOK.lbs[p] : p] || PLATE_LOOK[5];
 const byHeavy = list => list.slice().sort((a, b) => b - a);
-/* Штанга спереди: гриф, замки и одинаковые блины с обеих сторон, тяжёлые у середины. Новый блин наезжает с края.
-   Нажатие снимает крайнюю пару — как в зале. ghost — вес не собирается, показан ближайший меньший */
+/* Штанга спереди: пропорции олимпийского грифа (2,2 м, между втулками 1,31 м), одинаковые блины с обеих сторон, тяжёлые у середины, снаружи замок.
+   Новый блин наезжает с края. Нажатие снимает крайнюю пару — как в зале. ghost — вес не собирается, показан ближайший меньший */
 function BarbellPic({ list, bar, ghost, onTake }) {
-  const W = 340, Y = 64, IN = 52, LEN = 112, sum = list.reduce((t, p) => t + p, 0), thick = list.reduce((t, p) => t + plateLook(p)[3] + 1.5, 0), z = Math.min(1, (LEN - 8) / Math.max(1, thick));
-  let x = IN + 7; const seen = {}, items = list.map(p => { const l = plateLook(p), it = { p, l, x, t: l[3] * z, k: p + '-' + (seen[p] = (seen[p] || 0) + 1) }; x += (l[3] + 1.5) * z; return it; });
-  const label = { fontSize: 13, fontWeight: 600, textAnchor: 'middle' };
+  const W = 340, M = W / 2, Y = 62, IN = 100, LEN = 68, LOCK = 9, id = useRef('bb' + uid()).current, steel = `url(#${id})`;
+  const sum = list.reduce((t, p) => t + p, 0), thick = list.reduce((t, p) => t + plateLook(p)[3] + 1, 0), z = Math.min(1, (LEN - LOCK - 5) / Math.max(1, thick));
+  let x = IN + 1; const seen = {}, items = list.map(p => { const l = plateLook(p), it = { p, l, x, t: l[3] * z, k: p + '-' + (seen[p] = (seen[p] || 0) + 1) }; x += (l[3] + 1) * z; return it; });
+  const label = { fontSize: 13, fontWeight: 600, textAnchor: 'middle' }, slide = reduceMotion() ? 'none' : 'transform .32s var(--ease)';
+  const at = (d, x0, w) => ({ transform: `translateX(${M + (d < 0 ? -x0 - w : x0)}px)`, transition: slide });
   const side = d => (
     <g key={d}>
-      <rect x={d < 0 ? W / 2 - IN - LEN : W / 2 + IN} y={Y - 6} width={LEN} height={12} rx={4} fill="#A9ABB8" />
-      <rect x={d < 0 ? W / 2 - IN - 6 : W / 2 + IN} y={Y - 13} width={6} height={26} rx={2.5} fill="#7C7E8C" />
-      {items.map(({ p, l, x, t, k }) => (
-        <g key={k} style={{ transform: `translateX(${W / 2 + (d < 0 ? -x - t : x)}px)`, transition: reduceMotion() ? 'none' : 'transform .32s var(--ease)' }}>
+      <rect x={d < 0 ? M - IN - LEN : M + IN} y={Y - 5} width={LEN} height={10} rx={2} fill={steel} />
+      <rect x={d < 0 ? M - IN - LEN : M + IN + LEN - 3} y={Y - 5} width={3} height={10} rx={1.5} fill="rgba(0,0,0,.35)" />
+      <rect x={d < 0 ? M - IN : M + IN - 5} y={Y - 10} width={5} height={20} rx={1.5} fill={steel} stroke="rgba(0,0,0,.3)" strokeWidth={0.6} />
+      {items.map(({ p, l, x: x0, t, k }) => (
+        <g key={k} style={at(d, x0, t)}>
           <g className="plate-on" style={{ '--from': d * 46 + 'px' }}>
-            <rect x={0} y={Y - l[2] / 2} width={t} height={l[2]} rx={Math.min(5, t / 3)} fill={l[0]} stroke="rgba(0,0,0,.35)" strokeWidth={1} />
-            <rect x={t * 0.16} y={Y - l[2] / 2 + 4} width={Math.max(1, t * 0.12)} height={l[2] - 8} rx={1} fill="rgba(255,255,255,.28)" />
-            {z > 0.62 && <text transform={`translate(${t / 2},${Y}) rotate(-90)`} dy="0.36em" fill={l[1]} style={{ ...label, fontSize: Math.min(12, t * 0.72), fontWeight: 700 }}>{fmtN(p)}</text>}
+            <rect x={0} y={Y - l[2] / 2} width={t} height={l[2]} rx={Math.min(4, t / 3)} fill={l[0]} stroke="rgba(0,0,0,.35)" strokeWidth={1} />
+            <rect x={t * 0.14} y={Y - l[2] / 2 + 4} width={Math.max(1, t * 0.12)} height={l[2] - 8} rx={1} fill="rgba(255,255,255,.28)" />
+            {z > 0.6 && <text transform={`translate(${t / 2 + 0.5},${Y}) rotate(-90)`} dy="0.36em" fill={l[1]} style={{ ...label, fontSize: Math.min(12, t * 0.76), fontWeight: 700 }}>{fmtN(p)}</text>}
           </g>
         </g>
       ))}
-      <text x={W / 2 + d * (IN + LEN / 2)} y={146} fill="var(--text-primary)" style={label}>{sum ? fmtN(sum) : '0'}</text>
+      {list.length > 0 && <g style={at(d, x + 0.5, LOCK)}><rect x={0} y={Y - 9} width={LOCK} height={18} rx={2.5} fill="#3A3A45" stroke="rgba(255,255,255,.22)" strokeWidth={0.8} /><rect x={LOCK / 2 - 1.25} y={Y - 14} width={2.5} height={6} rx={1.2} fill="#8D8F9D" /></g>}
+      <text x={M + d * (IN + LEN / 2)} y={140} fill="var(--text-primary)" style={label}>{sum ? fmtN(sum) : '0'}</text>
     </g>
   );
+  /* насечка: у втулок и по центру, между ними гладкие полосы и кольца-метки хвата */
+  const knurl = (x0, w) => <rect key={x0} x={M + x0} y={Y - 3} width={w} height={6} fill={`url(#${id}k)`} />;
   return (
-    <button data-barbell="1" disabled={!list.length || ghost} onClick={onTake} aria-label={(list.length ? RQ('На каждой стороне: ', 'On each side: ') + list.map(fmtN).join(' + ') + '. ' + RQ('Снять крайние блины', 'Take off the outer plates') : RQ('Пустой гриф', 'Empty bar'))} className="block w-full" style={{ ...tapStyle, opacity: ghost ? 0.35 : 1, transition: 'opacity var(--dur) var(--ease)' }}>
-      <svg viewBox={`0 0 ${W} 152`} width="100%" className="num block" aria-hidden="true">
-        <rect x={W / 2 - IN} y={Y - 3.5} width={IN * 2} height={7} fill="#8D8F9D" />
+    <button data-barbell="1" disabled={!list.length || ghost} onClick={onTake} aria-label={(list.length ? RQ('На каждой стороне: ', 'On each side: ') + list.map(fmtN).join(' + ') + '. ' + RQ('Снять крайние блины', 'Take off the outer plates') : RQ('Пустой гриф', 'Empty bar'))} className="block" style={{ ...tapStyle, width: 'calc(100% + 16px)', marginInline: -8, opacity: ghost ? 0.35 : 1, transition: 'opacity var(--dur) var(--ease)' }}>
+      <svg viewBox={`0 0 ${W} 146`} width="100%" className="num block" aria-hidden="true">
+        <defs>
+          <linearGradient id={id} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#8F919E" /><stop offset=".3" stopColor="#E4E5EC" /><stop offset=".6" stopColor="#A6A8B5" /><stop offset="1" stopColor="#5F616E" /></linearGradient>
+          <pattern id={id + 'k'} width="2.4" height="2.4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0H2.4M0 0V2.4" stroke="rgba(0,0,0,.42)" strokeWidth=".8" /></pattern>
+        </defs>
+        <rect x={M - IN} y={Y - 3} width={IN * 2} height={6} fill={steel} />
+        {knurl(-94, 32)}{knurl(-58, 34)}{knurl(-9, 18)}{knurl(24, 34)}{knurl(62, 32)}
         {[-1, 1].map(side)}
-        <text x={W / 2} y={146} fill="var(--text-secondary)" style={label}>{tpl(RQ('гриф {b}', 'bar {b}'), { b: fmtN(bar) })}</text>
+        <text x={M} y={140} fill="var(--text-secondary)" style={label}>{tpl(RQ('гриф {b}', 'bar {b}'), { b: fmtN(bar) })}</text>
       </svg>
     </button>
   );
@@ -107,7 +118,7 @@ function PlatesBody({ st, setSt, k, e, c, setField }) {
     <div className="mt-2"><BarbellPic list={list} bar={bar} ghost={!man && !r.list} onTake={() => put(list.slice(0, -1))} /></div>
     {near.length > 0 && <div className="flex flex-wrap justify-center gap-2 mt-2">{near.map(x => <button key={x} onClick={() => put(platesFor(x, bar, own).list)} className="num h-10 px-4 rounded-full text-[14px] font-semibold" style={btnSoft}>{tpl(RQ('Собрать {w}', 'Load {w}'), { w: fmtN(x) })}</button>)}</div>}
     <div className="flex flex-wrap justify-center gap-1.5 mt-3" role="group" aria-label={RQ('Надеть блины на обе стороны', 'Add plates to both sides')}>
-      {own.map(p => { const l = plateLook(p), d = Math.round(38 + 10 * l[2] / 118); return <button key={p} data-rack={p} aria-label={tpl(RQ('Надеть по {p}', 'Add {p} per side'), { p: fmtN(p) })} onClick={() => add(p)} className="shrink-0 flex items-center justify-center" style={{ ...tapStyle, width: 48, height: 48 }}><span className="num rounded-full flex items-center justify-center text-[13px] font-bold" style={{ width: d, height: d, background: l[0], color: l[1], boxShadow: 'inset 0 0 0 1px rgba(0,0,0,.35), inset 0 0 0 4px rgba(255,255,255,.16)' }}>{fmtN(p)}</span></button>; })}
+      {own.map(p => { const l = plateLook(p), d = Math.round(38 + 10 * l[2] / 112); return <button key={p} data-rack={p} aria-label={tpl(RQ('Надеть по {p}', 'Add {p} per side'), { p: fmtN(p) })} onClick={() => add(p)} className="shrink-0 flex items-center justify-center" style={{ ...tapStyle, width: 48, height: 48 }}><span className="num rounded-full flex items-center justify-center text-[13px] font-bold" style={{ width: d, height: d, background: l[0], color: l[1], boxShadow: 'inset 0 0 0 1px rgba(0,0,0,.35), inset 0 0 0 4px rgba(255,255,255,.16)' }}>{fmtN(p)}</span></button>; })}
     </div>
     <p className="text-[13px] t-sec text-center leading-snug mt-1.5">{RQ('Нажмите на блин, чтобы надеть пару. Нажмите на штангу, чтобы снять крайнюю.', 'Tap a plate to add a pair. Tap the barbell to take off the outer pair.')}</p>
     {man && Math.abs(total - w) > 0.01 && <div className="flex gap-2 mt-3">
