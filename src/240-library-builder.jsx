@@ -23,6 +23,7 @@ function ExHint({ lib, side }) {
 function LibPanel({ onAdd, onRemove, onAddOwn, has, onClose, pick }) {
   const curLib = pick ? libFor(pick) : null, ttl = pick ? RQ('Заменить упражнение', 'Replace the exercise') : i18t("Exercise library");
   useDialogFocus(onClose);
+  useEffect(() => { if (rateBus.hide) rateBus.hide(); return () => { if (rateBus.flush) rateBus.flush(); }; }, []);
   const [q, setQ] = useState('');
   const [g, setG] = useState(curLib ? curLib.g : 'chest');
   const [own, setOwn] = useState('');

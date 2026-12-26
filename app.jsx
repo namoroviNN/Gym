@@ -243,7 +243,7 @@ const SET_FS = 'max(var(--fld),clamp(16px,4.6vw,17px))', SET_FS_F = 'max(var(--f
 /* Колонки строки подхода. Вес не уже, чем нужно числу «102,5» при этом размере цифр: место отдают повторы */
 const setCols = (n, fs, rir, ok) => n + ' minmax(calc(' + fs + '*2.95 + 6px),1fr) minmax(0,1fr) ' + rir + ' ' + ok;
 const SET_COLS = setCols('clamp(26px,8vw,32px)', SET_FS, 'clamp(42px,13vw,56px)', '48px'), SET_COLS_F = setCols('clamp(28px,8vw,36px)', SET_FS_F, 'clamp(44px,14vw,64px)', 'clamp(48px,15vw,56px)');
-const APP = { version: '1.85.4', dev: 'DgrD otrYAd', email: 'borys.horlynskyi@gmail.com', tg: 'namorovin' };
+const APP = { version: '1.85.5', dev: 'DgrD otrYAd', email: 'borys.horlynskyi@gmail.com', tg: 'namorovin' };
 const hostedPages = () => { try { return !!document.querySelector('link[rel="manifest"]') && /^https?:$/.test(window.location.protocol); } catch (e) { return false; } };
 const copyText = async t => { try { await navigator.clipboard.writeText(t); return true; } catch (e) { return false; } };
 /* ---------- Журнал ошибок: только на устройстве, без записей о тренировках. Пишет window.__logErr из index.html (работает и до запуска приложения) ---------- */
@@ -4351,7 +4351,7 @@ function ProgramEditor({ st, setSt, onCatalog, onBuild, onMode, onPlan, pid, onB
         {tplProg && tplEdited(st, tid) && <button onClick={() => { undoable(RQ('Программа восстановлена', 'Program restored')); upd(() => buildTplProgram(tplProg)); }} className="w-full h-11 rounded-[var(--radius-control)] text-[14px] font-semibold bg-[var(--bg-control)] t-sec" style={btnBack}>{RQ('Вернуть исходные упражнения', 'Restore the original exercises')}</button>}
       </div>
       {repl && (() => { const dd = prog.find(x => x.id === repl.day), ce = dd && dd.exercises.find(x => x.id === repl.id); if (!ce) return null; const pick = nx => { setRepl(null); doReplace(repl.day, repl.id, nx, null, ce.name); }; return <LibPanel pick={ce} onClose={() => setRepl(null)} onAdd={l => pick({ name: i18t(l.name), step: l.step, lib: l.id })} onAddOwn={nm => pick({ name: nm, step: 2.5 })} has={l => dd.exercises.filter(x => libFor(x) === l).length} />; })()}
-      {libDay && <LibPanel onClose={() => { setLibDay(null); if (rateBus.flush) rateBus.flush(); }} onAdd={lib => addLib(libDay, lib)} onRemove={lib => removeLib(libDay, lib)} onAddOwn={nm => addKnown(libDay, ex('x' + uid(), nm, 2.5))} has={l => { const dd = prog.find(x => x.id === libDay); return dd ? dd.exercises.filter(x => libFor(x) === l).length : 0; }} />}
+      {libDay && <LibPanel onClose={() => setLibDay(null)} onAdd={lib => addLib(libDay, lib)} onRemove={lib => removeLib(libDay, lib)} onAddOwn={nm => addKnown(libDay, ex('x' + uid(), nm, 2.5))} has={l => { const dd = prog.find(x => x.id === libDay); return dd ? dd.exercises.filter(x => libFor(x) === l).length : 0; }} />}
     </div>
   );
 }
@@ -5313,6 +5313,7 @@ function ExHint({ lib, side }) {
 function LibPanel({ onAdd, onRemove, onAddOwn, has, onClose, pick }) {
   const curLib = pick ? libFor(pick) : null, ttl = pick ? RQ('Заменить упражнение', 'Replace the exercise') : i18t("Exercise library");
   useDialogFocus(onClose);
+  useEffect(() => { if (rateBus.hide) rateBus.hide(); return () => { if (rateBus.flush) rateBus.flush(); }; }, []);
   const [q, setQ] = useState('');
   const [g, setG] = useState(curLib ? curLib.g : 'chest');
   const [own, setOwn] = useState('');
@@ -9976,7 +9977,7 @@ const rateEdit = (was, now, st) => {
   return { v, tie: v === 'same' && P > 0, title, did, sum, facts: facts.slice(0, sum ? 2 : 3), tip: v === 'up' || v === 'na' ? '' : tips[0] || '' };
 };
 /* Правка программы сообщает о себе сюда до изменения. hold — копить, пока открыта библиотека, и оценить всё сразу */
-const rateBus = { fn: null, flush: null };
+const rateBus = { fn: null, hide: null, flush: null };
 const rateNext = (pid, o) => { if (rateBus.fn) rateBus.fn(pid, o || {}); };
 
 /* ---------- Оценка правки: карточка над вкладками и четыре шкалы программы ---------- */
@@ -10011,6 +10012,7 @@ const VERDICT_ICON = { up: 'trend', down: 'warn', same: 'check', na: 'info' };
 function EditVerdict({ st, setSt, tab }) {
   const [card, setCard] = useState(null), [open, setOpen] = useState(false);
   const live = useRef(st), pend = useRef(null), y0 = useRef(0);
+  const shown = useRef(null); shown.current = card;
   live.current = st;
   const show = () => {
     const p = pend.current, s = live.current; pend.current = null; if (!p) return;
@@ -10025,8 +10027,10 @@ function EditVerdict({ st, setSt, tab }) {
       pend.current = { pid, hold: !!o.hold, note: o.note || '', prev: s, base: o.fix ? o.fix(progOf(s, pid)) : progOf(s, pid) };
       setCard(null);
     };
+    /* открыли библиотеку: карточка закрыла бы поиск. Прячем и покажем после закрытия одной оценкой со всем, что поменяют там */
+    rateBus.hide = () => { const c = shown.current; if (!c || pend.current) return; pend.current = { pid: c.pid, hold: true, note: c.note, prev: c.prev, base: c.base }; setCard(null); };
     rateBus.flush = () => { if (pend.current && pend.current.hold) show(); };
-    return () => { rateBus.fn = null; rateBus.flush = null; };
+    return () => { rateBus.fn = null; rateBus.hide = null; rateBus.flush = null; };
   }, []);
   const first = useRef(true);
   useEffect(() => {

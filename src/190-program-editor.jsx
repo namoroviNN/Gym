@@ -177,7 +177,7 @@ function ProgramEditor({ st, setSt, onCatalog, onBuild, onMode, onPlan, pid, onB
         {tplProg && tplEdited(st, tid) && <button onClick={() => { undoable(RQ('Программа восстановлена', 'Program restored')); upd(() => buildTplProgram(tplProg)); }} className="w-full h-11 rounded-[var(--radius-control)] text-[14px] font-semibold bg-[var(--bg-control)] t-sec" style={btnBack}>{RQ('Вернуть исходные упражнения', 'Restore the original exercises')}</button>}
       </div>
       {repl && (() => { const dd = prog.find(x => x.id === repl.day), ce = dd && dd.exercises.find(x => x.id === repl.id); if (!ce) return null; const pick = nx => { setRepl(null); doReplace(repl.day, repl.id, nx, null, ce.name); }; return <LibPanel pick={ce} onClose={() => setRepl(null)} onAdd={l => pick({ name: i18t(l.name), step: l.step, lib: l.id })} onAddOwn={nm => pick({ name: nm, step: 2.5 })} has={l => dd.exercises.filter(x => libFor(x) === l).length} />; })()}
-      {libDay && <LibPanel onClose={() => { setLibDay(null); if (rateBus.flush) rateBus.flush(); }} onAdd={lib => addLib(libDay, lib)} onRemove={lib => removeLib(libDay, lib)} onAddOwn={nm => addKnown(libDay, ex('x' + uid(), nm, 2.5))} has={l => { const dd = prog.find(x => x.id === libDay); return dd ? dd.exercises.filter(x => libFor(x) === l).length : 0; }} />}
+      {libDay && <LibPanel onClose={() => setLibDay(null)} onAdd={lib => addLib(libDay, lib)} onRemove={lib => removeLib(libDay, lib)} onAddOwn={nm => addKnown(libDay, ex('x' + uid(), nm, 2.5))} has={l => { const dd = prog.find(x => x.id === libDay); return dd ? dd.exercises.filter(x => libFor(x) === l).length : 0; }} />}
     </div>
   );
 }
