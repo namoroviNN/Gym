@@ -75,7 +75,8 @@ function BarbellPic({ list, bar, ghost, onTake }) {
           </g>
         </g>
       ))}
-      {list.length > 0 && <g style={at(d, x + 0.5, LOCK)}><rect x={0} y={Y - 9} width={LOCK} height={18} rx={2.5} fill="#3A3A45" stroke="rgba(255,255,255,.22)" strokeWidth={0.8} /><rect x={LOCK / 2 - 1.25} y={Y - 14} width={2.5} height={6} rx={1.2} fill="#8D8F9D" /></g>}
+      {/* замок: ключ по набору блинов, поэтому после каждой замены он надевается заново, вслед за блинами */}
+      {list.length > 0 && <g key={'lock' + list.join('-')} style={at(d, x + 0.5, LOCK)}><g className="plate-on lock-on" style={{ '--from': d * 46 + 'px' }}><rect x={0} y={Y - 9} width={LOCK} height={18} rx={2.5} fill="#3A3A45" stroke="rgba(255,255,255,.22)" strokeWidth={0.8} /><rect x={LOCK / 2 - 1.25} y={Y - 14} width={2.5} height={6} rx={1.2} fill="#8D8F9D" /></g></g>}
       <text x={M + d * (IN + LEN / 2)} y={140} fill="var(--text-primary)" style={label}>{sum ? fmtN(sum) : '0'}</text>
     </g>
   );
