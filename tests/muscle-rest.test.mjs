@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { muscleRest } from './load-app.mjs';
+import { muscleRest, muscleWeeks } from './load-app.mjs';
 
 const T = '2026-03-10';
 const sets = (d, n, id = 'a') => Array.from({ length: n }, () => ({ id, d }));
@@ -31,4 +31,14 @@ test('повторная нагрузка раньше срока продлев
 
 test('разминка, подходы без даты и завтрашние не считаются', () => {
   assert.equal(left([{ id: 'a', d: T, wu: true }, { id: 'a' }, { id: 'a', d: '2026-03-11' }]), undefined);
+});
+
+test('недели: подходы попадают в свою календарную неделю, помогающие частично', () => {
+  // 2026-03-09 — понедельник
+  const w = muscleWeeks([...sets('2026-03-08', 4), ...sets('2026-03-09', 3), ...sets('2026-03-10', 2, 'b'), ...sets('2026-01-01', 9)], id => W[id], 'chest', '2026-03-09', 3);
+  assert.deepEqual(w.map(x => [x.mon, x.v]), [['2026-02-23', 0], ['2026-03-02', 4], ['2026-03-09', 3.6]]);
+});
+
+test('недели: по одной неделе график не строится', () => {
+  assert.equal(muscleWeeks(sets('2026-03-09', 3), id => W[id], 'chest', '2026-03-09', 8), null);
 });

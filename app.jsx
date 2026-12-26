@@ -243,7 +243,7 @@ const SET_FS = 'max(var(--fld),clamp(16px,4.6vw,17px))', SET_FS_F = 'max(var(--f
 /* Колонки строки подхода. Вес не уже, чем нужно числу «102,5» при этом размере цифр: место отдают повторы */
 const setCols = (n, fs, rir, ok) => n + ' minmax(calc(' + fs + '*2.95 + 6px),1fr) minmax(0,1fr) ' + rir + ' ' + ok;
 const SET_COLS = setCols('clamp(26px,8vw,32px)', SET_FS, 'clamp(42px,13vw,56px)', '48px'), SET_COLS_F = setCols('clamp(28px,8vw,36px)', SET_FS_F, 'clamp(44px,14vw,64px)', 'clamp(48px,15vw,56px)');
-const APP = { version: '1.84.0', dev: 'DgrD otrYAd', email: 'borys.horlynskyi@gmail.com', tg: 'namorovin' };
+const APP = { version: '1.85.2', dev: 'DgrD otrYAd', email: 'borys.horlynskyi@gmail.com', tg: 'namorovin' };
 const hostedPages = () => { try { return !!document.querySelector('link[rel="manifest"]') && /^https?:$/.test(window.location.protocol); } catch (e) { return false; } };
 const copyText = async t => { try { await navigator.clipboard.writeText(t); return true; } catch (e) { return false; } };
 /* ---------- Журнал ошибок: только на устройстве, без записей о тренировках. Пишет window.__logErr из index.html (работает и до запуска приложения) ---------- */
@@ -10289,6 +10289,18 @@ function muscleRest(sets, weightsOf, T) {
   });
   return out;
 }
+/* Подходы мышцы по календарным неделям, от старых к новым. mon — понедельник текущей недели, n — сколько недель показать.
+   Возвращает null, если тренировки были меньше чем в двух неделях: сравнивать ещё не с чем */
+function muscleWeeks(sets, weightsOf, m, mon, n) {
+  const weeks = Array.from({ length: n }, (_, i) => ({ mon: addDays(mon, (i - n + 1) * 7), v: 0 })), used = new Set();
+  sets.forEach(s => {
+    if (s.wu || !s.d || s.d < weeks[0].mon) return;
+    const i = Math.floor(dayDiff(weeks[0].mon, s.d) / 7); if (i >= n) return;
+    used.add(i);
+    weeks[i].v += ((weightsOf(s.id) || {})[m] || 0) / 100;
+  });
+  return used.size < 2 ? null : weeks.map(w => ({ ...w, v: Math.round(w.v * 10) / 10 }));
+}
 /* ---------- Что добавить мышце ----------
    Подходы в неделю по программе, если сделать все тренировки. Доли те же, что на карте */
 const planSets = (st, m) => st.program.reduce((t, d) => t + d.exercises.reduce((n, e) => n + editSets(st, e) * ((mapWeights(e.id, e.name) || {})[m] || 0) / 100, 0), 0);
@@ -10825,6 +10837,82 @@ function fairPast(st, d) {
   return null;
 }
 const sameTxt = () => RQ('за те же тренировки', 'for the same workouts');
+/* ---------- Имена упражнений в аналитике ----------
+   Упражнение убрали из программы, а подходы остались: имя берём из истории программы, затем из начальной и готовых программ */
+const _lost = { raw: null, m: {} };
+const lostName = id => {
+  let raw = ''; try { raw = localStorage.getItem(PH_KEY) || ''; } catch (e) { quiet(e); }
+  if (_lost.raw !== raw) { const m = {}; readPH().forEach(x => x.program.forEach(d => { if (d && Array.isArray(d.exercises)) exsAll(d).forEach(e => { if (e && e.id != null && e.name) m[e.id] = String(e.name); }); })); _lost.raw = raw; _lost.m = m; }
+  if (_lost.m[id]) return trName(_lost.m[id], CUR.res);
+  if (DEF_LIB[id] && LIB_BY_ID[DEF_LIB[id]]) return i18t(LIB_BY_ID[DEF_LIB[id]].name);
+  for (const t of PROG_TPL) for (let di = 0; di < t.split.length; di++) { const i = t.split[di].ex.findIndex((x, k) => tplExId(t, di, k) === id); if (i >= 0) return i18t(t.split[di].ex[i][0]); }
+  return '';
+};
+/* Одно и то же упражнение может стоять в двух тренировках или прийти заменой: записи раздельные, а в аналитике это одна строка.
+   ids — номера в порядке важности, nameOf — имя или '' (безымянные не объединяем). Ответ: номер → номер, под которым его показывать */
+const mergeByName = (ids, nameOf) => {
+  const by = {}, out = {};
+  ids.forEach(id => { if (id in out) return; const n = String(nameOf(id) || '').trim().toLowerCase().replace(/ё/g, 'е').replace(/\s+/g, ' '); out[id] = n ? (by[n] = by[n] || id) : id; });
+  return out;
+};
+/* ---------- Похожие записи ----------
+   Одна тренировка иногда записана в дневнике дважды под разными номерами упражнения. Сами ничего не удаляем: показываем обе записи,
+   а человек решает. Пара подозрительна, когда рабочие подходы совпадают (допускаем одно отличие) и верно одно из двух:
+   — отметки поставлены в одну и ту же секунду;
+   — тот же день, а при убранном из программы упражнении до 6 дней разницы, и то же имя или та же главная мышца */
+const COPY_DAYS = 90;
+const copyKey = (a, b) => [a, b].sort().join('~');
+/* logs — записи, now — номера упражнений текущей программы, nameOf — имя или '', musOf — главная мышца или '' */
+const findCopies = (logs, now, nameOf, musOf, T, ok) => {
+  const rows = [];
+  Object.keys(logs || {}).forEach(k => {
+    const g = logs[k], ws = (g && Array.isArray(g.sets) ? g.sets : []).filter(x => x && x.done && !isWarmupSet(x) && num(x.r) > 0);
+    if (ws.length < 2 || !ws[0].d || addDays(T, -COPY_DAYS) > ws[0].d) return;
+    const id = k.split('|')[2], sub = g.sub && g.sub.name;
+    rows.push({ k, id, ws, d: ws[0].d, live: now.has(id) && !sub, name: String(sub || nameOf(id) || ''), mus: sub ? '' : musOf(id) || '' });
+  });
+  rows.sort((a, b) => (a.d < b.d ? 1 : a.d > b.d ? -1 : 0));
+  const out = [], low = s => s.trim().toLowerCase();
+  rows.forEach((a, i) => rows.slice(i + 1).forEach(b => {
+    if (a.ws.length !== b.ws.length || a.id === b.id || (ok || []).includes(copyKey(a.k, b.k))) return;
+    if (a.ws.filter((x, j) => num(x.w) !== num(b.ws[j].w) || num(x.r) !== num(b.ws[j].r)).length > 1) return;
+    const stamp = a.ws.some((x, j) => x.t > 0 && x.t === b.ws[j].t), gone = !a.live || !b.live;
+    const near = Math.abs(dayDiff(a.d, b.d)) <= (gone ? 6 : 0), same = (a.name && low(a.name) === low(b.name)) || (gone && a.mus && a.mus === b.mus);
+    if (stamp || (near && same)) out.push([a, b]);
+  }));
+  return out;
+};
+const dropLog = (st, k) => { const logs = { ...st.logs }; delete logs[k]; return { ...st, logs }; };
+function CopiesCard({ st, setSt, T, nameOr }) {
+  const list = useMemo(() => {
+    const now = new Set(st.program.flatMap(d => d.exercises.map(e => e.id)));
+    const musOf = id => { const w = exWeights(id, nameOr(id)) || {}; return Object.keys(w).sort((a, b) => w[b] - w[a])[0]; };
+    return findCopies(st.logs, now, nameOr, musOf, T, st.copyOk);
+  }, [st.logs, st.program, st.copyOk, T]);
+  if (!list.length) return null;
+  const pair = list[0], title = x => x.name || i18t("Deleted exercise");
+  const dayOf = id => (st.program.find(d => d.exercises.some(e => e.id === id)) || {}).name || '';
+  const line = x => x.ws.map(s => (num(s.w) > 0 ? fW(num(s.w)) + '×' : '') + s.r).join(', ');
+  const drop = x => { undoable(RQ('Запись убрана', 'Entry removed')); setSt(p => dropLog(p, x.k)); };
+  const keep = () => { undoable(RQ('Обе записи оставлены', 'Both entries kept')); setSt(p => ({ ...p, copyOk: [...(Array.isArray(p.copyOk) ? p.copyOk : []), copyKey(pair[0].k, pair[1].k)].slice(-100) })); };
+  return (
+    <section data-copies="" className={cardCls + ' p-4'}>
+      <h2 className="text-[16px] font-semibold">{RQ('Похоже, записано дважды', 'Looks like it was logged twice')}</h2>
+      <p className="text-[14px] t-sec leading-snug mt-1">{RQ('Подходы почти одинаковые. Если вы делали упражнение один раз, уберите лишнюю запись.', 'The sets are almost the same. If you did the exercise once, remove the extra entry.')}</p>
+      {pair.map(x => (
+        <div key={x.k} className="mt-3 pt-3 flex items-center gap-3" style={{ borderTop: '1px solid var(--border-subtle)' }}>
+          <div className="flex-1 min-w-0">
+            <div className="text-[15px] font-semibold leading-snug break-words">{title(x)}</div>
+            <div className="num text-[13px] t-sec leading-snug">{fmtD(x.d)} · {line(x)}</div>
+            <div className="text-[13px] t-sec leading-snug">{x.live ? tpl(RQ('В программе: {d}', 'In your program: {d}'), { d: dayOf(x.id) }) : RQ('Сейчас не в программе', 'Not in your program now')}</div>
+          </div>
+          <button onClick={() => drop(x)} aria-label={tpl(RQ('Убрать запись: {n}, {d}', 'Remove entry: {n}, {d}'), { n: title(x), d: fmtD(x.d) })} className="shrink-0 h-11 px-4 rounded-[var(--radius-control)] text-[14px] font-semibold" style={btnSoft}>{RQ('Убрать', 'Remove')}</button>
+        </div>
+      ))}
+      <button onClick={keep} className="mt-3 w-full h-11 rounded-[var(--radius-control)] text-[14px] font-semibold bg-[var(--bg-control)] t-pri" style={tapStyle}>{RQ('Обе записи верны', 'Both entries are correct')}</button>
+    </section>
+  );
+}
 function collectSets(st) {
     const out = [];
     Object.keys(st.logs || {}).forEach(k => {
@@ -10853,7 +10941,7 @@ function weekReview(st, mon, T) {
   const end = addDays(mon, 6), pm = addDays(mon, -7), pe = addDays(mon, -1);
   const inR = (d, a, b) => !!d && d >= a && d <= b;
   const sets = setsBook(st).all, names = exNames(st);
-  const nameOf = id => String(id).indexOf('sub|') === 0 ? String(id).slice(4) : (names[baseId(id)] ? gripName(names[baseId(id)], idGrip(id)) : i18t("Deleted exercise"));
+  const nameOf = id => String(id).indexOf('sub|') === 0 ? String(id).slice(4) : (names[baseId(id)] || lostName(baseId(id)) ? gripName(names[baseId(id)] || lostName(baseId(id)), idGrip(id)) : i18t("Deleted exercise"));
   const agg = (a, b) => {
     const ws = sets.filter(s => inR(s.d, a, b)), work = ws.filter(s => !s.wu), rirs = work.filter(s => typeof s.rir === 'number');
     return { sets: work.length, ton: Math.round(work.reduce((t, s) => t + s.wt * s.r, 0)), days: new Set(ws.map(s => s.d)).size, rir: rirs.length ? rirs.reduce((t, s) => t + s.rir, 0) / rirs.length : null };
@@ -11383,7 +11471,7 @@ function LoadList({ ahead, day, going, goals, onSel, plan, val }) {
   );
 }
 /* Карточка мышцы: встаёт на место списка */
-function MuscleCard({ plan, avg, day, exName, onClose, onSel, sel, setSt, st, val, vols }) {
+function MuscleCard({ T, all, plan, avg, day, exName, onClose, onSel, sel, setSt, st, val, vols }) {
   const part = CHEST_PARTS.includes(sel) ? sel : null, id = part ? 'chest' : sel, o = vols[id];
   const ref = useRef(null);
   /* Сдвигаем экран ровно настолько, чтобы была видна шапка карточки: фигура должна оставаться под рукой */
@@ -11440,6 +11528,7 @@ function MuscleCard({ plan, avg, day, exName, onClose, onSel, sel, setSt, st, va
                 <span className="text-[12px] font-semibold px-2 py-0.5 rounded-full shrink-0" style={it.pct >= 100 ? { background: 'var(--accent-soft)', color: 'var(--accent)' } : { background: 'var(--bg-control)', color: 'var(--text-secondary)' }}>{it.pct >= 100 ? i18t("Primary") : i18t("Supporting")}</span>
               </div>
               <div className="num text-[13px] t-sec mt-0.5">{it.sets} × {it.pct}% = {fmtN(it.v)} {' '}{i18t("sets · volume")}{' '}{fmtKg(it.ton)}<span className="u">{wLab()}</span></div>
+              {it.days.size > 1 && it.days.size < 5 && <div data-days="" className="num text-[13px] t-sec">{RQ('Дни: ', 'Days: ')}{[...it.days].sort().map(fmtDM).join(', ')}</div>}
               {it.bw && <div className="num text-[13px] t-sec">{i18t("Best:")}{' '}{fW(it.bw.wt)}<span className="u">{wLab()}</span> × {it.bw.r} · {E1()} {fE(it.bw.e1)}<span className="u">{wLab()}</span></div>}
               {id === 'chest' && <div className="text-[13px]" style={{ color: part && accent(it) === part ? 'var(--accent)' : 'var(--text-secondary)' }}>{RQ('Акцент: ', 'Focus: ')}{mapName(accent(it))}</div>}
             </div>
@@ -11451,6 +11540,7 @@ function MuscleCard({ plan, avg, day, exName, onClose, onSel, sel, setSt, st, va
           <div className="mt-1">{tips.length > 0 ? <>{i18t("In your program it's trained by:")}{' '}<span className="t-pri">{tips.map(t => t.x.name).join(', ')}</span>.</> : RQ('В вашей программе нет упражнений на неё.', 'Your program has no exercises for it.')}</div>
         </div>
       )}
+      <MuscleTrend key={'t' + sel} T={T} all={all} exName={exName} id={sel} st={st} />
       <MuscleAdd key={sel} id={sel} st={st} setSt={setSt} />
     </div>
   );
@@ -11501,7 +11591,7 @@ function LoadMapBlock({ all, T, day: oneDay, going, exName, scope, selM, setSelM
           </div>
         </div>
         {resting ? (selM ? <RestCard exName={exName} id={selM} onClose={() => setSelM(null)} rest={rest} /> : <RestDays rest={rest} st={st} />)
-          : selM ? <MuscleCard plan={plan} setSt={setSt} avg={avg} day={day} exName={exName} onClose={() => setSelM(null)} onSel={setSelM} sel={selM} st={st} val={val} vols={vols} />
+          : selM ? <MuscleCard T={T} all={all} plan={plan} setSt={setSt} avg={avg} day={day} exName={exName} onClose={() => setSelM(null)} onSel={setSelM} sel={selM} st={st} val={val} vols={vols} />
           : work.length > 0 || ahead ? <LoadList ahead={ahead} plan={plan} day={day} going={going} goals={goals} onSel={pick} val={val} />
           : <div className="mt-3 text-center text-[13px] t-sec">{scope.some(x => x.wu) ? i18t("Only working sets are highlighted.") : RQ('За этот период рабочих подходов нет. После тренировки мышцы подсветятся.', 'No working sets in this period. Muscles light up after a workout.')}</div>}
       </div>
@@ -11774,6 +11864,36 @@ function MuscleAdd({ id, setSt, st }) {
     </div>
   );
 }
+/* График в карточке мышцы: подходы по неделям. Нажатие на столбик показывает его неделю и число */
+const TREND_WEEKS = 8;
+function MuscleTrend({ T, all, exName, id, st }) {
+  const mon = mondayOf(T);
+  const weeks = useMemo(() => muscleWeeks(all, x => mapWeights(baseId(x), exName(baseId(x))), id, mon, TREND_WEEKS), [all, id, mon, st.program, st.programs]);
+  const [pick, setPick] = useState(TREND_WEEKS - 1), [foc, setFoc] = useState(null); /* рамка фокуса только при обходе с клавиатуры, как на фигуре */
+  if (!weeks || !weeks.some(w => w.v > 0)) return null;
+  const goal = !NO_GOAL.includes(id) && !CHEST_PARTS.includes(id), top = Math.max(goal ? LOAD_GOAL * 1.2 : 4, ...weeks.map(w => w.v)), H = 88, base = 100, gw = 320 / TREND_WEEKS, bw = 22;
+  const y = v => base - v / top * H, on = weeks[pick], last = TREND_WEEKS - 1;
+  const bar = (x, v) => { const t = y(v), r = Math.min(4, base - t); return `M${x} ${base}V${t + r}Q${x} ${t} ${x + r} ${t}H${x + bw - r}Q${x + bw} ${t} ${x + bw} ${t + r}V${base}Z`; };
+  const name = i => i === last ? RQ('Эта неделя', 'This week') : fmtDM(weeks[i].mon) + ' – ' + fmtDM(addDays(weeks[i].mon, 6));
+  return (
+    <div data-trend="" className="mt-3 pt-3" style={{ borderTop: '1px solid var(--border-subtle)' }}>
+      <h3 className="text-[15px] font-semibold">{RQ('Подходы по неделям', 'Sets by week')}</h3>
+      <div className="num text-[13px] t-sec" aria-live="polite">{name(pick)}: <span className="t-pri font-semibold">{i18t("{{n}} sets", { n: fmtN(on.v) })}</span></div>
+      <svg viewBox="0 0 320 120" className="block w-full mt-1" role="group" aria-label={RQ('Подходы по неделям', 'Sets by week')}>
+        {goal && <><line x1="0" x2="300" y1={y(LOAD_GOAL)} y2={y(LOAD_GOAL)} strokeWidth="1" strokeDasharray="3 4" style={{ stroke: 'var(--text-muted)' }} /><text x="320" y={y(LOAD_GOAL) + 4} textAnchor="end" fontSize="12" style={{ fill: 'var(--text-secondary)' }}>{LOAD_GOAL}</text></>}
+        <line x1="0" x2="320" y1={base} y2={base} strokeWidth="1" style={{ stroke: 'var(--border-subtle)' }} />
+        {weeks.map((w, i) => (
+          <g key={w.mon} data-week={i} role="button" tabIndex={0} aria-pressed={i === pick} aria-label={name(i) + ': ' + i18t("{{n}} sets", { n: fmtN(w.v) })} onClick={() => setPick(i)} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setPick(i); } }} onKeyUp={e => { if (e.key === 'Tab') setFoc(i); }} onBlur={() => setFoc(null)} style={{ cursor: 'pointer', transform: 'none', outline: 'none' }}>
+            <rect x={gw * i} y="0" width={gw} height="120" rx="6" fill="transparent" strokeWidth="1.5" style={{ stroke: foc === i ? 'var(--text-primary)' : 'none' }} />
+            {w.v > 0 && <path d={bar(gw * i + 4, w.v)} style={{ fill: i === pick ? 'var(--accent)' : 'var(--accent-mid)', transition: 'fill var(--dur) var(--ease)' }} />}
+          </g>
+        ))}
+        <text x="4" y="116" fontSize="12" style={{ fill: 'var(--text-secondary)', pointerEvents: 'none' }}>{fmtDM(weeks[0].mon)}</text>
+        <text x={gw * last + 4 + bw} y="116" textAnchor="end" fontSize="12" style={{ fill: 'var(--text-secondary)', pointerEvents: 'none' }}>{RQ('сейчас', 'now')}</text>
+      </svg>
+    </div>
+  );
+}
 /* ---------- Отчёт для AI-тренера ---------- */
 /* Текст отчёта */
 function buildAiReport({ T, avgRest, avgRir, best, cur, cycC, exMap, exName, fair, hasPrev, noteRange, notesScope, periodLabelOf, prev, scope, st, ton, tonnage, work }) {
@@ -11946,8 +12066,14 @@ function StatsTab({ st, setSt }) {
   const T = today(), mon = mondayOf(T); /* «Неделя» — календарная, как «Эта неделя» и недельный разбор */
 
   const exMap = useMemo(() => { const m = {}; allDays(st).forEach(d => d.exercises.forEach(e => { const rn = ssRunOf(d.exercises, e.id); m[e.id] = { name: e.name, day: d.name, note: e.note || '', ss: rn ? rn.filter(x => x.id !== e.id).map(x => x.name).join(' + ') : '' }; })); return m; }, [st.program, st.programs]);
-  const exName = id => (exMap[baseId(id)] ? gripName(exMap[baseId(id)].name, idGrip(id)) : String(id).indexOf('sub|') === 0 ? String(id).slice(4) : i18t("Deleted exercise"));
-  const all = setsBook(st).all;
+  const nameOr = id => { const b = baseId(id), n = exMap[b] ? exMap[b].name : String(id).indexOf('sub|') === 0 ? '' : lostName(b); return n ? gripName(n, idGrip(id)) : String(id).indexOf('sub|') === 0 ? String(id).slice(4) : ''; };
+  const exName = id => nameOr(id) || i18t("Deleted exercise");
+  /* одно упражнение из разных тренировок — под одним номером; главным становится то, что стоит в программе сейчас */
+  const [all, sameAs] = useMemo(() => {
+    const raw = setsBook(st).all, mine = st.program.flatMap(d => d.exercises.map(e => e.id));
+    const m = mergeByName([...mine, ...Object.keys(exMap), ...new Set(raw.map(s => s.id))], nameOr);
+    return [raw.map(s => (m[s.id] === s.id ? s : { ...s, id: m[s.id] })), m];
+  }, [st.logs, st.program, st.programs, exMap]);
 
   const inRange = d => period === 'day' ? d === T : period === 'week' ? (d >= mon && d <= T) : (d >= addDays(T, -29) && d <= T);
   const otherIds = new Set(); { const mine = new Set(st.program.flatMap(d => exsAll(d).map(e => e.id))); allDays(st).forEach(d => d.exercises.forEach(e => { if (!mine.has(e.id)) otherIds.add(e.id); })); }
@@ -12012,7 +12138,8 @@ function StatsTab({ st, setSt }) {
     if (!w) return;
     Object.keys(w).forEach(m => {
       const o = vols[m] || (vols[m] = { v: 0, dir: 0, ind: 0, items: {} });
-      const it = o.items[s.id] || (o.items[s.id] = { id: s.id, sets: 0, pct: w[m], v: 0, ton: 0, bw: null });
+      const it = o.items[s.id] || (o.items[s.id] = { id: s.id, sets: 0, pct: w[m], v: 0, ton: 0, bw: null, days: new Set() });
+      if (s.d) it.days.add(s.d);
       it.sets += 1; it.v += w[m] / 100; o.v += w[m] / 100;
       if (w[m] >= 100) o.dir += 1; else o.ind += w[m] / 100;
       it.ton += s.wt * s.r;
@@ -12028,9 +12155,9 @@ function StatsTab({ st, setSt }) {
   const sumV = ids => ids.reduce((t, m) => t + (vols[m] ? vols[m].v : 0), 0);
   const pushV = sumV(['chest', 'fdelt', 'sdelt', 'triceps']), pullV = sumV(['lats', 'upback', 'rdelt', 'biceps']);
   const pushPct = pushV + pullV > 0 ? Math.round(pushV / (pushV + pullV) * 100) : null;
-  const prRows = allDays(st).flatMap(d => d.exercises).filter(e => !otherIds.has(e.id) || all.some(s => s.id0 === e.id && s.id.indexOf('sub|') !== 0)).flatMap(e => {
+  const prRows = allDays(st).flatMap(d => d.exercises).filter(e => sameAs[e.id] === e.id && (!otherIds.has(e.id) || all.some(s => baseId(s.id) === e.id))).flatMap(e => {
     /* каждый хват — своя строка рекорда */
-    const ids = Array.from(new Set(all.filter(s => s.id0 === e.id && s.id !== e.id && baseId(s.id) === e.id).map(s => s.id)));
+    const ids = Array.from(new Set(all.filter(s => s.id !== e.id && baseId(s.id) === e.id).map(s => s.id)));
     return (ids.length && !all.some(s => s.id === e.id) ? [] : [e]).concat(ids.map(id => ({ ...e, id, name: gripName(e.name, idGrip(id)) })));
   }).map(e => {
     const a = all.filter(s => s.id === e.id && !s.wu && !s.z);
@@ -12172,6 +12299,7 @@ function StatsTab({ st, setSt }) {
             {[[wkNow.plan > 0 && wkNow.wo.length <= wkNow.plan ? i18t("{{n}} of {{m}}", { n: wkNow.wo.length, m: wkNow.plan }) : String(wkNow.wo.length), RQ('тренировки', 'workouts')], [String(wkNow.cur.sets), RQ('подходы', 'sets')], [tonShort(wkNow.cur.ton), RQ('тоннаж', 'volume')]].map(([v, l]) => <div key={l} className="min-w-0"><div className="num text-[22px] font-bold leading-tight whitespace-nowrap" style={{ letterSpacing: '-.02em' }}>{v}</div><div className="text-[14px] t-sec">{l}</div></div>)}
           </div>
         </section>
+        <CopiesCard st={st} setSt={setSt} T={T} nameOr={nameOr} />
         {G('top', [
           A('wr', i18t("Weekly review"), 'cal', tl.wr, (<WeeklyReview st={st} />)),
           A('rec', i18t("Recovery"), 'moon', tl.rec, (
