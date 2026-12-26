@@ -243,7 +243,7 @@ const SET_FS = 'max(var(--fld),clamp(16px,4.6vw,17px))', SET_FS_F = 'max(var(--f
 /* Колонки строки подхода. Вес не уже, чем нужно числу «102,5» при этом размере цифр: место отдают повторы */
 const setCols = (n, fs, rir, ok) => n + ' minmax(calc(' + fs + '*2.95 + 6px),1fr) minmax(0,1fr) ' + rir + ' ' + ok;
 const SET_COLS = setCols('clamp(26px,8vw,32px)', SET_FS, 'clamp(42px,13vw,56px)', '48px'), SET_COLS_F = setCols('clamp(28px,8vw,36px)', SET_FS_F, 'clamp(44px,14vw,64px)', 'clamp(48px,15vw,56px)');
-const APP = { version: '1.77.4', dev: 'DgrD otrYAd', email: 'borys.horlynskyi@gmail.com', tg: 'namorovin' };
+const APP = { version: '1.77.5', dev: 'DgrD otrYAd', email: 'borys.horlynskyi@gmail.com', tg: 'namorovin' };
 const hostedPages = () => { try { return !!document.querySelector('link[rel="manifest"]') && /^https?:$/.test(window.location.protocol); } catch (e) { return false; } };
 const copyText = async t => { try { await navigator.clipboard.writeText(t); return true; } catch (e) { return false; } };
 /* ---------- Журнал ошибок: только на устройстве, без записей о тренировках. Пишет window.__logErr из index.html (работает и до запуска приложения) ---------- */
@@ -6646,14 +6646,21 @@ function parseCsvText(text) {
   return rows;
 }
 const MON = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 };
-function impDate(v) {
+/* Даты через «/» бывают день/месяц и месяц/день. Порядок один на весь файл: если где-то второе число больше 12, а первое нигде, это месяц/день.
+   По одной строке не понять (05/02/2025), поэтому смотрим все; если подсказок нет, считаем день/месяц */
+const SLASH_DATE = /^(\d{1,2})\/(\d{1,2})\/\d{4}/;
+const monthFirst = vals => { const ms = vals.map(v => String(v || '').trim().match(SLASH_DATE)).filter(Boolean); return ms.some(m => +m[2] > 12) && !ms.some(m => +m[1] > 12); };
+function impDate(v, mdy) {
   const s0 = String(v || '').trim();
   let m = s0.match(/^(\d{4})-(\d{2})-(\d{2})/);
   if (m) return m[1] + '-' + m[2] + '-' + m[3];
   m = s0.match(/^(\d{1,2})\s+([A-Za-z]{3})[a-z]*\.?\s+(\d{4})/);
   if (m && MON[m[2].toLowerCase()]) return m[3] + '-' + String(MON[m[2].toLowerCase()]).padStart(2, '0') + '-' + m[1].padStart(2, '0');
   m = s0.match(/^(\d{1,2})[./](\d{1,2})[./](\d{4})/);
-  if (m) return m[3] + '-' + m[2].padStart(2, '0') + '-' + m[1].padStart(2, '0');
+  if (m) {
+    const [d, mo] = mdy && SLASH_DATE.test(s0) ? [m[2], m[1]] : [m[1], m[2]], t = new Date(Date.UTC(+m[3], mo - 1, +d));
+    return t.getUTCMonth() === mo - 1 && t.getUTCDate() === +d ? m[3] + '-' + mo.padStart(2, '0') + '-' + d.padStart(2, '0') : null;
+  }
   const d = Date.parse(s0);
   if (!isNaN(d)) { const x = new Date(d); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'); }
   return null;
@@ -6678,10 +6685,11 @@ function parseWorkoutCsv(text, unitHint) {
   /* единицы из колонки «Weight Unit» важнее выбора пользователя; пусто или непонятно — берём его выбор */
   const unitOf = r => { const u = iUnit >= 0 ? String(r[iUnit] || '').trim().toLowerCase() : ''; return /^lbs?$/.test(u) ? 'lbs' : /^kgs?$/.test(u) ? 'kg' : unit; };
   const toKg = (v, u) => { const n = num(String(v || '').replace(',', '.')); return n > 0 ? (u === 'lbs' ? r3(n / KG_LBS) : n) : 0; };
+  const mdy = monthFirst(rows.slice(1).map(r => r[iDate]));
   const byS = {};
   let nSets = 0;
   rows.slice(1).forEach(r => {
-    const date = impDate(r[iDate]); const name = String(r[iEx] || '').trim();
+    const date = impDate(r[iDate], mdy); const name = String(r[iEx] || '').trim();
     if (!date || !name) return;
     const reps = Math.round(num(r[iR])); if (!(reps > 0)) return;
     const type = iType >= 0 ? String(r[iType] || '').toLowerCase() : '';

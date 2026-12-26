@@ -18,7 +18,7 @@ const NAMES = [
   // обновление старых данных
   'renameOld', 'migrate',
   // импорт CSV
-  'parseCsvText', 'MON', 'impDate', 'parseWorkoutCsv',
+  'parseCsvText', 'MON', 'SLASH_DATE', 'monthFirst', 'impDate', 'parseWorkoutCsv',
 ];
 
 // Объявление верхнего уровня: от строки с именем до следующей строки без отступа.
