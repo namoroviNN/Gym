@@ -24,7 +24,7 @@ function BarsChart({ cur, prev, hasPrev }) {
 }
 
 /* ---------- Карта мышц ---------- */
-const MUSCLES = new Proxy({ chest: "Chest", fdelt: "Front delts", sdelt: "Side delts", rdelt: "Rear delts", biceps: "Biceps", fore: "Forearms", triceps: "Triceps", lats: "Lats", upback: "Upper back", lback: "Lower back", abs: "Abs", quads: "Quads", hams: "Hamstrings", glutes: "Glutes", calves: "Calves" }, { get: (t, k) => typeof t[k] === 'string' ? i18t(t[k]) : t[k] });
+const MUSCLES = new Proxy({ chest: "Chest", fdelt: "Front delts", sdelt: "Side delts", rdelt: "Rear delts", biceps: "Biceps", fore: "Forearms", triceps: "Triceps", lats: "Lats", upback: "Upper back", lback: "Lower back", abs: "Abs", quads: "Quads", hams: "Hamstrings", glutes: "Glutes", calves: "Calves", traps: "Traps", obl: "Obliques", add: "Inner thigh", abd: "Outer hip" }, { get: (t, k) => typeof t[k] === 'string' ? i18t(t[k]) : t[k] });
 const EX_MUSCLES = {
   e1: { lats: 100, upback: 100, rdelt: 50, biceps: 50 },
   e2: { calves: 100 },
@@ -85,7 +85,8 @@ const libByName = n => {
   if (_libNm.k !== k) { _libNm.k = k; _libNm.m = new Map(); LIB.forEach(l => [i18t(l.name), l.name].forEach(x => { const q = x.trim().toLowerCase(); if (!_libNm.m.has(q)) _libNm.m.set(q, l); })); }
   return _libNm.m.get(n) || null;
 };
-const exWeights = (id, name) => {
+const mapText = name => { const n = String(name || '').trim().toLowerCase(), l = libByName(n); return (n + (l ? ' | ' + l.name.toLowerCase() : '')).replace(/ё/g, 'е'); };
+const rawWeights = (id, name) => {
   if (id && subMus[id]) return subMus[id];
   if (id && TPL_MUS[id]) return TPL_MUS[id];
   if (id && LIB_MUS[id]) return LIB_MUS[id];
@@ -93,6 +94,14 @@ const exWeights = (id, name) => {
   if (l && l.w) return l.w; /* точное название из библиотеки надёжнее догадки по словам: «французский жим» — не грудь */
   for (const [re, w] of KW) if (re.test(n)) return w;
   return EX_MUSCLES[id] || null;
+};
+/* Доли мышц упражнения. Считаются часто, поэтому результат помним по исходным долям и названию */
+const _exW = new WeakMap(), NO_W = {};
+const exWeights = (id, name) => {
+  const raw = rawWeights(id, name) || NO_W, t = mapText(name);
+  let m = _exW.get(raw); if (!m) { m = new Map(); _exW.set(raw, m); }
+  if (!m.has(t)) { const o = bodyParts(t, raw); m.set(t, Object.keys(o).length ? o : null); }
+  return m.get(t);
 };
 
 /* ---------- Каталог программ ---------- */
@@ -103,6 +112,15 @@ Object.keys(ALTS).forEach(g => ALTS[g].forEach(([n, w]) => { if (!ALT_W[n]) ALT_
 const W_FALL = { "Squat": { quads: 100, glutes: 50 }, "Romanian deadlift": { hams: 100, glutes: 60, lback: 40 }, "Pec deck / chest fly": { chest: 100, fdelt: 30 }, "Dip machine press": { chest: 100, triceps: 60, fdelt: 40 } };
 Object.assign(W_FALL, {"Seated cable fly": {"chest": 100, "fdelt": 30}, "Cable crossover": {"chest": 100, "fdelt": 30}, "Deficit push-ups": {"chest": 100, "triceps": 60, "fdelt": 40, "abs": 30}, "Incline Smith machine press": {"chest": 100, "fdelt": 60, "triceps": 50}, "Half-kneeling one-arm pulldown": {"lats": 100, "biceps": 50, "upback": 30}, "Meadows row": {"lats": 100, "upback": 100, "rdelt": 50, "biceps": 50}, "Deficit Pendlay row": {"lats": 100, "upback": 100, "rdelt": 50, "biceps": 50, "lback": 40}, "Dumbbell pullover": {"lats": 100, "chest": 50, "triceps": 30}, "Kelso shrug": {"upback": 100}, "Behind-the-back cable lateral raise": {"sdelt": 100}, "Cable Y-raise": {"sdelt": 100, "upback": 50, "rdelt": 40}, "Reverse cable crossover": {"rdelt": 100, "upback": 50}, "Lean-away dumbbell lateral raise": {"sdelt": 100}, "Bayesian cable curl": {"biceps": 100}, "Katana cable extension": {"triceps": 100}, "Smith machine JM press": {"triceps": 100, "chest": 40}, "Cable triceps kickback": {"triceps": 100}, "Cross-body cable extension": {"triceps": 100}, "Lean-back leg extension": {"quads": 100}, "Reverse Nordic curl": {"quads": 100}, "Sissy squat": {"quads": 100}, "Smith machine elevated lunge": {"glutes": 100, "quads": 80, "hams": 30}, "45-degree glute extension": {"glutes": 100, "hams": 60, "lback": 30}, "Smith machine good morning": {"hams": 100, "glutes": 60, "lback": 50}, "Single-leg hip thrust": {"glutes": 100, "hams": 40}, "Cable hip abduction": {"glutes": 100}, "Hip adduction machine": {"glutes": 30, "hams": 30}, "Single-leg Romanian deadlift": {"hams": 100, "glutes": 60, "lback": 30}, "Machine crunch": {"abs": 100}});
 Object.assign(W_FALL, {"Incline barbell bench press": {chest: 100, fdelt: 60, triceps: 50}, "Incline dumbbell press": {chest: 100, fdelt: 60, triceps: 40}, "Decline bench press": {chest: 100, triceps: 50, fdelt: 30}, "Smith machine bench press": {chest: 100, triceps: 50, fdelt: 40}, "Incline chest press machine": {chest: 100, fdelt: 60, triceps: 40}, "Dumbbell flyes": {chest: 100, fdelt: 30}, "Low-to-high cable fly": {chest: 100, fdelt: 40}, "Push-ups": {chest: 100, triceps: 60, fdelt: 40, abs: 30}, "Floor press": {chest: 100, triceps: 70, fdelt: 40}, "Chin-ups": {lats: 100, biceps: 70, upback: 40}, "Neutral-grip pull-ups": {lats: 100, biceps: 60, upback: 40}, "Assisted pull-up machine": {lats: 100, biceps: 50, upback: 40}, "Close-grip lat pulldown": {lats: 100, biceps: 60, upback: 40}, "Straight-arm pulldown": {lats: 100, upback: 30}, "T-bar row": {lats: 100, upback: 100, rdelt: 50, biceps: 50}, "Chest-supported dumbbell row": {upback: 100, lats: 80, rdelt: 60, biceps: 40}, "Pendlay row": {lats: 100, upback: 100, rdelt: 50, biceps: 40, lback: 40}, "Inverted row": {upback: 100, lats: 80, rdelt: 50, biceps: 50}, "Rack pull": {lback: 100, upback: 80, glutes: 60, hams: 40}, "Barbell shrug": {upback: 100}, "Dumbbell shrug": {upback: 100}, "Machine lat pulldown": {lats: 100, biceps: 50, upback: 40}, "Single-arm cable row": {lats: 100, upback: 70, rdelt: 40, biceps: 40}, "Arnold press": {fdelt: 100, sdelt: 60, triceps: 40}, "Push press": {fdelt: 100, triceps: 60, sdelt: 50, quads: 30}, "Smith machine shoulder press": {fdelt: 100, sdelt: 50, triceps: 40}, "Landmine press": {fdelt: 100, chest: 50, triceps: 40}, "Cable front raise": {fdelt: 100}, "Cable upright row": {sdelt: 100, upback: 60}, "Seated rear delt raise": {rdelt: 100, upback: 50}, "Band pull-apart": {rdelt: 100, upback: 60}, "Lying lateral raise": {sdelt: 100}, "EZ-bar curl": {biceps: 100}, "Preacher curl": {biceps: 100}, "Incline dumbbell curl": {biceps: 100}, "Concentration curl": {biceps: 100}, "Machine curl": {biceps: 100}, "Reverse curl": {biceps: 100, fore: 70}, "Rope hammer curl": {biceps: 100, fore: 60}, "Rope pushdown": {triceps: 100}, "Overhead dumbbell triceps extension": {triceps: 100}, "Overhead cable triceps extension": {triceps: 100}, "Dumbbell skull crusher": {triceps: 100}, "Triceps kickback": {triceps: 100}, "Bench dips": {triceps: 100, chest: 40, fdelt: 40}, "Triceps dip machine": {triceps: 100, chest: 30}, "Goblet squat": {quads: 100, glutes: 60, abs: 30}, "Bulgarian split squat": {quads: 100, glutes: 80}, "Walking lunges": {quads: 100, glutes: 80}, "Step-ups": {quads: 100, glutes: 70}, "Smith machine squat": {quads: 100, glutes: 50}, "Box squat": {quads: 100, glutes: 70, hams: 30}, "Pendulum squat": {quads: 100, glutes: 40}, "Belt squat": {quads: 100, glutes: 60}, "Single-leg leg press": {quads: 100, glutes: 60}, "Sumo deadlift": {glutes: 100, quads: 60, hams: 60, lback: 50, upback: 40}, "Trap bar deadlift": {quads: 80, glutes: 100, hams: 50, lback: 50, upback: 50}, "Hip thrust": {glutes: 100, hams: 40}, "Cable pull-through": {glutes: 100, hams: 60}, "Kettlebell swing": {glutes: 100, hams: 70, lback: 40}, "Nordic hamstring curl": {hams: 100}, "Hip abduction machine": {glutes: 100}, "Cable glute kickback": {glutes: 100}, "Single-leg calf raise": {calves: 100}, "Hanging knee raise": {abs: 100}, "Captain's chair leg raise": {abs: 100}, "Reverse crunch": {abs: 100}, "Decline crunch": {abs: 100}, "Bicycle crunch": {abs: 100}, "Ab wheel rollout": {abs: 100, lats: 30}, "Side plank": {abs: 100, glutes: 30}, "Russian twist": {abs: 100}, "Pallof press": {abs: 100}, "Dead bug": {abs: 100}, "Farmer's walk": {upback: 100, abs: 60, fore: 70}, "Barbell wrist curl": {fore: 100}, "Dumbbell wrist curl": {fore: 100}, "Barbell reverse wrist curl": {fore: 100}, "Dumbbell reverse wrist curl": {fore: 100}, "Behind-the-back wrist curl": {fore: 100}, "Cable wrist curl": {fore: 100}, "Wrist roller": {fore: 100}, "Hand gripper": {fore: 100}, "Dumbbell forearm rotation": {fore: 100}, "Plate pinch hold": {fore: 100}, "Dead hang": {fore: 100, lats: 30}, "Zottman curl": {biceps: 100, fore: 70}});
+[ALT_W, W_FALL].forEach(T => Object.keys(T).forEach(n => { T[n] = bodyParts(n.toLowerCase(), T[n]); }));
+Object.keys(ALTS).forEach(g => ALTS[g].forEach(a => { a[1] = ALT_W[a[0]]; }));
+const altsOf = names => names.map(n => [n, ALT_W[n] || W_FALL[n]]);
+Object.assign(ALTS, {
+  traps: altsOf(["Barbell shrug", "Dumbbell shrug", "Farmer's walk", "Kelso shrug"]),
+  obl: altsOf(["Side plank", "Russian twist", "Pallof press", "Bicycle crunch"]),
+  add: altsOf(["Hip adduction machine", "Sumo deadlift"]),
+  abd: altsOf(["Hip abduction machine", "Cable hip abduction"]),
+});
 const PROG_TPL = [
   { id: "fullbody", name: i18k("Full Body"), tag: i18k("Whole body three times a week"), about: i18k("Every session trains all the major muscle groups with a few big compound lifts. Three days a week with rest days in between hit each muscle about every 48 hours."), days: "3", lvl: [0, 1], goals: ["mass", "strength", "fat"], focus: ["strength", "hypertrophy"], rec: [1, 1],
     pros: [i18k("Each muscle works three times a week, so the main lifts progress quickly"), i18k("Only three days a week: easy to fit around work and life"), i18k("A missed session is easy to move without breaking the plan"), i18k("Good for learning technique: the same lifts come around often")],

@@ -243,7 +243,7 @@ const SET_FS = 'max(var(--fld),clamp(16px,4.6vw,17px))', SET_FS_F = 'max(var(--f
 /* Колонки строки подхода. Вес не уже, чем нужно числу «102,5» при этом размере цифр: место отдают повторы */
 const setCols = (n, fs, rir, ok) => n + ' minmax(calc(' + fs + '*2.95 + 6px),1fr) minmax(0,1fr) ' + rir + ' ' + ok;
 const SET_COLS = setCols('clamp(26px,8vw,32px)', SET_FS, 'clamp(42px,13vw,56px)', '48px'), SET_COLS_F = setCols('clamp(28px,8vw,36px)', SET_FS_F, 'clamp(44px,14vw,64px)', 'clamp(48px,15vw,56px)');
-const APP = { version: '1.87.0', dev: 'DgrD otrYAd', email: 'borys.horlynskyi@gmail.com', tg: 'namorovin' };
+const APP = { version: '1.88.0', dev: 'DgrD otrYAd', email: 'borys.horlynskyi@gmail.com', tg: 'namorovin' };
 const hostedPages = () => { try { return !!document.querySelector('link[rel="manifest"]') && /^https?:$/.test(window.location.protocol); } catch (e) { return false; } };
 const copyText = async t => { try { await navigator.clipboard.writeText(t); return true; } catch (e) { return false; } };
 /* ---------- Журнал ошибок: только на устройстве, без записей о тренировках. Пишет window.__logErr из index.html (работает и до запуска приложения) ---------- */
@@ -4589,7 +4589,7 @@ function cycleSessions(state, c) {
 }
 const sessMuscles = (state, dayId) => {
   const day = state.program.find(x => x.id === dayId); const m = {};
-  (day ? day.exercises : []).forEach(e => { const w = exWeights(e.id, e.name) || {}; Object.keys(w).forEach(k => { m[k] = (m[k] || 0) + w[k]; }); });
+  (day ? day.exercises : []).forEach(e => { const w = exWeights(e.id, e.name) || {}; Object.keys(w).forEach(k => { if (w[k] >= 60 || !EXTRA_M.includes(k)) m[k] = (m[k] || 0) + w[k]; }); });
   return m;
 };
 const overlapOf = (a, b) => { const ks = new Set([...Object.keys(a), ...Object.keys(b)]); let mn = 0, mx = 0; const both = []; ks.forEach(k => { const x = a[k] || 0, y = b[k] || 0; mn += Math.min(x, y); mx += Math.max(x, y); if (x >= 100 && y >= 100) both.push(k); }); return { r: mx ? mn / mx : 0, both }; };
@@ -8575,6 +8575,31 @@ function OutTab({ st, setSt }) {
 /* ---------- Вкладка «Аналитика» ---------- */
 const PERIODS = [L10('day', "Day"), L10('week', "Week"), L10('month', "Month"), L10('cycle', "Cycle")];
 
+/* ---------- Трапеция, косые, внутренняя часть и бок бедра ----------
+   В исходных долях они записаны в соседние мышцы, здесь делим. Результат идёт в библиотеку, замены, разбор программы и на карту.
+   Повторный проход по уже поделённым долям ничего не меняет.
+   t — название в нижнем регистре, w — доли из библиотеки. Доли помогающих мышц — оценка, а не измерение. */
+const bodyParts = (t, w) => {
+  const o = { ...w }, has = re => re.test(t);
+  if (has(/(сведен|приведен)[а-я]* (ног|бед)|adduct|adduktor/)) return { add: 100 };
+  if (has(/(отведен|разведен)[а-я]* (ног|бед)(?!.*назад)|abduct|abduktion|abduktor/)) return { abd: 100, glutes: 40 };
+  if (has(/kelso|келсо/)) return { ...o, traps: 100, upback: 60 };
+  if (has(/шраг|shrug|schulterheben/)) return { ...o, traps: 100, upback: 30 };
+  if (has(/фермер|farmer/)) return { ...o, traps: 100, upback: 40, obl: 50, abs: 30 };
+  if (!(w.sdelt >= 100) && has(/косы[ех]|oblique|боков[а-я]* (планк|наклон|скручив)|наклон[а-я]* в сторон|side (plank|bend|crunch)|seitst[uü]tz|русск[а-я]* (скручив|поворот|твист)|russian twist|дровосек|wood ?chop|pallof|паллоф/)) return { obl: 100, abs: 50, ...(w.glutes ? { glutes: w.glutes } : {}) };
+  if (w.abs >= 100) o.obl = has(/велосипед|bicycle/) ? 60 : 30;
+  if (has(/к подбородку|upright row/)) { o.traps = 60; delete o.upback; }
+  else if (has(/y-raise/)) o.traps = 50;
+  else if (has(/станов|deadlift|kreuzheben|rack pull/) && !has(/румын|romanian|rum[aä]nisch|мертв/)) o.traps = 50;
+  else if (w.upback >= 70 && w.biceps >= 30) o.traps = 50;
+  else if (w.rdelt >= 100 && w.upback) o.traps = 30;
+  if (has(/сумо|sumo/)) o.add = 50;
+  else if (w.quads >= 80 && w.glutes >= 40) o.add = 30;
+  if (has(/выпад|болгар|зашагив|на одной ноге|lunge|split squat|step-?up|single-leg (romanian|hip|leg press)/) && w.glutes) o.abd = 30;
+  return o;
+};
+/* Помогающая работа есть почти в каждом приседе и тяге, поэтому в подходах за неделю у этих мышц считаем только прямую */
+const EXTRA_M = ['traps', 'obl', 'add', 'abd'];
 function BarsChart({ cur, prev, hasPrev }) {
   const max = Math.max(1, ...cur, ...(hasPrev ? prev : [0]));
   const H = 96, base = 116, n = Math.max(3, WEEKS.length), gw = 320 / n, bw = Math.min(34, (gw - (n > 5 ? 12 : 22)) / 2 - 3), two = hasPrev, fs = n > 4 ? 9 : n > 3 ? 10 : 11, im = UNIT.sys === 'imperial';
@@ -8601,7 +8626,7 @@ function BarsChart({ cur, prev, hasPrev }) {
 }
 
 /* ---------- Карта мышц ---------- */
-const MUSCLES = new Proxy({ chest: "Chest", fdelt: "Front delts", sdelt: "Side delts", rdelt: "Rear delts", biceps: "Biceps", fore: "Forearms", triceps: "Triceps", lats: "Lats", upback: "Upper back", lback: "Lower back", abs: "Abs", quads: "Quads", hams: "Hamstrings", glutes: "Glutes", calves: "Calves" }, { get: (t, k) => typeof t[k] === 'string' ? i18t(t[k]) : t[k] });
+const MUSCLES = new Proxy({ chest: "Chest", fdelt: "Front delts", sdelt: "Side delts", rdelt: "Rear delts", biceps: "Biceps", fore: "Forearms", triceps: "Triceps", lats: "Lats", upback: "Upper back", lback: "Lower back", abs: "Abs", quads: "Quads", hams: "Hamstrings", glutes: "Glutes", calves: "Calves", traps: "Traps", obl: "Obliques", add: "Inner thigh", abd: "Outer hip" }, { get: (t, k) => typeof t[k] === 'string' ? i18t(t[k]) : t[k] });
 const EX_MUSCLES = {
   e1: { lats: 100, upback: 100, rdelt: 50, biceps: 50 },
   e2: { calves: 100 },
@@ -8662,7 +8687,8 @@ const libByName = n => {
   if (_libNm.k !== k) { _libNm.k = k; _libNm.m = new Map(); LIB.forEach(l => [i18t(l.name), l.name].forEach(x => { const q = x.trim().toLowerCase(); if (!_libNm.m.has(q)) _libNm.m.set(q, l); })); }
   return _libNm.m.get(n) || null;
 };
-const exWeights = (id, name) => {
+const mapText = name => { const n = String(name || '').trim().toLowerCase(), l = libByName(n); return (n + (l ? ' | ' + l.name.toLowerCase() : '')).replace(/ё/g, 'е'); };
+const rawWeights = (id, name) => {
   if (id && subMus[id]) return subMus[id];
   if (id && TPL_MUS[id]) return TPL_MUS[id];
   if (id && LIB_MUS[id]) return LIB_MUS[id];
@@ -8670,6 +8696,14 @@ const exWeights = (id, name) => {
   if (l && l.w) return l.w; /* точное название из библиотеки надёжнее догадки по словам: «французский жим» — не грудь */
   for (const [re, w] of KW) if (re.test(n)) return w;
   return EX_MUSCLES[id] || null;
+};
+/* Доли мышц упражнения. Считаются часто, поэтому результат помним по исходным долям и названию */
+const _exW = new WeakMap(), NO_W = {};
+const exWeights = (id, name) => {
+  const raw = rawWeights(id, name) || NO_W, t = mapText(name);
+  let m = _exW.get(raw); if (!m) { m = new Map(); _exW.set(raw, m); }
+  if (!m.has(t)) { const o = bodyParts(t, raw); m.set(t, Object.keys(o).length ? o : null); }
+  return m.get(t);
 };
 
 /* ---------- Каталог программ ---------- */
@@ -8680,6 +8714,15 @@ Object.keys(ALTS).forEach(g => ALTS[g].forEach(([n, w]) => { if (!ALT_W[n]) ALT_
 const W_FALL = { "Squat": { quads: 100, glutes: 50 }, "Romanian deadlift": { hams: 100, glutes: 60, lback: 40 }, "Pec deck / chest fly": { chest: 100, fdelt: 30 }, "Dip machine press": { chest: 100, triceps: 60, fdelt: 40 } };
 Object.assign(W_FALL, {"Seated cable fly": {"chest": 100, "fdelt": 30}, "Cable crossover": {"chest": 100, "fdelt": 30}, "Deficit push-ups": {"chest": 100, "triceps": 60, "fdelt": 40, "abs": 30}, "Incline Smith machine press": {"chest": 100, "fdelt": 60, "triceps": 50}, "Half-kneeling one-arm pulldown": {"lats": 100, "biceps": 50, "upback": 30}, "Meadows row": {"lats": 100, "upback": 100, "rdelt": 50, "biceps": 50}, "Deficit Pendlay row": {"lats": 100, "upback": 100, "rdelt": 50, "biceps": 50, "lback": 40}, "Dumbbell pullover": {"lats": 100, "chest": 50, "triceps": 30}, "Kelso shrug": {"upback": 100}, "Behind-the-back cable lateral raise": {"sdelt": 100}, "Cable Y-raise": {"sdelt": 100, "upback": 50, "rdelt": 40}, "Reverse cable crossover": {"rdelt": 100, "upback": 50}, "Lean-away dumbbell lateral raise": {"sdelt": 100}, "Bayesian cable curl": {"biceps": 100}, "Katana cable extension": {"triceps": 100}, "Smith machine JM press": {"triceps": 100, "chest": 40}, "Cable triceps kickback": {"triceps": 100}, "Cross-body cable extension": {"triceps": 100}, "Lean-back leg extension": {"quads": 100}, "Reverse Nordic curl": {"quads": 100}, "Sissy squat": {"quads": 100}, "Smith machine elevated lunge": {"glutes": 100, "quads": 80, "hams": 30}, "45-degree glute extension": {"glutes": 100, "hams": 60, "lback": 30}, "Smith machine good morning": {"hams": 100, "glutes": 60, "lback": 50}, "Single-leg hip thrust": {"glutes": 100, "hams": 40}, "Cable hip abduction": {"glutes": 100}, "Hip adduction machine": {"glutes": 30, "hams": 30}, "Single-leg Romanian deadlift": {"hams": 100, "glutes": 60, "lback": 30}, "Machine crunch": {"abs": 100}});
 Object.assign(W_FALL, {"Incline barbell bench press": {chest: 100, fdelt: 60, triceps: 50}, "Incline dumbbell press": {chest: 100, fdelt: 60, triceps: 40}, "Decline bench press": {chest: 100, triceps: 50, fdelt: 30}, "Smith machine bench press": {chest: 100, triceps: 50, fdelt: 40}, "Incline chest press machine": {chest: 100, fdelt: 60, triceps: 40}, "Dumbbell flyes": {chest: 100, fdelt: 30}, "Low-to-high cable fly": {chest: 100, fdelt: 40}, "Push-ups": {chest: 100, triceps: 60, fdelt: 40, abs: 30}, "Floor press": {chest: 100, triceps: 70, fdelt: 40}, "Chin-ups": {lats: 100, biceps: 70, upback: 40}, "Neutral-grip pull-ups": {lats: 100, biceps: 60, upback: 40}, "Assisted pull-up machine": {lats: 100, biceps: 50, upback: 40}, "Close-grip lat pulldown": {lats: 100, biceps: 60, upback: 40}, "Straight-arm pulldown": {lats: 100, upback: 30}, "T-bar row": {lats: 100, upback: 100, rdelt: 50, biceps: 50}, "Chest-supported dumbbell row": {upback: 100, lats: 80, rdelt: 60, biceps: 40}, "Pendlay row": {lats: 100, upback: 100, rdelt: 50, biceps: 40, lback: 40}, "Inverted row": {upback: 100, lats: 80, rdelt: 50, biceps: 50}, "Rack pull": {lback: 100, upback: 80, glutes: 60, hams: 40}, "Barbell shrug": {upback: 100}, "Dumbbell shrug": {upback: 100}, "Machine lat pulldown": {lats: 100, biceps: 50, upback: 40}, "Single-arm cable row": {lats: 100, upback: 70, rdelt: 40, biceps: 40}, "Arnold press": {fdelt: 100, sdelt: 60, triceps: 40}, "Push press": {fdelt: 100, triceps: 60, sdelt: 50, quads: 30}, "Smith machine shoulder press": {fdelt: 100, sdelt: 50, triceps: 40}, "Landmine press": {fdelt: 100, chest: 50, triceps: 40}, "Cable front raise": {fdelt: 100}, "Cable upright row": {sdelt: 100, upback: 60}, "Seated rear delt raise": {rdelt: 100, upback: 50}, "Band pull-apart": {rdelt: 100, upback: 60}, "Lying lateral raise": {sdelt: 100}, "EZ-bar curl": {biceps: 100}, "Preacher curl": {biceps: 100}, "Incline dumbbell curl": {biceps: 100}, "Concentration curl": {biceps: 100}, "Machine curl": {biceps: 100}, "Reverse curl": {biceps: 100, fore: 70}, "Rope hammer curl": {biceps: 100, fore: 60}, "Rope pushdown": {triceps: 100}, "Overhead dumbbell triceps extension": {triceps: 100}, "Overhead cable triceps extension": {triceps: 100}, "Dumbbell skull crusher": {triceps: 100}, "Triceps kickback": {triceps: 100}, "Bench dips": {triceps: 100, chest: 40, fdelt: 40}, "Triceps dip machine": {triceps: 100, chest: 30}, "Goblet squat": {quads: 100, glutes: 60, abs: 30}, "Bulgarian split squat": {quads: 100, glutes: 80}, "Walking lunges": {quads: 100, glutes: 80}, "Step-ups": {quads: 100, glutes: 70}, "Smith machine squat": {quads: 100, glutes: 50}, "Box squat": {quads: 100, glutes: 70, hams: 30}, "Pendulum squat": {quads: 100, glutes: 40}, "Belt squat": {quads: 100, glutes: 60}, "Single-leg leg press": {quads: 100, glutes: 60}, "Sumo deadlift": {glutes: 100, quads: 60, hams: 60, lback: 50, upback: 40}, "Trap bar deadlift": {quads: 80, glutes: 100, hams: 50, lback: 50, upback: 50}, "Hip thrust": {glutes: 100, hams: 40}, "Cable pull-through": {glutes: 100, hams: 60}, "Kettlebell swing": {glutes: 100, hams: 70, lback: 40}, "Nordic hamstring curl": {hams: 100}, "Hip abduction machine": {glutes: 100}, "Cable glute kickback": {glutes: 100}, "Single-leg calf raise": {calves: 100}, "Hanging knee raise": {abs: 100}, "Captain's chair leg raise": {abs: 100}, "Reverse crunch": {abs: 100}, "Decline crunch": {abs: 100}, "Bicycle crunch": {abs: 100}, "Ab wheel rollout": {abs: 100, lats: 30}, "Side plank": {abs: 100, glutes: 30}, "Russian twist": {abs: 100}, "Pallof press": {abs: 100}, "Dead bug": {abs: 100}, "Farmer's walk": {upback: 100, abs: 60, fore: 70}, "Barbell wrist curl": {fore: 100}, "Dumbbell wrist curl": {fore: 100}, "Barbell reverse wrist curl": {fore: 100}, "Dumbbell reverse wrist curl": {fore: 100}, "Behind-the-back wrist curl": {fore: 100}, "Cable wrist curl": {fore: 100}, "Wrist roller": {fore: 100}, "Hand gripper": {fore: 100}, "Dumbbell forearm rotation": {fore: 100}, "Plate pinch hold": {fore: 100}, "Dead hang": {fore: 100, lats: 30}, "Zottman curl": {biceps: 100, fore: 70}});
+[ALT_W, W_FALL].forEach(T => Object.keys(T).forEach(n => { T[n] = bodyParts(n.toLowerCase(), T[n]); }));
+Object.keys(ALTS).forEach(g => ALTS[g].forEach(a => { a[1] = ALT_W[a[0]]; }));
+const altsOf = names => names.map(n => [n, ALT_W[n] || W_FALL[n]]);
+Object.assign(ALTS, {
+  traps: altsOf(["Barbell shrug", "Dumbbell shrug", "Farmer's walk", "Kelso shrug"]),
+  obl: altsOf(["Side plank", "Russian twist", "Pallof press", "Bicycle crunch"]),
+  add: altsOf(["Hip adduction machine", "Sumo deadlift"]),
+  abd: altsOf(["Hip abduction machine", "Cable hip abduction"]),
+});
 const PROG_TPL = [
   { id: "fullbody", name: i18k("Full Body"), tag: i18k("Whole body three times a week"), about: i18k("Every session trains all the major muscle groups with a few big compound lifts. Three days a week with rest days in between hit each muscle about every 48 hours."), days: "3", lvl: [0, 1], goals: ["mass", "strength", "fat"], focus: ["strength", "hypertrophy"], rec: [1, 1],
     pros: [i18k("Each muscle works three times a week, so the main lifts progress quickly"), i18k("Only three days a week: easy to fit around work and life"), i18k("A missed session is easy to move without breaking the plan"), i18k("Good for learning technique: the same lifts come around often")],
@@ -9461,7 +9504,9 @@ LIB.forEach(l => { LIB_BY_ID[l.id] = l; });
 /* Поиск по библиотеке: русские и английские названия, синонимы и сленг; «ё» = «е» */
 const LIB_SYN = {"Seated cable fly": "fly flye bayesian сведение кроссовер сидя грудь", "Cable crossover": "crossover кроссовер сведение блок грудь", "Deficit push-ups": "deficit push up отжимания глубокие упоры", "Incline Smith machine press": "smith смит наклонный верх груди", "Half-kneeling one-arm pulldown": "one arm lat pulldown kneeling одной рукой колено широчайшие", "Meadows row": "landmine row лендмайн медоус т-гриф одной рукой", "Deficit Pendlay row": "pendlay deficit пендлей подставка", "Dumbbell pullover": "pullover полувер широчайшие", "Kelso shrug": "chest supported shrug трапеции лопатки", "Behind-the-back cable lateral raise": "cuffed lateral raise махи блок средняя дельта", "Cable Y-raise": "y raise игрек трапеции дельты", "Reverse cable crossover": "rear delt fly задняя дельта разведения", "Lean-away dumbbell lateral raise": "lean away lateral махи наклон стойка", "Bayesian cable curl": "bayesian байесиан бицепс блок сзади", "Katana cable extension": "katana трицепс над головой крест", "Smith machine JM press": "jm press джей эм трицепс смит", "Cable triceps kickback": "kickback кикбэк трицепс блок", "Cross-body cable extension": "cross body трицепс одной рукой", "Lean-back leg extension": "leg extension reclined квадрицепс прямая мышца", "Reverse Nordic curl": "reverse nordic нордик квадрицепс колени", "Sissy squat": "sissy сисси квадрицепс присед", "Smith machine elevated lunge": "smith lunge front foot elevated выпад смит ягодицы", "45-degree glute extension": "glute hyperextension 45 гиперэкстензия ягодицы", "Smith machine good morning": "good morning гуд морнинг смит бицепс бедра", "Single-leg hip thrust": "single leg hip thrust мост одной ногой", "Cable hip abduction": "hip abduction отведение бедра средняя ягодичная", "Hip adduction machine": "adductor приводящие внутренняя поверхность бедра", "Single-leg Romanian deadlift": "single leg rdl одноногая румынка", "Machine crunch": "ab machine пресс тренажер скручивание", "Barbell bench press": "bench press жим лежа жим лёжа штанга", "Dumbbell bench press": "db bench жим гантелей", "Seated chest press machine": "chest press жим в тренажере", "Dip machine press": "брусья тренажер", "Dips": "брусья отжимания на брусьях", "Pec deck / chest fly": "бабочка butterfly сведения", "Pull-ups": "pullup турник подтягивания", "Lat pulldown": "верхний блок вертикальная тяга pulldown", "Barbell bent-over row": "тяга в наклоне bent over row", "Seated cable row": "горизонтальная тяга нижний блок", "One-arm dumbbell row": "тяга гантели одной рукой db row", "Lever row machine": "рычажная тяга", "Back extension": "гиперэкстензия hyperextension", "Deadlift": "становая dl становая тяга", "Overhead press": "ohp жим стоя армейский military", "Seated dumbbell press": "жим гантелей сидя", "Shoulder press machine": "жим на плечи", "Dumbbell lateral raise": "махи в стороны lateral", "Cable lateral raise": "махи на блоке", "Lateral raise machine": "махи тренажер", "Reverse pec deck": "обратная бабочка задняя дельта rear delt", "Cable face pull": "face pull тяга к лицу", "Dumbbell front raise": "махи перед собой", "Barbell upright row": "тяга к подбородку", "Barbell curl": "бицепс штанга curl", "Dumbbell curl": "бицепс гантели", "Hammer curl": "молотки молот hammer", "Cable curl": "бицепс блок", "Skull crusher": "французский жим skullcrusher", "Cable triceps extension": "трицепс блок pushdown разгибания", "Reverse-grip extensions": "обратный хват трицепс", "Close-grip bench press": "узкий хват cgbp", "Squat": "присед приседания back squat", "Front squat": "фронтальный", "Hack squat": "гакк гак hack", "Leg press": "жим ногами платформа", "Dumbbell lunges": "выпады lunges", "Reverse lunges": "выпады назад", "Leg extension": "разгибания ног квадрицепс", "Romanian deadlift": "rdl румынка румынская", "Dumbbell Romanian deadlift": "rdl гантели румынка", "Lying leg curl": "сгибания ног лежа бицепс бедра", "Seated leg curl": "сгибания ног сидя", "Glute bridge": "ягодичный мост мостик", "Standing calf raise": "икры стоя calf", "Seated calf raise": "икры сидя", "Calf press on leg press": "икры платформа", "Dumbbell calf raise": "икры гантели", "Crunches": "пресс скручивания", "Hanging leg raise": "подъем ног в висе", "Plank": "планка", "Cable crunch": "молитва скручивания на блоке", "Good morning": "гуд морнинг наклоны", "Incline barbell bench press": "Жим штанги на наклонной скамье incline bench верх груди наклонный", "Incline dumbbell press": "Жим гантелей на наклонной скамье incline db наклонный гантели", "Decline bench press": "Жим штанги на скамье с наклоном вниз decline отрицательный наклон низ груди", "Smith machine bench press": "Жим лёжа в Смите smith смит", "Incline chest press machine": "Жим в тренажёре на верх груди incline machine тренажер наклонный", "Dumbbell flyes": "Разведения гантелей лёжа flyes разводка разведения", "Low-to-high cable fly": "Сведения в кроссовере снизу вверх cable fly кроссовер снизу", "Push-ups": "Отжимания от пола pushups push up отжимания", "Floor press": "Жим лёжа с пола floor press пол", "Chin-ups": "Подтягивания обратным хватом chinups подтягивания обратный хват", "Neutral-grip pull-ups": "Подтягивания параллельным хватом neutral grip параллельный хват", "Assisted pull-up machine": "Подтягивания в гравитроне gravitron гравитрон assisted", "Close-grip lat pulldown": "Тяга верхнего блока узким хватом v-bar узкий хват блок", "Straight-arm pulldown": "Пуловер на блоке стоя pullover пуловер прямые руки", "T-bar row": "Тяга Т-грифа t bar т-гриф тбар", "Chest-supported dumbbell row": "Тяга гантелей лёжа на наклонной скамье chest supported seal row лежа", "Pendlay row": "Тяга Пендлея pendlay пендлей", "Inverted row": "Австралийские подтягивания australian австралийские inverted", "Rack pull": "Тяга с плинтов rack pull плинты частичная становая", "Barbell shrug": "Шраги со штангой shrugs шраги трапеция", "Dumbbell shrug": "Шраги с гантелями shrugs шраги трапеция гантели", "Machine lat pulldown": "Тяга сверху в рычажном тренажёре hammer strength рычажный тяга сверху", "Single-arm cable row": "Тяга блока одной рукой one arm cable row одной рукой", "Arnold press": "Жим Арнольда arnold арнольд", "Push press": "Швунг жимовой push press швунг", "Smith machine shoulder press": "Жим сидя в Смите smith shoulder смит жим сидя", "Landmine press": "Жим штанги одной рукой (landmine) landmine лендмайн", "Cable front raise": "Подъём перед собой на блоке front raise перед собой блок", "Cable upright row": "Тяга к подбородку на блоке upright row тяга к подбородку блок", "Seated rear delt raise": "Махи в наклоне сидя rear delt задняя дельта махи в наклоне", "Band pull-apart": "Разведение резины перед собой band pull apart резина", "Lying lateral raise": "Махи лёжа на боку lateral лежа на боку махи", "EZ-bar curl": "Сгибания с EZ-грифом ez curl изогнутый гриф", "Preacher curl": "Сгибания на скамье Скотта preacher скотт scott", "Incline dumbbell curl": "Сгибания гантелей сидя на наклонной скамье incline curl наклонная скамья", "Concentration curl": "Концентрированные сгибания concentration концентрированные", "Machine curl": "Сгибания в тренажёре machine curl тренажер бицепс", "Reverse curl": "Сгибания обратным хватом reverse curl обратный хват", "Rope hammer curl": "Молотковые сгибания на блоке с канатом rope hammer канат молот", "Rope pushdown": "Разгибания на блоке с канатом rope pushdown канат трицепс", "Overhead dumbbell triceps extension": "Французский жим гантели из-за головы overhead extension французский из за головы", "Overhead cable triceps extension": "Разгибания на блоке из-за головы overhead cable из за головы блок", "Dumbbell skull crusher": "Французский жим с гантелями лёжа skull crusher гантели французский", "Triceps kickback": "Разгибание гантели в наклоне kickback разгибание в наклоне", "Bench dips": "Обратные отжимания от скамьи bench dips обратные отжимания", "Triceps dip machine": "Разгибания в тренажёре на трицепс triceps machine тренажер трицепс", "Goblet squat": "Гоблет-присед goblet гоблет", "Bulgarian split squat": "Болгарские выпады bulgarian болгарские сплит", "Walking lunges": "Выпады в ходьбе walking lunges выпады шагами", "Step-ups": "Зашагивания на тумбу step up тумба зашагивания", "Smith machine squat": "Присед в Смите smith squat смит присед", "Box squat": "Присед на ящик box squat ящик", "Pendulum squat": "Присед в маятниковом тренажёре pendulum маятник", "Belt squat": "Присед с поясом belt squat пояс", "Single-leg leg press": "Жим одной ногой single leg press одной ногой", "Sumo deadlift": "Становая тяга сумо sumo сумо", "Trap bar deadlift": "Становая тяга с трэп-грифом trap bar hex трэп гриф", "Hip thrust": "Ягодичный мост со штангой от скамьи hip thrust ягодичный мост скамья", "Cable pull-through": "Протяжка на блоке pull through протяжка", "Kettlebell swing": "Махи гирей kettlebell swing гиря махи", "Nordic hamstring curl": "Нордические сгибания nordic нордические", "Hip abduction machine": "Разведение ног в тренажёре abduction разведение ног", "Cable glute kickback": "Отведение ноги назад на блоке kickback отведение ноги", "Single-leg calf raise": "Подъём на носок на одной ноге single calf одна нога икры", "Hanging knee raise": "Подъём коленей в висе knee raise колени в висе", "Captain's chair leg raise": "Подъём ног на брусьях captain chair брусья ноги", "Reverse crunch": "Обратные скручивания reverse crunch обратные скручивания", "Decline crunch": "Скручивания на наклонной скамье decline crunch наклонная скамья", "Bicycle crunch": "Велосипед bicycle велосипед", "Ab wheel rollout": "Ролик для пресса ab wheel ролик", "Side plank": "Боковая планка side plank боковая планка", "Russian twist": "Русские скручивания russian twist русские скручивания", "Pallof press": "Жим Паллофа pallof паллоф", "Dead bug": "Мёртвый жук dead bug мертвый жук", "Farmer's walk": "Прогулка фермера farmer walk фермер", "Barbell wrist curl": "Сгибания кистей со штангой wrist curl запястья кисти предплечье", "Dumbbell wrist curl": "Сгибания кистей с гантелями wrist curl запястья кисти предплечье", "Barbell reverse wrist curl": "Разгибания кистей со штангой reverse wrist curl запястья кисти предплечье разгибатели", "Dumbbell reverse wrist curl": "Разгибания кистей с гантелями reverse wrist curl запястья кисти предплечье разгибатели", "Behind-the-back wrist curl": "Сгибания кистей со штангой за спиной behind back wrist curl запястья кисти предплечье", "Cable wrist curl": "Сгибания кистей на блоке cable wrist curl запястья кисти предплечье", "Wrist roller": "Накручивание веса на рукоять wrist roller ролик верёвка запястья предплечье", "Hand gripper": "Сжатие кистевого эспандера gripper эспандер хват кисть предплечье", "Dumbbell forearm rotation": "Повороты предплечья с гантелью pronation supination пронация супинация предплечье", "Plate pinch hold": "Удержание блинов щипком plate pinch щипок блины хват предплечье", "Dead hang": "Вис на турнике dead hang вис турник хват предплечье", "Zottman curl": "Сгибания Зоттмана zottman зоттман предплечье бицепс"};
 const normQ = t => String(t || '').toLowerCase().replace(/ё/g, 'е').replace(/[^a-zа-я0-9]+/g, ' ').trim();
-const libHay = l => normQ(i18t(l.name) + ' ' + l.name + ' ' + (LIB_SYN[l.name] || '') + (l.g === 'fore' ? ' ' + i18t("Forearms") : ''));
+/* Как эти мышцы называют в зале: по ним тоже ищут */
+const MUS_SYN = { traps: 'трапеции trapezius', obl: 'косые пресс oblique', add: 'приводящие внутренняя поверхность бедра adductor', abd: 'отводящие средняя ягодичная gluteus medius abductor' };
+const libHay = l => normQ(i18t(l.name) + ' ' + l.name + ' ' + (LIB_SYN[l.name] || '') + (l.g === 'fore' ? ' ' + i18t("Forearms") : '') + EXTRA_M.filter(m => l.w && l.w[m] >= 60).map(m => ' ' + MUSCLES[m] + ' ' + MUS_SYN[m]).join(''));
 const libMatch = (l, q) => { const words = normQ(q).split(' ').filter(Boolean); if (!words.length) return true; const h = libHay(l); return words.every(w => h.includes(w)); };
 /* Автоподбор: с первой же буквы. Сначала названия, которые начинаются с введённого, потом те, где с него начинается другое слово, потом синонимы и английские названия,
    и только с трёх букв — совпадения внутри слова. При равенстве выше упражнения на ту же мышцу, что у заменяемого */
@@ -9607,7 +9652,7 @@ function tplEdited(state, id) {
 /* Разбор собственной программы: из неё собираются «Преимущества» и «Минусы», поэтому они меняются вместе с программой */
 const MAJOR_M = ['chest', 'lats', 'upback', 'fdelt', 'sdelt', 'biceps', 'triceps', 'quads', 'hams'];
 const MINOR_M = ['rdelt', 'glutes', 'calves', 'abs', 'lback'];
-const LEG_M = ['quads', 'hams', 'glutes', 'calves'];
+const LEG_M = ['quads', 'hams', 'glutes', 'calves', 'add', 'abd'];
 /* Базовые жимы и тяги: многосуставные на грудь или плечи с трицепсом и на спину с бицепсом. Махи, разгибания, сгибания и сведения сюда не входят */
 const isPressW = w => (w.chest >= 50 || w.fdelt >= 60) && w.triceps >= 30;
 const isRowW = w => (w.lats >= 60 || w.upback >= 60) && w.biceps >= 30;
@@ -9634,7 +9679,7 @@ const orderHit = (p, c) => {
   return hard.length ? { lvl: 2, ms: hard } : soft.length ? { lvl: 1, ms: soft } : { lvl: 0, ms: [] };
 };
 /* Пресс, поясница и хват не главные в приседе или тяге, но держат в них вес */
-const orderStab = (p, c) => !p.w || !c.w || p.multi ? '' : c.heavy && /^(abs|lback)$/.test(p.main[0]) ? 'core' : p.main[0] === 'fore' && (isRowW(c.w) || (c.heavy && c.w.hams >= 50)) ? 'grip' : '';
+const orderStab = (p, c) => !p.w || !c.w || p.multi ? '' : c.heavy && /^(abs|obl|lback)$/.test(p.main[0]) ? 'core' : p.main[0] === 'fore' && (isRowW(c.w) || (c.heavy && c.w.hams >= 50)) ? 'grip' : '';
 const stabTxt = k => k === 'core' ? RQ('Уставший корпус хуже держит спину в тяжёлых упражнениях.', 'A tired core holds your back worse in heavy lifts.') : RQ('Уставший хват ограничит вес в тягах.', 'A tired grip will limit your pulling weight.');
 const orderReview = exs => {
   const xs = (exs || []).map(orderItem), n = xs.length;
@@ -9819,7 +9864,7 @@ const progLoad = (prog, st) => {
     d.exercises.forEach(e => {
       const w = exWeights(e.id, e.name), s = editSets(st, e); if (!w) return;
       o.total += s; o.n++;
-      Object.keys(w).forEach(m => { const v = w[m] >= 60 ? s : w[m] >= 30 ? s / 2 : 0; if (!v) return; o.vol[m] = (o.vol[m] || 0) + v; dv[m] = (dv[m] || 0) + v; if (w[m] >= 60) dir[m] = (dir[m] || 0) + s; });
+      Object.keys(w).forEach(m => { const v = w[m] >= 60 ? s : w[m] >= 30 && !EXTRA_M.includes(m) ? s / 2 : 0; if (!v) return; o.vol[m] = (o.vol[m] || 0) + v; dv[m] = (dv[m] || 0) + v; if (w[m] >= 60) dir[m] = (dir[m] || 0) + s; });
       if (isPressW(w)) o.press += s; else if (isRowW(w)) o.row += s; else if (LEG_M.includes(Object.keys(w).sort((a, b) => w[b] - w[a])[0])) o.legs += s;
     });
     o.days.push({ id: d.id, name: d.name, vol: dv, dir, ex: d.exercises.length });
@@ -9918,12 +9963,12 @@ const rateEdit = (was, now, st) => {
   /* недельный объём */
   if (gone.length || came.length || dGone.length) {
     const va = m => A.vol[m] || 0, vb = m => B.vol[m] || 0, D = m => vb(m) - va(m), big = m => MAJOR_M.includes(m);
-    const ch = [...MAJOR_M, ...MINOR_M].filter(m => Math.abs(D(m)) >= 1).sort((x, y) => Math.abs(D(y)) - Math.abs(D(x)) || (big(y) ? 1 : 0) - (big(x) ? 1 : 0));
+    const extra = m => EXTRA_M.includes(m), ch = [...MAJOR_M, ...MINOR_M, ...EXTRA_M].filter(m => Math.abs(D(m)) >= 1).sort((x, y) => Math.abs(D(y)) - Math.abs(D(x)) || (big(y) ? 1 : 0) - (big(x) ? 1 : 0));
     if (ch.length) sum = ch.slice(0, 3).map(m => lowCase(MUSCLES[m]) + ' ' + setNum(va(m)) + '\u00a0→\u00a0' + setNum(vb(m))).join(', ');
     const pick = f => ch.filter(f);
-    const none = pick(m => big(m) && va(m) > 0 && !vb(m)), noneS = pick(m => !big(m) && va(m) >= 3 && !vb(m)), dropS = pick(m => !big(m) && va(m) >= VOL.low && vb(m) > 0 && vb(m) < VOL.low);
+    const none = pick(m => big(m) && va(m) > 0 && !vb(m)), noneS = pick(m => !big(m) && va(m) >= 3 && !vb(m)), dropS = pick(m => !big(m) && !extra(m) && va(m) >= VOL.low && vb(m) > 0 && vb(m) < VOL.low);
     const drop = pick(m => big(m) && va(m) >= VOL.low && vb(m) > 0 && vb(m) < VOL.low), worse = pick(m => big(m) && va(m) < VOL.low && D(m) < 0 && vb(m) > 0);
-    const fill = pick(m => va(m) < VOL.low && vb(m) >= VOL.low), some = pick(m => D(m) > 0 && vb(m) < VOL.low), more = pick(m => va(m) >= VOL.low && va(m) < VOL.good && D(m) > 0), less = pick(m => big(m) && D(m) < 0 && vb(m) >= VOL.low && vb(m) < VOL.good), over = pick(m => va(m) <= VOL.max && vb(m) > VOL.max);
+    const fill = pick(m => !extra(m) && va(m) < VOL.low && vb(m) >= VOL.low), some = pick(m => !extra(m) && D(m) > 0 && vb(m) < VOL.low), more = pick(m => !extra(m) && va(m) >= VOL.low && va(m) < VOL.good && D(m) > 0), less = pick(m => big(m) && D(m) < 0 && vb(m) >= VOL.low && vb(m) < VOL.good), over = pick(m => va(m) <= VOL.max && vb(m) > VOL.max);
     const M = (s, p, xs, t) => { if (xs.length) add(s, p, tpl(t, { m: musAll(xs) })); };
     M(-1, 3, none, RQ('Совсем без работы остаётся: {m}', 'Left with no work at all: {m}'));
     M(-1, mass ? 2 : 1, drop, RQ('Станет маловато, меньше 5 подходов в неделю: {m}', 'Getting low, under 5 sets a week: {m}'));
@@ -9931,6 +9976,7 @@ const rateEdit = (was, now, st) => {
     M(-1, 1, worse, RQ('Подходов и так было мало, стало ещё меньше: {m}', 'Sets were already low, now even lower: {m}'));
     M(-1, 1, noneS, RQ('Без отдельной работы остаётся: {m}', 'No direct work left for: {m}'));
     M(-1, 2, over, RQ('Больше 20 подходов в неделю: {m}. Прибавка уже небольшая, а восстанавливаться труднее', 'Over 20 sets a week: {m}. Little extra gain, harder to recover'));
+    M(1, 1, pick(m => extra(m) && !va(m) && vb(m) > 0), RQ('Появилась отдельная работа: {m}', 'Now gets direct work: {m}'));
     M(1, 2, fill, RQ('Теперь подходов хватает: {m}', 'Now gets enough sets: {m}'));
     M(1, 1, some, RQ('Стало больше работы, но до 5 подходов в неделю ещё не хватает: {m}', 'More work, but still under 5 sets a week: {m}'));
     M(1, mass ? 1 : 0, more, RQ('Больше подходов, значит, и рост быстрее: {m}', 'More sets, so faster growth: {m}'));
@@ -10115,6 +10161,8 @@ function analyzeMain(pr, state, mx, exp) {
   if (days >= 3 && twice.length >= 3) pros.push(i18t("Good frequency: {{list}} train on two or more days a week", { list: nm(twice) }));
   if (push >= 2 && pull >= 2 && Math.max(push, pull) <= Math.min(push, pull) * 1.5) pros.push(tpl(RQ('Базовые жимы и тяги сбалансированы: жимов {a}, тяг {b}', 'Compound presses and pulls are balanced: {a} and {b}'), { a: push, b: pull }));
   if (legs >= 3) pros.push(i18t("Legs get solid work: {{e}}", { e: i18p("plural.exercises", legs) }) + (calves > 0 ? tpl(RQ(', из них на икры: {n}', ', {n} of them for calves'), { n: calves }) : ''));
+  const extra = EXTRA_M.filter(m => freq[m]);
+  if (extra.length) pros.push(tpl(RQ('Есть отдельная работа и на мелкие мышцы: {m}', 'Smaller muscles get direct work too: {m}'), { m: musAll(extra, 4) }));
   if (days > 0 && days <= 3) pros.push(i18t("Few training days a week ({{n}}): easy to fit in and to recover from", { n: days }));
   else if (days > 0 && total / days <= 4.5 && mins <= 60) pros.push(i18t("Short sessions: about {{m}} min", { m: mins }));
   if (done > 0) pros.push(i18t("Your history is kept here: {{w}}", { w: i18p("plural.workouts", done) }));
@@ -10282,10 +10330,8 @@ function StallNote({ st, setSt, e, day, onNew }) {
 }
 
 /* ---------- Доли для карты нагрузки: отделы груди и предплечья ----------
-   Мышцы, которых нет в библиотеке (трапеция, косые, внутренняя часть и бок бедра), тоже делятся здесь.
-   Здесь только то, что нужно карте: подбор замен, разбор программы и баланс считаются по exWeights, как раньше.
+   Здесь только то, что нужно карте: подбор замен, разбор программы и баланс считаются по exWeights.
    Отделы груди — оценка акцента по наклону, а не измерение: изолировать отдел нельзя. */
-const mapText = name => { const n = String(name || '').trim().toLowerCase(), l = libByName(n); return (n + (l ? ' | ' + l.name.toLowerCase() : '')).replace(/ё/g, 'е'); };
 const CHEST_SPLIT = [
   [/обратн[а-я]* наклон|отрицательн|головой вниз|брусья|брусьях|decline|negativ|\bdips?\b/, [40, 70, 100]],
   [/наклон|под углом|incline|schr[aä]g|landmine|лендмайн|low-to-high|снизу вверх/, [100, 60, 30]],
@@ -10300,30 +10346,8 @@ const foreShare = t => {
   if (/тяг|подтяг|гребл|\brows?\b|pull-?ups?|chin-?up|pulldown|rudern|klimmz|latz/.test(t)) return 30;
   return 0;
 };
-/* Трапеция, косые, внутренняя часть и бок бедра: в библиотеке они записаны в соседние мышцы, для карты делим.
-   t — название в нижнем регистре, w — доли из библиотеки. Доли помогающих мышц — оценка, а не измерение. */
-const bodyParts = (t, w) => {
-  const o = { ...w }, has = re => re.test(t);
-  if (has(/(сведен|приведен)[а-я]* (ног|бед)|adduct|adduktor/)) return { add: 100 };
-  if (has(/(отведен|разведен)[а-я]* (ног|бед)(?!.*назад)|abduct|abduktion|abduktor/)) return { abd: 100, glutes: 40 };
-  if (has(/kelso|келсо/)) return { ...o, traps: 100, upback: 60 };
-  if (has(/шраг|shrug|schulterheben/)) return { ...o, traps: 100, upback: 30 };
-  if (has(/фермер|farmer/)) return { ...o, traps: 100, upback: 40, obl: 50, abs: 30 };
-  if (has(/косы[ех]|oblique|боков[а-я]* (планк|наклон|скручив)|наклон[а-я]* в сторон|side (plank|bend|crunch)|seitst[uü]tz|русск[а-я]* (скручив|поворот|твист)|russian twist|дровосек|wood ?chop|pallof|паллоф/)) return { obl: 100, abs: 50, ...(w.glutes ? { glutes: w.glutes } : {}) };
-  if (w.abs >= 100) o.obl = has(/велосипед|bicycle/) ? 60 : 30;
-  if (has(/к подбородку|upright row/)) { o.traps = 60; delete o.upback; }
-  else if (has(/y-raise/)) o.traps = 50;
-  else if (has(/станов|deadlift|kreuzheben|rack pull/) && !has(/румын|romanian|rum[aä]nisch|мертв/)) o.traps = 50;
-  else if (w.upback >= 70 && w.biceps >= 30) o.traps = 50;
-  else if (w.rdelt >= 100 && w.upback) o.traps = 30;
-  if (has(/сумо|sumo/)) o.add = 50;
-  else if (w.quads >= 80 && w.glutes >= 40) o.add = 30;
-  if (has(/выпад|болгар|зашагив|на одной ноге|lunge|split squat|step-?up|single-leg (romanian|hip|leg press)/) && w.glutes) o.abd = 30;
-  return o;
-};
 const mapWeights = (id, name) => {
-  const t = mapText(name), f = foreShare(t), w = exWeights(id, name);
-  const o = bodyParts(t, w || {});
+  const t = mapText(name), f = foreShare(t), o = { ...exWeights(id, name) };
   if (f && !o.fore) o.fore = f; /* у упражнений с хватом доля уже записана в библиотеке */
   if (o.chest) { const s = chestSplit(t); CHEST_PARTS.forEach((k, i) => { o[k] = Math.round(o.chest * s[i] / 100); }); }
   return Object.keys(o).length ? o : null;
@@ -10467,11 +10491,10 @@ const nearMuscle = (x, y) => {
   }
   return null;
 };
-/* Мышцы, которые есть только на карте: их доли считает bodyParts. В отстающие они попадают, только если в программе есть упражнение именно на них */
-const PARTS = { traps: () => RQ('Трапеция', 'Traps'), obl: () => RQ('Косые мышцы', 'Obliques'), add: () => RQ('Внутренняя часть бедра', 'Inner thigh'), abd: () => RQ('Бок бедра', 'Outer hip') };
-const NO_GOAL = ['fore', ...Object.keys(PARTS)];
+/* Мелкие мышцы: в отстающие они попадают, только если в программе есть упражнение именно на них */
+const NO_GOAL = ['fore', ...EXTRA_M];
 /* Названия для карты: грудь на рисунке разделена на отделы */
-const mapName = m => m === 'chU' ? RQ('Верх груди', 'Upper chest') : m === 'chM' ? RQ('Середина груди', 'Middle chest') : m === 'chL' ? RQ('Низ груди', 'Lower chest') : PARTS[m] ? PARTS[m]() : MUSCLES[m];
+const mapName = m => m === 'chU' ? RQ('Верх груди', 'Upper chest') : m === 'chM' ? RQ('Середина груди', 'Middle chest') : m === 'chL' ? RQ('Низ груди', 'Lower chest') : MUSCLES[m];
 const CHEST_PARTS = ['chU', 'chM', 'chL'];
 const onSide = (view, m) => m === 'chest' ? view === 'front' : !!SHAPES[view][m];
 /* val — подходы по мышцам, по ним выбирается цвет; plan — сколько подходов будет к концу недели, показано штриховкой; tone и label заменяют цвет и подпись, когда карта показывает не подходы; mini — уменьшенная картинка другой стороны, без нажатий */

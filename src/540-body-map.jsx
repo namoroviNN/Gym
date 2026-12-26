@@ -56,11 +56,10 @@ const nearMuscle = (x, y) => {
   }
   return null;
 };
-/* Мышцы, которые есть только на карте: их доли считает bodyParts. В отстающие они попадают, только если в программе есть упражнение именно на них */
-const PARTS = { traps: () => RQ('Трапеция', 'Traps'), obl: () => RQ('Косые мышцы', 'Obliques'), add: () => RQ('Внутренняя часть бедра', 'Inner thigh'), abd: () => RQ('Бок бедра', 'Outer hip') };
-const NO_GOAL = ['fore', ...Object.keys(PARTS)];
+/* Мелкие мышцы: в отстающие они попадают, только если в программе есть упражнение именно на них */
+const NO_GOAL = ['fore', ...EXTRA_M];
 /* Названия для карты: грудь на рисунке разделена на отделы */
-const mapName = m => m === 'chU' ? RQ('Верх груди', 'Upper chest') : m === 'chM' ? RQ('Середина груди', 'Middle chest') : m === 'chL' ? RQ('Низ груди', 'Lower chest') : PARTS[m] ? PARTS[m]() : MUSCLES[m];
+const mapName = m => m === 'chU' ? RQ('Верх груди', 'Upper chest') : m === 'chM' ? RQ('Середина груди', 'Middle chest') : m === 'chL' ? RQ('Низ груди', 'Lower chest') : MUSCLES[m];
 const CHEST_PARTS = ['chU', 'chM', 'chL'];
 const onSide = (view, m) => m === 'chest' ? view === 'front' : !!SHAPES[view][m];
 /* val — подходы по мышцам, по ним выбирается цвет; plan — сколько подходов будет к концу недели, показано штриховкой; tone и label заменяют цвет и подпись, когда карта показывает не подходы; mini — уменьшенная картинка другой стороны, без нажатий */
