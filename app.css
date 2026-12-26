@@ -1128,9 +1128,6 @@
   .text-\[28px\] {
     font-size: 28px;
   }
-  .text-\[30px\] {
-    font-size: 30px;
-  }
   .text-\[length\:max\(var\(--fld\)\,17px\)\] {
     font-size: max(var(--fld), 17px);
   }

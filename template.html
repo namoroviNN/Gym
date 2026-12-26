@@ -25,7 +25,7 @@ body{background:var(--bg-app);color:var(--text-primary);font-family:-apple-syste
 .streak-n{font-size:24px;line-height:1;font-weight:700;letter-spacing:-.02em}
 @media (prefers-reduced-motion:reduce){.streak-fire.pop{animation:none}}
 /* плитки: две колонки, всё остальное — во всю ширину */
-.tg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;grid-auto-flow:dense}.tg>*{grid-column:1/-1;margin-top:0!important;margin-bottom:0!important;min-width:0}.tg>.tl{grid-column:auto}
+.tg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;grid-auto-flow:dense}.tg>*{grid-column:1/-1;margin-top:0!important;margin-bottom:0!important;min-width:0}.tg>.tl{grid-column:auto}.tg>.rw+.rw{margin-top:-4px!important}
 .ua-back .page,.ua-back .enter{animation:none!important}
 @keyframes streak-pop{0%{transform:scale(.7)}55%{transform:scale(1.22)}100%{transform:none}}
 @keyframes fade-in{from{opacity:0}}@keyframes now-bar{0%,100%{transform:scaleY(.38)}50%{transform:scaleY(1)}}@keyframes now-ping{0%{transform:scale(1);opacity:.8}100%{transform:scale(1.2);opacity:0}}
