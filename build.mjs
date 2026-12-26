@@ -62,7 +62,7 @@ save([deName], de); save([appName], min);
   const tw = path.dirname(need.resolve('tailwindcss/package.json'));
   const { compile } = await import(pathToFileURL(path.join(tw, 'dist', 'lib.mjs')).href);
   const c = await compile('@import "tailwindcss";', { base: tw, loadStylesheet: async id => { const f = path.join(tw, id === 'tailwindcss' ? 'index.css' : id); return { content: fs.readFileSync(f, 'utf8'), base: tw, path: f }; } });
-  const cands = new Set(src.match(/[A-Za-z0-9_\-:\[\]\/.%#(),'!@>&*=+]+/g));
+  const cands = new Set(src.match(/[A-Za-z0-9_\-:[\]/.%#(),'!@>&*=+]+/g));
   for (const x of [...cands]) for (const y of x.split(/['`]/)) if (y) cands.add(y); /* класс вплотную к кавычке не теряем */
   save(['app.css'], c.build([...cands]));
 }
@@ -120,6 +120,12 @@ save([deName], de); save([appName], min);
 </body>
 </html>
 `;
+  /* Запрет чужого кода (CSP): выполняются только файлы сайта и встроенные скрипты с этими отпечатками, запросы уходят только на свой адрес.
+     Метка стоит до первого скрипта; отпечатки считаются от готовой страницы, поэтому это последний шаг. */
+  h = h.replace(/<meta http-equiv="Content-Security-Policy"[^>]*>\n/g, '');
+  const inline = [...h.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => "'sha256-" + crypto.createHash('sha256').update(m[1], 'utf8').digest('base64') + "'");
+  const csp = ["default-src 'none'", "script-src 'self' " + [...new Set(inline)].join(' '), "style-src 'self' 'unsafe-inline'", "img-src 'self' data: blob:", "font-src 'self'", "connect-src 'self'", "manifest-src 'self'", "worker-src 'self'", "base-uri 'none'", "form-action 'none'"].join('; ');
+  h = sub1(h, '<meta charset="utf-8" />\n', '<meta charset="utf-8" />\n<meta http-equiv="Content-Security-Policy" content="' + csp + '" />\n');
   save(['index.html'], h);
 }
 

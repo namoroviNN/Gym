@@ -47,7 +47,6 @@ function normMakeups(a) {
   });
   return out;
 }
-const plural = (n, a, b, c) => { const m = n % 100, k = n % 10; return (m > 10 && m < 15) ? c : k === 1 ? a : (k >= 2 && k <= 4) ? b : c; };
 const longDate = s => { try { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString(LOC(), { weekday: 'short', day: 'numeric', month: 'short' }); } catch (e) { return s; } };
 function FinishDialog({ list, busy, onClose, onNoTransfer, onPick }) {
   const [step, setStep] = useState('ask');

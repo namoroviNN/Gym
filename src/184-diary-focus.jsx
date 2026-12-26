@@ -1,7 +1,7 @@
 /* ---------- «Дневник»: режим одного упражнения ---------- */
 function FocusView({ st, setSt, day, focusEx, setFocus, ctxOf, adjust, setField, setAct, histOpen, toggleHist, gripOpen, toggleGrip, planOpen, setPlanOpen, metaOf, setMeta, toggleDisc, children }) {
   const fi = day.exercises.indexOf(focusEx), n = day.exercises.length;
-  const fc = ctxOf(focusEx), { sets, sug, curIdx, phW, phWkg, phR, fld, wIdx, wuIdx, dispName, gName } = fc;
+  const fc = ctxOf(focusEx), { sets, sug, curIdx, dispName, gName } = fc;
   const cs = curIdx >= 0 ? sets[curIdx] : null;
   const adjW = dir => adjust(focusEx, curIdx, 'w', dir), adjR = dir => adjust(focusEx, curIdx, 'r', dir);
   const q = 'flex-1 h-12 rounded-[var(--radius-control)] bg-[var(--bg-card)] num text-[15px] font-semibold';

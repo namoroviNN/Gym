@@ -93,7 +93,6 @@ function countUntranslated(state, target) {
   Object.keys(state.programs || {}).forEach(k => { const v = state.programs[k]; if (v) walk(v.program); });
   return n;
 }
-const inRu = fn => { const p = OVERRIDE; OVERRIDE = 'ru'; try { return fn(); } finally { OVERRIDE = p; } };
 
 const locCache = {};
 const LOC = () => {
@@ -243,7 +242,7 @@ const SET_FS = 'max(var(--fld),clamp(16px,4.6vw,17px))', SET_FS_F = 'max(var(--f
 /* Колонки строки подхода. Вес не уже, чем нужно числу «102,5» при этом размере цифр: место отдают повторы */
 const setCols = (n, fs, rir, ok) => n + ' minmax(calc(' + fs + '*2.95 + 6px),1fr) minmax(0,1fr) ' + rir + ' ' + ok;
 const SET_COLS = setCols('clamp(26px,8vw,32px)', SET_FS, 'clamp(42px,13vw,56px)', '48px'), SET_COLS_F = setCols('clamp(28px,8vw,36px)', SET_FS_F, 'clamp(44px,14vw,64px)', 'clamp(48px,15vw,56px)');
-const APP = { version: '1.89.0', dev: 'DgrD otrYAd', email: 'borys.horlynskyi@gmail.com', tg: 'namorovin' };
+const APP = { version: '1.89.1', dev: 'DgrD otrYAd', email: 'borys.horlynskyi@gmail.com', tg: 'namorovin' };
 const hostedPages = () => { try { return !!document.querySelector('link[rel="manifest"]') && /^https?:$/.test(window.location.protocol); } catch (e) { return false; } };
 const copyText = async t => { try { await navigator.clipboard.writeText(t); return true; } catch (e) { return false; } };
 /* ---------- Журнал ошибок: только на устройстве, без записей о тренировках. Пишет window.__logErr из index.html (работает и до запуска приложения) ---------- */
@@ -252,7 +251,6 @@ const logErr = (kind, e, where) => { try { if (window.__logErr) window.__logErr(
 /* Ожидаемые отказы браузера (отменили окно, нет разрешения, палец уже убран) ошибками не считаются */
 const quiet = e => { try { if (!e || /^(NotAllowedError|AbortError|InvalidStateError|NotFoundError|InvalidPointerId|SecurityError|NotSupportedError)$/.test(e.name || '')) return; logErr('quiet', e); } catch (x) { /* см. выше */ } };
 const readErr = () => { try { const a = JSON.parse(localStorage.getItem(ERR_KEY) || '[]'); return Array.isArray(a) ? a.filter(x => x && typeof x.m === 'string') : []; } catch (x) { return []; } };
-const errTime = t => { const d = new Date(t); return d.toLocaleDateString(LOC(), { day: 'numeric', month: 'short' }) + ', ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
 function errReport(st, note, extra) {
   const L = ['GymOtrYAd ' + APP.version], a = readErr().slice().reverse(), g = f => { try { return f(); } catch (x) { return '?'; } };
   if (note) L.push('', String(note).trim().slice(0, 600));
@@ -514,7 +512,6 @@ function isWarmupSet(x) {
   if (x.wu === true || x.wu === 'true' || x.warmup === true || x.type === 'warmup') return true;
   return typeof x.label === 'string' && /^[PР]/i.test(x.label.trim());
 }
-const isWorkingSet = x => !isWarmupSet(x);
 /* Замена упражнения в программе. Новое получает свой id (своя история и веса), прежнее остаётся в new.prev, если его хоть раз делали.
    exsAt — упражнения дня для конкретной тренировки: если в ней прежнее уже начато, а новое нет, показывается прежнее */
 const anyDoneLog = lg => !!(lg && Array.isArray(lg.sets) && lg.sets.some(x => x && x.done));
@@ -1582,7 +1579,6 @@ function normMakeups(a) {
   });
   return out;
 }
-const plural = (n, a, b, c) => { const m = n % 100, k = n % 10; return (m > 10 && m < 15) ? c : k === 1 ? a : (k >= 2 && k <= 4) ? b : c; };
 const longDate = s => { try { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString(LOC(), { weekday: 'short', day: 'numeric', month: 'short' }); } catch (e) { return s; } };
 function FinishDialog({ list, busy, onClose, onNoTransfer, onPick }) {
   const [step, setStep] = useState('ask');
@@ -2220,13 +2216,6 @@ function buildCsv(state) {
   const head = RQ(['Дата', 'Цикл', 'Неделя', 'Тренировка', 'Упражнение', 'Тип подхода', 'Вес, кг', 'Повторы', 'RIR', 'e1RM, кг', 'Время подхода, с', 'Отдых перед подходом, с', 'Переход в суперсете, с', 'Заметка'], ['Date', 'Cycle', 'Week', 'Workout', 'Exercise', 'Set type', 'Weight, kg', 'Reps', 'RIR', 'e1RM, kg', 'Set time, s', 'Rest before set, s', 'Superset transition, s', 'Note']).join(csvSep());
   return '\uFEFF' + [head, ...rows.map(r => r.line)].join('\r\n') + '\r\n';
 }
-const backupPreview = b => {
-  let last = '';
-  Object.keys(b.logs || {}).forEach(k => { ((b.logs[k] && b.logs[k].sets) || []).forEach(x => { if (x && x.done && typeof x.d === 'string' && x.d > last) last = x.d; }); });
-  (b.notes || []).forEach(n => { if (n && typeof n.date === 'string' && n.date > last) last = n.date; });
-  (b.cardio || []).forEach(x => { if (x && typeof x.date === 'string' && x.date > last) last = x.date; });
-  return { n: countWorkouts(b), notes: (b.notes || []).length, c: (b.cardio || []).length, bw: (b.body || []).length, last: last ? fmtD(last) : '—' };
-};
 
 /* Пометка о дискомфорте: хранится только в записи конкретной тренировки (sessionNote, discomfort) */
 function DiscChip({ on, onToggle }) {
@@ -3696,7 +3685,7 @@ function LogTab({ st, setSt, sw, cyc, last, setLast, moveSets }) {
       {/* Упражнения */}
       {day.exercises.length === 0 && <div className={cardCls + " p-6 text-center t-sec"}>{i18t("No exercises in this day yet. Add them in the \"Program\" tab.")}</div>}
       {day.exercises.map(e => {
-        const ec = ctxOf(e), { sets, sug, wIdx, wuIdx, phW, phR, curIdx, curW, fld, allDone, sub, dispName } = ec;
+        const ec = ctxOf(e), { sets, sug, allDone, sub, dispName } = ec;
         const isCol = allDone && col[e.id] !== false;
         const ssRun = ssRunOf(day.exercises, e.id), ssPos = ssRun ? ssRun.findIndex(x => x.id === e.id) : -1, ssHasNext = day.exercises.findIndex(x => x.id === e.id) < day.exercises.length - 1;
         return (
@@ -4046,7 +4035,7 @@ function copyWorkoutSummary(d, { st, day, ci }) {
 /* ---------- «Дневник»: режим одного упражнения ---------- */
 function FocusView({ st, setSt, day, focusEx, setFocus, ctxOf, adjust, setField, setAct, histOpen, toggleHist, gripOpen, toggleGrip, planOpen, setPlanOpen, metaOf, setMeta, toggleDisc, children }) {
   const fi = day.exercises.indexOf(focusEx), n = day.exercises.length;
-  const fc = ctxOf(focusEx), { sets, sug, curIdx, phW, phWkg, phR, fld, wIdx, wuIdx, dispName, gName } = fc;
+  const fc = ctxOf(focusEx), { sets, sug, curIdx, dispName, gName } = fc;
   const cs = curIdx >= 0 ? sets[curIdx] : null;
   const adjW = dir => adjust(focusEx, curIdx, 'w', dir), adjR = dir => adjust(focusEx, curIdx, 'r', dir);
   const q = 'flex-1 h-12 rounded-[var(--radius-control)] bg-[var(--bg-card)] num text-[15px] font-semibold';
@@ -4210,7 +4199,6 @@ function ProgramEditor({ st, setSt, onCatalog, onBuild, onMode, onPlan, pid, onB
     if (isAct && last >= st.cycle * 10 + st.week && !anyDoneLog(st.logs[lk(st.cycle, st.week, id)])) notify(RQ('Тренировка уже закончена: упражнение появится в следующей', 'This workout is finished: the exercise will appear in the next one'));
     return { from: last + 1 };
   };
-  const addEx = (dayId, bx = born(dayId)) => upd(pr => pr.map(d => d.id !== dayId ? d : { ...d, exercises: [...d.exercises, { ...ex('x' + uid(), i18t("New exercise"), 2.5), ...bx }] }));
   const removeLib = (dayId, lib) => rate({ hold: true }) || upd(pr => pr.map(d => { if (d.id !== dayId) return d; const i = d.exercises.map(x => libFor(x)).lastIndexOf(lib); return i < 0 ? d : { ...d, exercises: d.exercises.filter((_, k) => k !== i) }; }));
   /* уже стояло в этом дне — возвращается со своей историей (reviveEx) */
   const addKnown = (dayId, e0) => {
@@ -4336,7 +4324,7 @@ function ProgramEditor({ st, setSt, onCatalog, onBuild, onMode, onPlan, pid, onB
           ))}
           <button onClick={() => setLibDay(d.id)} className="w-full h-12 rounded-[var(--radius-control)] font-semibold text-[15px] flex items-center justify-center gap-2" style={btnSoft}><Icon n="plus" size={18} />{RQ('Добавить упражнение', 'Add an exercise')}</button>
           <OrderBox exs={d.exercises} />
-          {prog.length > 1 && (() => { const di = prog.indexOf(d); return (
+          {prog.length > 1 && (() => { return (
             <div className="flex flex-wrap items-center gap-2 pt-1">
               <div className="w-40 shrink-0 rounded-[var(--radius-control)] bg-[var(--bg-control)] overflow-hidden"><MoveBtns size="sm" ids={prog.map(x => x.id)} id={d.id} onMove={dir => { const o = swapOrder(prog.map(x => x.id), d.id, dir); if (o) commitD(o); }} /></div>
               <button onClick={() => delDay(d.id)} className="ms-auto h-10 px-3 whitespace-nowrap rounded-[var(--radius-control)] text-[14px] font-semibold flex items-center gap-1.5" style={{ ...tapStyle, background: 'var(--danger-soft)', color: 'var(--danger)' }}><Icon n="trash" size={15} />{RQ('Удалить день', 'Delete day')}</button>
@@ -5238,7 +5226,7 @@ function ExPose({ lib, size = 120, label }) {
       return out;
     }
     if (g === 'roller') { const x = q.w[0] + 4; out.push(<circle key="rr" cx={x} cy={q.w[1]} r="4" fill={acc} />, ln('rl', [x + 3, q.w[1]], [x + 3, q.y], 1.6, mut, 1, '3 3'), ln('rw', [x - 5, q.y], [x + 11, q.y], 7, acc)); return out; }
-    if (g === 'gripper') { const u = unit(q.e, q.w), n = [u[1], -u[0]], b = [q.w[0] + u[0] * 5, q.w[1] + u[1] * 5], tip = s => [b[0] + n[0] * 12 + u[0] * s * q.v / 2, b[1] + n[1] * 12 + u[1] * s * q.v / 2], end = s => [b[0] - n[0] * 5 + u[0] * s * q.v, b[1] - n[1] * 5 + u[1] * s * q.v]; out.push(ring('gs', b[0] + n[0] * 14, b[1] + n[1] * 14, 2.6, mut, 1.8), ln('g1', [b[0] + n[0] * 12, b[1] + n[1] * 12], end(-1), 3, acc), ln('g2', [b[0] + n[0] * 12, b[1] + n[1] * 12], end(1), 3, acc)); return out; }
+    if (g === 'gripper') { const u = unit(q.e, q.w), n = [u[1], -u[0]], b = [q.w[0] + u[0] * 5, q.w[1] + u[1] * 5], end = s => [b[0] - n[0] * 5 + u[0] * s * q.v, b[1] - n[1] * 5 + u[1] * s * q.v]; out.push(ring('gs', b[0] + n[0] * 14, b[1] + n[1] * 14, 2.6, mut, 1.8), ln('g1', [b[0] + n[0] * 12, b[1] + n[1] * 12], end(-1), 3, acc), ln('g2', [b[0] + n[0] * 12, b[1] + n[1] * 12], end(1), 3, acc)); return out; }
     if (g === 'fingers') { const u = unit(q.e, q.w), n = [u[1], -u[0]], p = s => [q.w[0] + u[0] * 14 + n[0] * s * q.v, q.w[1] + u[1] * 14 + n[1] * s * q.v]; [-1, -.35, .35, 1].forEach((s, i) => out.push(ln('f' + i, q.w, p(s), 2.4, fg))); const m = [q.w[0] + u[0] * 10, q.w[1] + u[1] * 10], a = Math.atan2(u[1], u[0]) * 180 / Math.PI; out.push(<ellipse key="fb" cx={m[0]} cy={m[1]} rx="2.4" ry={q.v * .8 + 2} transform={`rotate(${a} ${m[0]} ${m[1]})`} fill="none" stroke={acc} strokeWidth="2" />); return out; }
     if (g === 'dbrot') { const t = q.v * Math.PI / 180, dx = Math.sin(t) * 9, dy = -Math.cos(t) * 9, [x, y] = q.wr, px = dy / 9 * 4, py = -dx / 9 * 4; out.push(ln('dr', [x - dx, y - dy], [x + dx, y + dy], 2.6, acc), ln('d1', [x - dx - px, y - dy - py], [x - dx + px, y - dy + py], 4.5, acc), ln('d2', [x + dx - px, y + dy - py], [x + dx + px, y + dy + py], 4.5, acc)); return out; }
     if (g === 'plates') { hands.forEach((h, i) => out.push(ring('pl' + i, h[0], h[1] + 11, 9, acc, 3), <circle key={'pc' + i} cx={h[0]} cy={h[1] + 11} r="2" fill={acc} />)); return out; }
@@ -5506,15 +5494,6 @@ const shortDay = s => fmtD(s);
 const dayLbl = s => { const t = today(); if (s === t) return i18t("Today"); if (s === addDays(t, -1)) return i18t("Yesterday"); try { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString(LOC(), { weekday: 'short', day: 'numeric', month: 'short' }); } catch (e) { return s; } };
 const tapStyle = { touchAction: 'manipulation', WebkitTapHighlightColor: 'transparent' };
 
-function ModeSwitch({ cur, onSet }) {
-  return (
-    <div className="seg p-1 flex gap-1" role="radiogroup" aria-label={i18t("Mode")}>
-      {[['strength', i18t("Strength")], ['cardio', i18t("Cardio")]].map(([k, a]) => (
-        <button key={k} role="radio" aria-checked={cur === k} onClick={() => cur !== k && onSet(k)} className={'flex-1 h-9 rounded-[var(--radius-control)] text-[13px] font-semibold ' + (cur === k ? 'seg-on' : 'seg-off')} style={tapStyle}>{a}</button>
-      ))}
-    </div>
-  );
-}
 
 /* набранное, если форму закрыли кнопкой «Назад» */
 const CARDIO_DRAFT = { v: null };
@@ -8109,7 +8088,6 @@ const inHomeGroup = (x, g) => x.g === g || (g === 'grip' && GRIP_ALSO.includes(x
 /* Упражнение из готового набора: у набора могут быть свои нормы (повторы и потолок) */
 const setItemFrom = (set, x) => { const it = homeItemFrom(x), n = set && set.norms && set.norms[x.id]; return n && it.kind === 'reps' ? { ...it, reps: n[0], cap: n[1] } : it; };
 const homeItemFrom = x => ({ id: 'h' + uid(), src: x.id, name: x.name, kind: x.kind, ...(x.kind === 'min' ? { min: x.a } : x.kind === 'sec' ? { sec: x.a } : { sets: 1, reps: x.a }), cap: x.cap });
-const homeLibOf = it => HOME_LIB.find(x => x.id === it.src) || HOME_LIB.find(x => x.name === it.name);
 const homeLibTarget = x => x.kind === 'min' ? x.a + '\u00a0' + RQ('мин', 'min') : x.kind === 'sec' ? x.a + '\u00a0' + RQ('с', 's') : '1\u00a0×\u00a0' + x.a;
 
 /* «Мои»: компактная настройка домашних упражнений (живёт в библиотеке) */
@@ -8368,7 +8346,7 @@ function HomeCard({ st, setSt }) {
         </div>
       )}
       <div className="mt-3 grid gap-2" role="group" aria-label={RQ('Упражнения на день', 'Exercises for the day')}>
-        {h.items.map(it => { const on = done.includes(it.id); const wn = homeWeekCount(h, it.id, wk); return (
+        {h.items.map(it => { const on = done.includes(it.id); return (
           <div key={it.id} ref={dsH.itemRef(it.id)} {...(h.items.length > 1 ? dsH.press(it.id) : {})} className="flex items-center rounded-[var(--radius-control)]" style={{ background: on ? 'var(--accent-soft)' : 'var(--bg-control)', transition: 'background var(--dur) var(--ease)', ...dsH.pressStyle, ...dsH.itemStyle(it.id) }}>
             <button role="checkbox" aria-checked={on} onClick={() => toggle(it.id)} className="flex-1 min-w-0 min-h-14 px-3 py-2 flex items-center gap-3 text-start" style={{ ...tapStyle, transition: 'transform var(--t-press) var(--ease)' }}>
               {(() => { const sh = homeShort(h, it, wk); return (
@@ -9578,7 +9556,6 @@ const normQ = t => String(t || '').toLowerCase().replace(/ё/g, 'е').replace(/[
 /* Как эти мышцы называют в зале: по ним тоже ищут */
 const MUS_SYN = { traps: 'трапеции trapezius', obl: 'косые пресс oblique', add: 'приводящие внутренняя поверхность бедра adductor', abd: 'отводящие средняя ягодичная gluteus medius abductor' };
 const libHay = l => normQ(i18t(l.name) + ' ' + l.name + ' ' + (LIB_SYN[l.name] || '') + (l.g === 'fore' ? ' ' + i18t("Forearms") : '') + EXTRA_M.filter(m => l.w && l.w[m] >= 60).map(m => ' ' + MUSCLES[m] + ' ' + MUS_SYN[m]).join(''));
-const libMatch = (l, q) => { const words = normQ(q).split(' ').filter(Boolean); if (!words.length) return true; const h = libHay(l); return words.every(w => h.includes(w)); };
 /* Автоподбор: с первой же буквы. Сначала названия, которые начинаются с введённого, потом те, где с него начинается другое слово, потом синонимы и английские названия,
    и только с трёх букв — совпадения внутри слова. При равенстве выше упражнения на ту же мышцу, что у заменяемого */
 const libRank = (l, q) => {
@@ -9755,7 +9732,7 @@ const stabTxt = k => k === 'core' ? RQ('Уставший корпус хуже �
 const orderReview = exs => {
   const xs = (exs || []).map(orderItem), n = xs.length;
   if (!n) return null;
-  const f = xs[0], last = xs[n - 1], multis = xs.filter(x => x.multi);
+  const f = xs[0], last = xs[n - 1];
   const pros = [], cons = [], add = (arr, k, t) => { if (!arr.some(x => x.k === k)) arr.push({ k, t }); };
   let pre = null, adj = false, fin = false;
   const rows = xs.map((c, i) => {
@@ -9829,16 +9806,6 @@ const orderDiff = (was, now) => {
 };
 /* Что дала правка всей программы: какие плюсы и минусы появились или ушли. Та же фраза с другим числом — не разница,
    с другим списком мышц — «теперь», а не пара «появился» и «ушёл» */
-const reviewDiff = (a, b) => {
-  if (!a || !b) return null;
-  const k = s => (/^\D{8,}/.exec(s) || [s])[0].replace(/\d+/g, '#').trim();
-  const kin = (x, y) => { const p = s => s.split(':')[0]; return (x.includes(':') && p(x) === p(y)) || x.slice(-18) === y.slice(-18); };
-  const miss = (x, y) => x.filter(s => !y.some(z => k(z) === k(s)));
-  const pn = miss(b.prosAll, a.prosAll), pg = miss(a.prosAll, b.prosAll), cn = miss(b.consAll, a.consAll), cg = miss(a.consAll, b.consAll);
-  const o = { proNew: pn.filter(x => !pg.some(y => kin(x, y))), proGone: pg.filter(x => !pn.some(y => kin(x, y))), conNew: cn.filter(x => !cg.some(y => kin(x, y))), conGone: cg.filter(x => !cn.some(y => kin(x, y))) };
-  o.now = [...pn.filter(x => !o.proNew.includes(x)), ...cn.filter(x => !o.conNew.includes(x))];
-  return Object.values(o).some(x => x.length) ? o : null;
-};
 
 /* ---------- Объяснение порядка упражнений и разбор программы: каталог, редактор, конструктор ---------- */
 /* Прошлое значение до последней правки. key — подпись: пока она та же, правки не было */
@@ -12180,50 +12147,10 @@ function StatsTab({ st, setSt }) {
   const [histK, setHistK] = useState(null);
   const [histAll, setHistAll] = useState(false);
   const wlist = useMemo(() => completedWorkouts(st), [st]);
-  const [bk, setBk] = useState(readBk);
-  const [canInstall, setCanInstall] = useState(!!installBus.ev);
-  useEffect(() => {
-    const f = () => setCanInstall(!!installBus.ev);
-    installBus.subs.push(f); f();
-    return () => { installBus.subs = installBus.subs.filter(x => x !== f); };
-  }, []);
-  const doInstall = async () => {
-    const ev = installBus.ev;
-    if (!ev) return;
-    try { await ev.prompt(); await ev.userChoice; } catch (e) { quiet(e); }
-    installBus.ev = null; setCanInstall(false);
-  };
-  const workoutsDone = useMemo(() => countWorkouts(st), [st]);
-  const markBackup = () => {
-    const at = Date.now(), count = countWorkouts(st);
-    setBk({ at, count });
-    try { localStorage.setItem(BK_KEY, JSON.stringify({ lastBackupAt: new Date(at).toISOString(), lastBackupWorkoutsCount: count })); } catch (e) { quiet(e); }
-  };
-  const bkDays = bk ? Math.max(0, Math.floor((Date.now() - bk.at) / 86400000)) : null;
-  const bkAdded = bk ? Math.max(0, workoutsDone - bk.count) : workoutsDone;
-  const bkDue = bk ? (bkDays >= 14 || bkAdded >= 5) : workoutsDone >= 3;
-  const plural = (n, a, b, c) => { const m = n % 100, k = n % 10; return (m > 10 && m < 15) ? c : k === 1 ? a : (k >= 2 && k <= 4) ? b : c; };
-  const bkLine = !bk ? i18t("No backup saved yet")
-    : i18t("Last backup: {{d}} · {{ago}}", { d: fmtD(toStr(new Date(bk.at))), ago: bkDays === 0 ? i18t("today") : i18p("plural.daysAgo", bkDays) });
-  const bkHint = !bkDue ? '' : !bk ? i18p("plural.hintDone", workoutsDone)
-    : bkDays >= 14 ? i18t("More than two weeks have passed: update your backup.") : i18p("plural.hintAdded", bkAdded);
   const [selM, setSelM] = useState(null);
   const [prOpen, setPrOpen] = useState(false);
-  const [dl, setDl] = useState(null);
-  const setBkMsg = m => { if (m) notify(m); };
-  const [bkText, setBkText] = useState('');
-  const [pending, setPending] = useState(null);
-  const [pasteOpen, setPasteOpen] = useState(false);
-  const [pasteVal, setPasteVal] = useState('');
-  const fileRef = useRef(null);
-  useEffect(() => {
-    let off = false;
-    try { getDownloads().then(d => { if (!off) setDl(d || null); }).catch(() => {}); } catch (e) { quiet(e); }
-    return () => { off = true; };
-  }, []);
   /* на этой неделе ещё не тренировались — открываем месяц, а не пустой экран */
   const [period, setPeriod] = useState(() => (setsBook(st).all.some(s => s.d && s.d >= mondayOf(today()) && s.d <= today()) ? 'week' : 'month'));
-  const [chartEx, setChartEx] = useState(null);
   const [report, setReport] = useState('');
   const setMsg = m => { if (m) notify(m); };
   const taRef = useRef(null);
@@ -12271,14 +12198,6 @@ function StatsTab({ st, setSt }) {
   const hasPrev = !!(prev && prev.has);
   const fair = useMemo(() => fairCycle(st, cycC), [st.logs, st.program, st.per, st.checkins, st.makeups, st.deloads, st.lightDay, st.short, cycC]);
 
-  const chartIds = Array.from(new Set(all.filter(s => !s.wu && !s.z).map(s => s.id)));
-  const selEx = chartEx && chartIds.includes(chartEx) ? chartEx : (chartIds[0] || null);
-  const pts = useMemo(() => {
-    if (!selEx) return [];
-    const g = {};
-    all.filter(s => s.id === selEx && !s.wu && !s.z).forEach(s => { const k = s.c * 10 + s.w; if (!g[k] || s.e1 > g[k].v) g[k] = { c: s.c, w: s.w, v: s.e1 }; });
-    return Object.keys(g).map(Number).sort((a, b) => a - b).map(k => g[k]);
-  }, [all, selEx]);
 
   const cycDates = scope.map(s => s.d).filter(Boolean).sort();
   const noteRange = period === 'cycle' ? (cycDates.length ? [cycDates[0], cycDates[cycDates.length - 1]] : null) : period === 'day' ? [T, T] : period === 'week' ? [mon, T] : [addDays(T, -29), T];
@@ -12349,67 +12268,6 @@ function StatsTab({ st, setSt }) {
   const cardCount = hmDays.filter(ds => cardSet[ds]).length;
   const trainingDays = new Set(scope.map(s => s.d).filter(Boolean)).size;
 
-  const backupJson = () => JSON.stringify({ app: 'smart-training-diary', version: 1, exportedAt: new Date().toISOString(), data: st }, null, 2);
-  const exportBackup = async () => {
-    const text = backupJson();
-    setBkText('');
-    if (dl) {
-      try {
-        const r = await dl.save({ filename: 'training-diary-' + today() + '.json', data: text });
-        setBkMsg(r.status === 'saved' ? i18t("Backup saved") : i18t("Backup shared"));
-        markBackup();
-        return;
-      } catch (e) {
-        if (e && e.code === 'declined') { setBkMsg(i18t("Save cancelled")); return; }
-      }
-    }
-    setBkText(text);
-    try { await navigator.clipboard.writeText(text); markBackup(); setBkMsg(i18t("Download isn't available here; the backup was copied to the clipboard. Paste it into notes or save it as a .json file")); }
-    catch (e) { setBkMsg(i18t("Download isn't available here. Copy the text below and save it as a .json file")); }
-  };
-  const exportCsv = async () => {
-    const text = buildCsv(st);
-    if (text.split('\r\n').filter(Boolean).length < 2) { setBkMsg(i18t("No completed sets to export yet")); return; }
-    setBkText('');
-    if (dl) {
-      try {
-        await dl.save({ filename: 'training-history-' + today() + '.csv', data: text });
-        setBkMsg(i18t("History saved as CSV"));
-        return;
-      } catch (e) {
-        if (e && e.code === 'declined') { setBkMsg(i18t("Save cancelled")); return; }
-      }
-    }
-    setBkText(text);
-    try { await navigator.clipboard.writeText(text); setBkMsg(i18t("Download isn't available here; the CSV was copied to the clipboard. Paste it into notes and save it as a .csv file")); }
-    catch (e) { setBkMsg(i18t("Download isn't available here. Copy the text below and save it as a .csv file")); }
-  };
-  const exportCardioCsv = async () => {
-    const text = buildCardioCsv(st);
-    if (text.split('\r\n').filter(Boolean).length < 2) { setBkMsg(i18t("No cardio or weight entries to export yet")); return; }
-    setBkText('');
-    if (dl) {
-      try { await dl.save({ filename: 'cardio-history-' + today() + '.csv', data: text }); setBkMsg(i18t("History saved as CSV")); return; }
-      catch (e) { if (e && e.code === 'declined') { setBkMsg(i18t("Save cancelled")); return; } }
-    }
-    setBkText(text);
-    try { await navigator.clipboard.writeText(text); setBkMsg(i18t("Download isn't available here; the CSV was copied to the clipboard. Paste it into notes and save it as a .csv file")); }
-    catch (e) { setBkMsg(i18t("Download isn't available here. Copy the text below and save it as a .csv file")); }
-  };
-  const parseBackup = text => {
-    try { setPending(parseBackupText(text)); setBkMsg(''); }
-    catch (e) { setPending(null); setBkMsg(i18t("Couldn't read the data. A JSON backup from this app is required.")); }
-  };
-  const onFile = ev => {
-    const f = ev.target.files && ev.target.files[0];
-    ev.target.value = '';
-    if (!f) return;
-    const rd = new FileReader();
-    rd.onload = () => parseBackup(String(rd.result));
-    rd.onerror = () => setBkMsg(i18t("Couldn't open the file"));
-    rd.readAsText(f);
-  };
-  const countSets = s => Object.keys(s.logs).reduce((t, k) => t + (((s.logs[k] && s.logs[k].sets) || []).filter(x => x.done).length), 0);
 
   const [wkNow, wkPrev] = useMemo(() => [weekReview(st, mondayOf(T), T), weekReview(st, addDays(mondayOf(T), -7), T)], [st.logs, st.cardio, st.body, st.girth, st.notes, st.checkins, st.makeups, st.program, st.programs, st.per, st.cGoals, st.deloads, st.lightDay, st.short, T]), wkShow = reviewHas(wkNow) ? wkNow : wkPrev;
   /* сводка вверху экрана: три главные цифры выбранного периода и строка подробностей */
@@ -12425,7 +12283,6 @@ function StatsTab({ st, setSt }) {
     wuTon > 0 && [RQ('Разминка', 'Warm-up'), tonShort(wuTon)],
   ].filter(Boolean);
   const [heroName, ...heroDates] = periodLabel.split(' · ');
-  const wkColor = ACCENT;
   /* цифры на плитках */
   const cntOf = (ru, en, n) => tpl(RQ(ru, en), { n });
   const few = RQ('Мало данных', 'Not enough data');
@@ -13072,10 +12929,6 @@ function App() {
             if (v === view) return;
             if (bothMode) { setTodaySeg(v === 'cardio' ? 'cardio' : 'str'); try { window.scrollTo(0, 0); } catch (e) { quiet(e); } }
             else setMode(v);
-          };
-          const toggleBoth = () => {
-            if (bothMode) setMode(todaySeg === 'cardio' ? 'cardio' : 'strength');
-            else { setTodaySeg(cardioMode ? 'cardio' : 'str'); setMode('both'); }
           };
           return (
             <div className="flex items-center gap-2 mb-3">

@@ -1,12 +1,3 @@
-function ModeSwitch({ cur, onSet }) {
-  return (
-    <div className="seg p-1 flex gap-1" role="radiogroup" aria-label={i18t("Mode")}>
-      {[['strength', i18t("Strength")], ['cardio', i18t("Cardio")]].map(([k, a]) => (
-        <button key={k} role="radio" aria-checked={cur === k} onClick={() => cur !== k && onSet(k)} className={'flex-1 h-9 rounded-[var(--radius-control)] text-[13px] font-semibold ' + (cur === k ? 'seg-on' : 'seg-off')} style={tapStyle}>{a}</button>
-      ))}
-    </div>
-  );
-}
 
 /* набранное, если форму закрыли кнопкой «Назад» */
 const CARDIO_DRAFT = { v: null };

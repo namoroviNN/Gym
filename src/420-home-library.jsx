@@ -96,6 +96,5 @@ const inHomeGroup = (x, g) => x.g === g || (g === 'grip' && GRIP_ALSO.includes(x
 /* Упражнение из готового набора: у набора могут быть свои нормы (повторы и потолок) */
 const setItemFrom = (set, x) => { const it = homeItemFrom(x), n = set && set.norms && set.norms[x.id]; return n && it.kind === 'reps' ? { ...it, reps: n[0], cap: n[1] } : it; };
 const homeItemFrom = x => ({ id: 'h' + uid(), src: x.id, name: x.name, kind: x.kind, ...(x.kind === 'min' ? { min: x.a } : x.kind === 'sec' ? { sec: x.a } : { sets: 1, reps: x.a }), cap: x.cap });
-const homeLibOf = it => HOME_LIB.find(x => x.id === it.src) || HOME_LIB.find(x => x.name === it.name);
 const homeLibTarget = x => x.kind === 'min' ? x.a + '\u00a0' + RQ('мин', 'min') : x.kind === 'sec' ? x.a + '\u00a0' + RQ('с', 's') : '1\u00a0×\u00a0' + x.a;
 

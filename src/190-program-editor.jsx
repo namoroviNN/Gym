@@ -35,7 +35,6 @@ function ProgramEditor({ st, setSt, onCatalog, onBuild, onMode, onPlan, pid, onB
     if (isAct && last >= st.cycle * 10 + st.week && !anyDoneLog(st.logs[lk(st.cycle, st.week, id)])) notify(RQ('Тренировка уже закончена: упражнение появится в следующей', 'This workout is finished: the exercise will appear in the next one'));
     return { from: last + 1 };
   };
-  const addEx = (dayId, bx = born(dayId)) => upd(pr => pr.map(d => d.id !== dayId ? d : { ...d, exercises: [...d.exercises, { ...ex('x' + uid(), i18t("New exercise"), 2.5), ...bx }] }));
   const removeLib = (dayId, lib) => rate({ hold: true }) || upd(pr => pr.map(d => { if (d.id !== dayId) return d; const i = d.exercises.map(x => libFor(x)).lastIndexOf(lib); return i < 0 ? d : { ...d, exercises: d.exercises.filter((_, k) => k !== i) }; }));
   /* уже стояло в этом дне — возвращается со своей историей (reviveEx) */
   const addKnown = (dayId, e0) => {
@@ -161,7 +160,7 @@ function ProgramEditor({ st, setSt, onCatalog, onBuild, onMode, onPlan, pid, onB
           ))}
           <button onClick={() => setLibDay(d.id)} className="w-full h-12 rounded-[var(--radius-control)] font-semibold text-[15px] flex items-center justify-center gap-2" style={btnSoft}><Icon n="plus" size={18} />{RQ('Добавить упражнение', 'Add an exercise')}</button>
           <OrderBox exs={d.exercises} />
-          {prog.length > 1 && (() => { const di = prog.indexOf(d); return (
+          {prog.length > 1 && (() => { return (
             <div className="flex flex-wrap items-center gap-2 pt-1">
               <div className="w-40 shrink-0 rounded-[var(--radius-control)] bg-[var(--bg-control)] overflow-hidden"><MoveBtns size="sm" ids={prog.map(x => x.id)} id={d.id} onMove={dir => { const o = swapOrder(prog.map(x => x.id), d.id, dir); if (o) commitD(o); }} /></div>
               <button onClick={() => delDay(d.id)} className="ms-auto h-10 px-3 whitespace-nowrap rounded-[var(--radius-control)] text-[14px] font-semibold flex items-center gap-1.5" style={{ ...tapStyle, background: 'var(--danger-soft)', color: 'var(--danger)' }}><Icon n="trash" size={15} />{RQ('Удалить день', 'Delete day')}</button>

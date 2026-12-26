@@ -255,10 +255,6 @@ function App() {
             if (bothMode) { setTodaySeg(v === 'cardio' ? 'cardio' : 'str'); try { window.scrollTo(0, 0); } catch (e) { quiet(e); } }
             else setMode(v);
           };
-          const toggleBoth = () => {
-            if (bothMode) setMode(todaySeg === 'cardio' ? 'cardio' : 'strength');
-            else { setTodaySeg(cardioMode ? 'cardio' : 'str'); setMode('both'); }
-          };
           return (
             <div className="flex items-center gap-2 mb-3">
               <div className="seg p-1 flex gap-1 flex-1 min-w-0" role="radiogroup" aria-label={i18t("Mode")}>

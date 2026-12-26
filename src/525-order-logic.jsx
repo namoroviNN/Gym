@@ -26,7 +26,7 @@ const stabTxt = k => k === 'core' ? RQ('Уставший корпус хуже �
 const orderReview = exs => {
   const xs = (exs || []).map(orderItem), n = xs.length;
   if (!n) return null;
-  const f = xs[0], last = xs[n - 1], multis = xs.filter(x => x.multi);
+  const f = xs[0], last = xs[n - 1];
   const pros = [], cons = [], add = (arr, k, t) => { if (!arr.some(x => x.k === k)) arr.push({ k, t }); };
   let pre = null, adj = false, fin = false;
   const rows = xs.map((c, i) => {
@@ -100,14 +100,4 @@ const orderDiff = (was, now) => {
 };
 /* Что дала правка всей программы: какие плюсы и минусы появились или ушли. Та же фраза с другим числом — не разница,
    с другим списком мышц — «теперь», а не пара «появился» и «ушёл» */
-const reviewDiff = (a, b) => {
-  if (!a || !b) return null;
-  const k = s => (/^\D{8,}/.exec(s) || [s])[0].replace(/\d+/g, '#').trim();
-  const kin = (x, y) => { const p = s => s.split(':')[0]; return (x.includes(':') && p(x) === p(y)) || x.slice(-18) === y.slice(-18); };
-  const miss = (x, y) => x.filter(s => !y.some(z => k(z) === k(s)));
-  const pn = miss(b.prosAll, a.prosAll), pg = miss(a.prosAll, b.prosAll), cn = miss(b.consAll, a.consAll), cg = miss(a.consAll, b.consAll);
-  const o = { proNew: pn.filter(x => !pg.some(y => kin(x, y))), proGone: pg.filter(x => !pn.some(y => kin(x, y))), conNew: cn.filter(x => !cg.some(y => kin(x, y))), conGone: cg.filter(x => !cn.some(y => kin(x, y))) };
-  o.now = [...pn.filter(x => !o.proNew.includes(x)), ...cn.filter(x => !o.conNew.includes(x))];
-  return Object.values(o).some(x => x.length) ? o : null;
-};
 

@@ -254,7 +254,7 @@ function HomeCard({ st, setSt }) {
         </div>
       )}
       <div className="mt-3 grid gap-2" role="group" aria-label={RQ('Упражнения на день', 'Exercises for the day')}>
-        {h.items.map(it => { const on = done.includes(it.id); const wn = homeWeekCount(h, it.id, wk); return (
+        {h.items.map(it => { const on = done.includes(it.id); return (
           <div key={it.id} ref={dsH.itemRef(it.id)} {...(h.items.length > 1 ? dsH.press(it.id) : {})} className="flex items-center rounded-[var(--radius-control)]" style={{ background: on ? 'var(--accent-soft)' : 'var(--bg-control)', transition: 'background var(--dur) var(--ease)', ...dsH.pressStyle, ...dsH.itemStyle(it.id) }}>
             <button role="checkbox" aria-checked={on} onClick={() => toggle(it.id)} className="flex-1 min-w-0 min-h-14 px-3 py-2 flex items-center gap-3 text-start" style={{ ...tapStyle, transition: 'transform var(--t-press) var(--ease)' }}>
               {(() => { const sh = homeShort(h, it, wk); return (

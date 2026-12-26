@@ -33,50 +33,10 @@ function StatsTab({ st, setSt }) {
   const [histK, setHistK] = useState(null);
   const [histAll, setHistAll] = useState(false);
   const wlist = useMemo(() => completedWorkouts(st), [st]);
-  const [bk, setBk] = useState(readBk);
-  const [canInstall, setCanInstall] = useState(!!installBus.ev);
-  useEffect(() => {
-    const f = () => setCanInstall(!!installBus.ev);
-    installBus.subs.push(f); f();
-    return () => { installBus.subs = installBus.subs.filter(x => x !== f); };
-  }, []);
-  const doInstall = async () => {
-    const ev = installBus.ev;
-    if (!ev) return;
-    try { await ev.prompt(); await ev.userChoice; } catch (e) { quiet(e); }
-    installBus.ev = null; setCanInstall(false);
-  };
-  const workoutsDone = useMemo(() => countWorkouts(st), [st]);
-  const markBackup = () => {
-    const at = Date.now(), count = countWorkouts(st);
-    setBk({ at, count });
-    try { localStorage.setItem(BK_KEY, JSON.stringify({ lastBackupAt: new Date(at).toISOString(), lastBackupWorkoutsCount: count })); } catch (e) { quiet(e); }
-  };
-  const bkDays = bk ? Math.max(0, Math.floor((Date.now() - bk.at) / 86400000)) : null;
-  const bkAdded = bk ? Math.max(0, workoutsDone - bk.count) : workoutsDone;
-  const bkDue = bk ? (bkDays >= 14 || bkAdded >= 5) : workoutsDone >= 3;
-  const plural = (n, a, b, c) => { const m = n % 100, k = n % 10; return (m > 10 && m < 15) ? c : k === 1 ? a : (k >= 2 && k <= 4) ? b : c; };
-  const bkLine = !bk ? i18t("No backup saved yet")
-    : i18t("Last backup: {{d}} · {{ago}}", { d: fmtD(toStr(new Date(bk.at))), ago: bkDays === 0 ? i18t("today") : i18p("plural.daysAgo", bkDays) });
-  const bkHint = !bkDue ? '' : !bk ? i18p("plural.hintDone", workoutsDone)
-    : bkDays >= 14 ? i18t("More than two weeks have passed: update your backup.") : i18p("plural.hintAdded", bkAdded);
   const [selM, setSelM] = useState(null);
   const [prOpen, setPrOpen] = useState(false);
-  const [dl, setDl] = useState(null);
-  const setBkMsg = m => { if (m) notify(m); };
-  const [bkText, setBkText] = useState('');
-  const [pending, setPending] = useState(null);
-  const [pasteOpen, setPasteOpen] = useState(false);
-  const [pasteVal, setPasteVal] = useState('');
-  const fileRef = useRef(null);
-  useEffect(() => {
-    let off = false;
-    try { getDownloads().then(d => { if (!off) setDl(d || null); }).catch(() => {}); } catch (e) { quiet(e); }
-    return () => { off = true; };
-  }, []);
   /* на этой неделе ещё не тренировались — открываем месяц, а не пустой экран */
   const [period, setPeriod] = useState(() => (setsBook(st).all.some(s => s.d && s.d >= mondayOf(today()) && s.d <= today()) ? 'week' : 'month'));
-  const [chartEx, setChartEx] = useState(null);
   const [report, setReport] = useState('');
   const setMsg = m => { if (m) notify(m); };
   const taRef = useRef(null);
@@ -124,14 +84,6 @@ function StatsTab({ st, setSt }) {
   const hasPrev = !!(prev && prev.has);
   const fair = useMemo(() => fairCycle(st, cycC), [st.logs, st.program, st.per, st.checkins, st.makeups, st.deloads, st.lightDay, st.short, cycC]);
 
-  const chartIds = Array.from(new Set(all.filter(s => !s.wu && !s.z).map(s => s.id)));
-  const selEx = chartEx && chartIds.includes(chartEx) ? chartEx : (chartIds[0] || null);
-  const pts = useMemo(() => {
-    if (!selEx) return [];
-    const g = {};
-    all.filter(s => s.id === selEx && !s.wu && !s.z).forEach(s => { const k = s.c * 10 + s.w; if (!g[k] || s.e1 > g[k].v) g[k] = { c: s.c, w: s.w, v: s.e1 }; });
-    return Object.keys(g).map(Number).sort((a, b) => a - b).map(k => g[k]);
-  }, [all, selEx]);
 
   const cycDates = scope.map(s => s.d).filter(Boolean).sort();
   const noteRange = period === 'cycle' ? (cycDates.length ? [cycDates[0], cycDates[cycDates.length - 1]] : null) : period === 'day' ? [T, T] : period === 'week' ? [mon, T] : [addDays(T, -29), T];
@@ -202,67 +154,6 @@ function StatsTab({ st, setSt }) {
   const cardCount = hmDays.filter(ds => cardSet[ds]).length;
   const trainingDays = new Set(scope.map(s => s.d).filter(Boolean)).size;
 
-  const backupJson = () => JSON.stringify({ app: 'smart-training-diary', version: 1, exportedAt: new Date().toISOString(), data: st }, null, 2);
-  const exportBackup = async () => {
-    const text = backupJson();
-    setBkText('');
-    if (dl) {
-      try {
-        const r = await dl.save({ filename: 'training-diary-' + today() + '.json', data: text });
-        setBkMsg(r.status === 'saved' ? i18t("Backup saved") : i18t("Backup shared"));
-        markBackup();
-        return;
-      } catch (e) {
-        if (e && e.code === 'declined') { setBkMsg(i18t("Save cancelled")); return; }
-      }
-    }
-    setBkText(text);
-    try { await navigator.clipboard.writeText(text); markBackup(); setBkMsg(i18t("Download isn't available here; the backup was copied to the clipboard. Paste it into notes or save it as a .json file")); }
-    catch (e) { setBkMsg(i18t("Download isn't available here. Copy the text below and save it as a .json file")); }
-  };
-  const exportCsv = async () => {
-    const text = buildCsv(st);
-    if (text.split('\r\n').filter(Boolean).length < 2) { setBkMsg(i18t("No completed sets to export yet")); return; }
-    setBkText('');
-    if (dl) {
-      try {
-        await dl.save({ filename: 'training-history-' + today() + '.csv', data: text });
-        setBkMsg(i18t("History saved as CSV"));
-        return;
-      } catch (e) {
-        if (e && e.code === 'declined') { setBkMsg(i18t("Save cancelled")); return; }
-      }
-    }
-    setBkText(text);
-    try { await navigator.clipboard.writeText(text); setBkMsg(i18t("Download isn't available here; the CSV was copied to the clipboard. Paste it into notes and save it as a .csv file")); }
-    catch (e) { setBkMsg(i18t("Download isn't available here. Copy the text below and save it as a .csv file")); }
-  };
-  const exportCardioCsv = async () => {
-    const text = buildCardioCsv(st);
-    if (text.split('\r\n').filter(Boolean).length < 2) { setBkMsg(i18t("No cardio or weight entries to export yet")); return; }
-    setBkText('');
-    if (dl) {
-      try { await dl.save({ filename: 'cardio-history-' + today() + '.csv', data: text }); setBkMsg(i18t("History saved as CSV")); return; }
-      catch (e) { if (e && e.code === 'declined') { setBkMsg(i18t("Save cancelled")); return; } }
-    }
-    setBkText(text);
-    try { await navigator.clipboard.writeText(text); setBkMsg(i18t("Download isn't available here; the CSV was copied to the clipboard. Paste it into notes and save it as a .csv file")); }
-    catch (e) { setBkMsg(i18t("Download isn't available here. Copy the text below and save it as a .csv file")); }
-  };
-  const parseBackup = text => {
-    try { setPending(parseBackupText(text)); setBkMsg(''); }
-    catch (e) { setPending(null); setBkMsg(i18t("Couldn't read the data. A JSON backup from this app is required.")); }
-  };
-  const onFile = ev => {
-    const f = ev.target.files && ev.target.files[0];
-    ev.target.value = '';
-    if (!f) return;
-    const rd = new FileReader();
-    rd.onload = () => parseBackup(String(rd.result));
-    rd.onerror = () => setBkMsg(i18t("Couldn't open the file"));
-    rd.readAsText(f);
-  };
-  const countSets = s => Object.keys(s.logs).reduce((t, k) => t + (((s.logs[k] && s.logs[k].sets) || []).filter(x => x.done).length), 0);
 
   const [wkNow, wkPrev] = useMemo(() => [weekReview(st, mondayOf(T), T), weekReview(st, addDays(mondayOf(T), -7), T)], [st.logs, st.cardio, st.body, st.girth, st.notes, st.checkins, st.makeups, st.program, st.programs, st.per, st.cGoals, st.deloads, st.lightDay, st.short, T]), wkShow = reviewHas(wkNow) ? wkNow : wkPrev;
   /* сводка вверху экрана: три главные цифры выбранного периода и строка подробностей */
@@ -278,7 +169,6 @@ function StatsTab({ st, setSt }) {
     wuTon > 0 && [RQ('Разминка', 'Warm-up'), tonShort(wuTon)],
   ].filter(Boolean);
   const [heroName, ...heroDates] = periodLabel.split(' · ');
-  const wkColor = ACCENT;
   /* цифры на плитках */
   const cntOf = (ru, en, n) => tpl(RQ(ru, en), { n });
   const few = RQ('Мало данных', 'Not enough data');

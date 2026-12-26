@@ -30,7 +30,6 @@ function isWarmupSet(x) {
   if (x.wu === true || x.wu === 'true' || x.warmup === true || x.type === 'warmup') return true;
   return typeof x.label === 'string' && /^[PР]/i.test(x.label.trim());
 }
-const isWorkingSet = x => !isWarmupSet(x);
 /* Замена упражнения в программе. Новое получает свой id (своя история и веса), прежнее остаётся в new.prev, если его хоть раз делали.
    exsAt — упражнения дня для конкретной тренировки: если в ней прежнее уже начато, а новое нет, показывается прежнее */
 const anyDoneLog = lg => !!(lg && Array.isArray(lg.sets) && lg.sets.some(x => x && x.done));
