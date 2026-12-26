@@ -70,7 +70,7 @@ function LoadList({ day, going, goals, onSel, val }) {
   );
 }
 /* Карточка мышцы: встаёт на место списка */
-function MuscleCard({ avg, day, exName, onClose, onSel, sel, st, val, vols }) {
+function MuscleCard({ avg, day, exName, onClose, onSel, sel, setSt, st, val, vols }) {
   const part = CHEST_PARTS.includes(sel) ? sel : null, id = part ? 'chest' : sel, o = vols[id];
   const ref = useRef(null);
   /* Сдвигаем экран ровно настолько, чтобы была видна шапка карточки: фигура должна оставаться под рукой */
@@ -134,9 +134,10 @@ function MuscleCard({ avg, day, exName, onClose, onSel, sel, st, val, vols }) {
       ) : (
         <div className="text-[13px] t-sec mt-3">
           {i18t("This muscle wasn't trained in the selected period.")}
-          <div className="mt-1">{tips.length > 0 ? <>{i18t("In your program it's trained by:")}{' '}<span className="t-pri">{tips.map(t => t.x.name).join(', ')}</span>.</> : RQ('В вашей программе нет упражнений на неё. Добавить можно на вкладке «Программа».', 'Your program has no exercises for it. You can add one on the Program tab.')}</div>
+          <div className="mt-1">{tips.length > 0 ? <>{i18t("In your program it's trained by:")}{' '}<span className="t-pri">{tips.map(t => t.x.name).join(', ')}</span>.</> : RQ('В вашей программе нет упражнений на неё.', 'Your program has no exercises for it.')}</div>
         </div>
       )}
+      <MuscleAdd key={sel} id={sel} st={st} setSt={setSt} />
     </div>
   );
 }
@@ -144,7 +145,7 @@ function MuscleCard({ avg, day, exName, onClose, onSel, sel, st, val, vols }) {
    weeks — на сколько недель делить подходы периода */
 /* going — неделя ещё идёт: показываем сделанное, но не говорим «мало» */
 const mapMode = { v: 'load' }; /* выбранный режим помним, пока приложение открыто */
-function LoadMapBlock({ all, T, day: oneDay, going, exName, scope, selM, setSelM, st, unmapped, vols, weeks, work }) {
+function LoadMapBlock({ all, T, day: oneDay, going, exName, scope, selM, setSelM, setSt, st, unmapped, vols, weeks, work }) {
   const [view, setView] = useState('front'), other = view === 'front' ? 'back' : 'front';
   const day = oneDay || !!going, avg = weeks > 1, side = v => v === 'front' ? i18t("Front") : i18t("Rear");
   const [mode, setMode0] = useState(mapMode.v), resting = mode === 'rest';
@@ -179,7 +180,7 @@ function LoadMapBlock({ all, T, day: oneDay, going, exName, scope, selM, setSelM
           </div>
         </div>
         {resting ? (selM ? <RestCard exName={exName} id={selM} onClose={() => setSelM(null)} rest={rest} /> : <RestDays rest={rest} st={st} />)
-          : selM ? <MuscleCard avg={avg} day={day} exName={exName} onClose={() => setSelM(null)} onSel={setSelM} sel={selM} st={st} val={val} vols={vols} />
+          : selM ? <MuscleCard setSt={setSt} avg={avg} day={day} exName={exName} onClose={() => setSelM(null)} onSel={setSelM} sel={selM} st={st} val={val} vols={vols} />
           : work.length > 0 ? <LoadList day={day} going={going} goals={goals} onSel={pick} val={val} />
           : <div className="mt-3 text-center text-[13px] t-sec">{scope.some(x => x.wu) ? i18t("Only working sets are highlighted.") : RQ('За этот период рабочих подходов нет. После тренировки мышцы подсветятся.', 'No working sets in this period. Muscles light up after a workout.')}</div>}
       </div>

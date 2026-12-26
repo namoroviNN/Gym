@@ -243,7 +243,7 @@ const SET_FS = 'max(var(--fld),clamp(16px,4.6vw,17px))', SET_FS_F = 'max(var(--f
 /* Колонки строки подхода. Вес не уже, чем нужно числу «102,5» при этом размере цифр: место отдают повторы */
 const setCols = (n, fs, rir, ok) => n + ' minmax(calc(' + fs + '*2.95 + 6px),1fr) minmax(0,1fr) ' + rir + ' ' + ok;
 const SET_COLS = setCols('clamp(26px,8vw,32px)', SET_FS, 'clamp(42px,13vw,56px)', '48px'), SET_COLS_F = setCols('clamp(28px,8vw,36px)', SET_FS_F, 'clamp(44px,14vw,64px)', 'clamp(48px,15vw,56px)');
-const APP = { version: '1.82.0', dev: 'DgrD otrYAd', email: 'borys.horlynskyi@gmail.com', tg: 'namorovin' };
+const APP = { version: '1.83.0', dev: 'DgrD otrYAd', email: 'borys.horlynskyi@gmail.com', tg: 'namorovin' };
 const hostedPages = () => { try { return !!document.querySelector('link[rel="manifest"]') && /^https?:$/.test(window.location.protocol); } catch (e) { return false; } };
 const copyText = async t => { try { await navigator.clipboard.writeText(t); return true; } catch (e) { return false; } };
 /* ---------- Журнал ошибок: только на устройстве, без записей о тренировках. Пишет window.__logErr из index.html (работает и до запуска приложения) ---------- */
@@ -10289,6 +10289,34 @@ function muscleRest(sets, weightsOf, T) {
   });
   return out;
 }
+/* ---------- Что добавить мышце ----------
+   Подходы в неделю по программе, если сделать все тренировки. Доли те же, что на карте */
+const planSets = (st, m) => st.program.reduce((t, d) => t + d.exercises.reduce((n, e) => n + editSets(st, e) * ((mapWeights(e.id, e.name) || {})[m] || 0) / 100, 0), 0);
+/* Подходящие упражнения из библиотеки: мышца в них главная, в программе их ещё нет. Выше те, что меньше нагружают остальное
+   и делаются на оборудовании, которое уже есть в программе. Тяжёлое со штангой и трудное для новичка — ниже или совсем не предлагаем */
+const muscleIdeas = (st, m, n = 3) => {
+  const mine = st.program.flatMap(d => d.exercises).map(libFor).filter(Boolean), have = new Set(mine.map(l => l.id)), eqs = new Set(mine.map(l => l.eq));
+  const list = LIB.filter(l => l.w && !have.has(l.id) && !HARD_RE.test(l.id)).map(l => {
+    const w = mapWeights(null, i18t(l.name)) || {}, side = Object.keys(w).filter(k => k !== m && !CHEST_PARTS.includes(k) && w[k] >= 50 && !(CHEST_PARTS.includes(m) && k === 'chest')).length;
+    return { l, p: w[m] || 0, s: (w[m] || 0) / 100 - side * 0.1 + (eqs.has(l.eq) ? 0.15 : 0) - (HEAVY_RE.test(l.id) ? 0.4 : 0) };
+  }).filter(x => x.p >= 100).sort((a, b) => b.s - a.s).map(x => x.l);
+  const out = [];
+  list.forEach(l => { if (out.length < n && !HEAVY_RE.test(l.id) && !out.some(x => x.eq === l.eq)) out.push(l); });
+  list.forEach(l => { if (out.length < n && !out.includes(l)) out.push(l); });
+  return out;
+};
+/* В какой день: туда, где эта мышца уже работает больше всего, чтобы не ломать разделение по дням. Нигде не работает — в самый короткий */
+const muscleDay = (st, m) => {
+  const v = d => d.exercises.reduce((n, e) => n + ((mapWeights(e.id, e.name) || {})[m] || 0), 0);
+  const ds = st.program.map((d, i) => ({ d, i, v: v(d), n: d.exercises.length })), best = ds.slice().sort((a, b) => b.v - a.v || a.n - b.n || a.i - b.i)[0];
+  return best ? best.d.id : null;
+};
+/* Добавить в конец дня. Если тренировка этого дня на текущей неделе уже закончена, упражнение появится со следующей */
+const addToDay = (p, dayId, nx) => editProgState(p, p.progId || 'main', pr => pr.map(d => {
+  if (d.id !== dayId) return d;
+  const last = lastFinished(p, d);
+  return { ...d, exercises: [...d.exercises, { ...nx, ...(last ? { from: last + 1 } : {}) }] };
+}));
 /* Фигура: левая половина рисуется один раз и отражается. Мышца может состоять из нескольких пучков. */
 const BODY_LINE = 'M90.5 30C90.5 31.7 90.3 37.0 90.2 40C90.1 43.0 90.7 45.5 90 48C89.3 50.5 88.3 52.9 86 55C83.7 57.1 80.0 58.8 76 60.5C72.0 62.2 66.3 63.2 62 65C57.7 66.8 53.3 68.2 50 71C46.7 73.8 43.9 77.7 42 82C40.1 86.3 39.3 92.0 38.5 97C37.7 102.0 37.9 107.2 37 112C36.1 116.8 34.5 121.3 33 126C31.5 130.7 29.5 135.0 28 140C26.5 145.0 25.2 150.7 24 156C22.8 161.3 21.9 167.0 21 172C20.1 177.0 19.4 182.3 18.5 186C17.6 189.7 16.4 191.0 15.5 194C14.6 197.0 13.3 200.7 13 204C12.7 207.3 13.0 210.8 13.5 214C14.0 217.2 14.9 220.8 16 223C17.1 225.2 18.8 227.2 20 227C21.2 226.8 22.7 224.5 23.5 222C24.3 219.5 24.3 214.3 25 212C25.7 209.7 26.8 207.7 27.5 208C28.2 208.3 28.8 213.2 29.5 214C30.2 214.8 31.4 214.7 31.8 213C32.2 211.3 32.2 207.0 32.2 204C32.2 201.0 31.5 197.8 31.5 195C31.5 192.2 30.8 190.3 32 187C33.2 183.7 36.7 179.5 39 175C41.3 170.5 44.0 164.8 46 160C48.0 155.2 49.7 150.7 51 146C52.3 141.3 52.8 136.3 54 132C55.2 127.7 56.8 123.7 58 120C59.2 116.3 60.2 109.7 61 110C61.8 110.3 62.2 117.3 63 122C63.8 126.7 65.0 133.0 66 138C67.0 143.0 68.5 147.3 69 152C69.5 156.7 69.5 161.3 69 166C68.5 170.7 67.3 175.3 66 180C64.7 184.7 62.3 189.0 61 194C59.7 199.0 58.7 204.0 58 210C57.3 216.0 56.8 223.0 57 230C57.2 237.0 58.0 244.7 59 252C60.0 259.3 61.7 267.5 63 274C64.3 280.5 66.2 286.2 67 291C67.8 295.8 68.3 298.7 68 303C67.7 307.3 65.7 312.0 65 317C64.3 322.0 63.7 327.3 64 333C64.3 338.7 65.8 345.3 67 351C68.2 356.7 70.1 362.3 71 367C71.9 371.7 72.8 375.7 72.5 379C72.2 382.3 70.6 384.7 69 387C67.4 389.3 63.5 391.3 63 393C62.5 394.7 63.2 396.3 66 397C68.8 397.7 76.7 397.8 80 397C83.3 396.2 84.8 394.7 86 392C87.2 389.3 87.0 384.3 87 381C87.0 377.7 85.8 375.8 86 372C86.2 368.2 87.0 363.0 88 358C89.0 353.0 91.1 347.3 92 342C92.9 336.7 93.6 331.2 93.5 326C93.4 320.8 91.8 315.3 91.5 311C91.2 306.7 91.4 304.5 92 300C92.6 295.5 94.0 290.3 95 284C96.0 277.7 97.2 269.7 98 262C98.8 254.3 99.2 244.7 99.5 238C99.6 231.3 99.6 224.7 100 222';
 const BODY = BODY_LINE + 'L100 40.6L95.5 39.8C93.4 38 91.6 35 90.3 31.5Z';
@@ -11337,7 +11365,7 @@ function LoadList({ day, going, goals, onSel, val }) {
   );
 }
 /* Карточка мышцы: встаёт на место списка */
-function MuscleCard({ avg, day, exName, onClose, onSel, sel, st, val, vols }) {
+function MuscleCard({ avg, day, exName, onClose, onSel, sel, setSt, st, val, vols }) {
   const part = CHEST_PARTS.includes(sel) ? sel : null, id = part ? 'chest' : sel, o = vols[id];
   const ref = useRef(null);
   /* Сдвигаем экран ровно настолько, чтобы была видна шапка карточки: фигура должна оставаться под рукой */
@@ -11401,9 +11429,10 @@ function MuscleCard({ avg, day, exName, onClose, onSel, sel, st, val, vols }) {
       ) : (
         <div className="text-[13px] t-sec mt-3">
           {i18t("This muscle wasn't trained in the selected period.")}
-          <div className="mt-1">{tips.length > 0 ? <>{i18t("In your program it's trained by:")}{' '}<span className="t-pri">{tips.map(t => t.x.name).join(', ')}</span>.</> : RQ('В вашей программе нет упражнений на неё. Добавить можно на вкладке «Программа».', 'Your program has no exercises for it. You can add one on the Program tab.')}</div>
+          <div className="mt-1">{tips.length > 0 ? <>{i18t("In your program it's trained by:")}{' '}<span className="t-pri">{tips.map(t => t.x.name).join(', ')}</span>.</> : RQ('В вашей программе нет упражнений на неё.', 'Your program has no exercises for it.')}</div>
         </div>
       )}
+      <MuscleAdd key={sel} id={sel} st={st} setSt={setSt} />
     </div>
   );
 }
@@ -11411,7 +11440,7 @@ function MuscleCard({ avg, day, exName, onClose, onSel, sel, st, val, vols }) {
    weeks — на сколько недель делить подходы периода */
 /* going — неделя ещё идёт: показываем сделанное, но не говорим «мало» */
 const mapMode = { v: 'load' }; /* выбранный режим помним, пока приложение открыто */
-function LoadMapBlock({ all, T, day: oneDay, going, exName, scope, selM, setSelM, st, unmapped, vols, weeks, work }) {
+function LoadMapBlock({ all, T, day: oneDay, going, exName, scope, selM, setSelM, setSt, st, unmapped, vols, weeks, work }) {
   const [view, setView] = useState('front'), other = view === 'front' ? 'back' : 'front';
   const day = oneDay || !!going, avg = weeks > 1, side = v => v === 'front' ? i18t("Front") : i18t("Rear");
   const [mode, setMode0] = useState(mapMode.v), resting = mode === 'rest';
@@ -11446,7 +11475,7 @@ function LoadMapBlock({ all, T, day: oneDay, going, exName, scope, selM, setSelM
           </div>
         </div>
         {resting ? (selM ? <RestCard exName={exName} id={selM} onClose={() => setSelM(null)} rest={rest} /> : <RestDays rest={rest} st={st} />)
-          : selM ? <MuscleCard avg={avg} day={day} exName={exName} onClose={() => setSelM(null)} onSel={setSelM} sel={selM} st={st} val={val} vols={vols} />
+          : selM ? <MuscleCard setSt={setSt} avg={avg} day={day} exName={exName} onClose={() => setSelM(null)} onSel={setSelM} sel={selM} st={st} val={val} vols={vols} />
           : work.length > 0 ? <LoadList day={day} going={going} goals={goals} onSel={pick} val={val} />
           : <div className="mt-3 text-center text-[13px] t-sec">{scope.some(x => x.wu) ? i18t("Only working sets are highlighted.") : RQ('За этот период рабочих подходов нет. После тренировки мышцы подсветятся.', 'No working sets in this period. Muscles light up after a workout.')}</div>}
       </div>
@@ -11676,6 +11705,46 @@ function RestCard({ exName, id, onClose, rest }) {
         <div className="num">{RQ('Последняя нагрузка: ', 'Last trained: ')}{fmtD(o.last.d)}, {i18p("plural.sets", Math.max(1, Math.round(o.last.v)))}</div>
         <div className="text-[13px] t-sec mt-0.5 break-words">{o.last.ids.map(exName).join(', ')}</div>
       </> : <div className="t-sec">{RQ('За последние два месяца подходов на неё не было.', 'No sets for it in the last two months.')}</div>}</div>
+    </div>
+  );
+}
+/* Блок «Что добавить» в карточке мышцы */
+function MuscleAdd({ id, setSt, st }) {
+  const whole = CHEST_PARTS.includes(id) ? 'chest' : id;
+  const plan = Math.round(planSets(st, whole) * 10) / 10, low = plan < LOAD_GOAL && !NO_GOAL.includes(id);
+  const [open, setOpen] = useState(low);
+  const [dayId, setDayId] = useState(() => muscleDay(st, id));
+  /* список не пересчитываем после добавления: строка остаётся на месте с пометкой «Добавлено» */
+  const ideas = useMemo(() => muscleIdeas(st, id), [id]);
+  const day = st.program.find(d => d.id === dayId) || st.program[0];
+  if (!ideas.length || !day) return null;
+  const inProg = l => st.program.some(d => d.exercises.some(e => libFor(e) === l));
+  const add = l => {
+    const nx = { id: 'x' + uid(), name: i18t(l.name), step: l.step, note: '', lib: l.id }, last = lastFinished(st, day);
+    registerLib([{ exercises: [nx] }]);
+    undoable(tpl(last >= st.cycle * 10 + st.week ? RQ('«{e}» добавлено: {d}, со следующей тренировки', '“{e}” added: {d}, from the next workout') : RQ('«{e}» добавлено: {d}', '“{e}” added: {d}'), { e: nx.name, d: day.name }));
+    setSt(p => addToDay(p, day.id, nx));
+  };
+  return (
+    <div className="mt-3 pt-1" style={{ borderTop: '1px solid var(--border-subtle)' }}>
+      <button data-addopen="1" aria-expanded={open} onClick={() => setOpen(x => !x)} className="w-full min-h-[44px] flex items-center justify-between gap-3 text-start" style={tapStyle}>
+        <span className="min-w-0"><span className="block text-[15px] font-semibold">{RQ('Что добавить в программу', 'What to add to your program')}</span>
+          <span className="num block text-[13px] t-sec leading-snug">{tpl(NO_GOAL.includes(id) ? RQ('По программе подходов в неделю: {n}', 'Planned sets a week: {n}') : RQ('По программе подходов в неделю: {n}, ориентир {g}', 'Planned sets a week: {n}, guideline {g}'), { n: fmtN(plan), g: LOAD_GOAL })}</span></span>
+        <span className="shrink-0 t-sec flex" style={{ transform: open ? 'rotate(180deg)' : 'none', transition: 'transform var(--dur) var(--ease)' }}><Icon n="chevd" size={18} /></span>
+      </button>
+      <Reveal open={open}>
+        {st.program.length > 1 && <div className="flex flex-wrap gap-2 pt-1 pb-1" role="radiogroup" aria-label={RQ('В какую тренировку', 'Which workout')}>
+          {st.program.map(d => <button key={d.id} data-addday={d.id} role="radio" aria-checked={d.id === day.id} onClick={() => setDayId(d.id)} className={'h-10 max-w-full px-3.5 rounded-full text-[13px] font-semibold ' + (d.id === day.id ? 'seg-on' : 'bg-[var(--bg-control)] t-sec')} style={tapStyle}><span className="block truncate">{d.name}</span></button>)}
+        </div>}
+        <div className="divide-y divide-[color:var(--border-subtle)]">
+          {ideas.map(l => { const on = inProg(l); return (
+            <div key={l.id} data-idea={l.id} className="py-2.5 flex items-center gap-3">
+              <span className="min-w-0 flex-1"><span className="block text-[14px] font-medium leading-snug break-words" style={{ hyphens: 'auto' }}>{i18t(l.name)}</span><span className="block text-[13px] t-sec">{i18t(EQ_KEYS[l.eq])}</span></span>
+              {on ? <span className="shrink-0 h-10 px-3 inline-flex items-center gap-1.5 text-[13px] font-semibold" style={{ color: 'var(--accent)' }}><Icon n="check" size={15} />{RQ('Добавлено', 'Added')}</span>
+                : <button onClick={() => add(l)} aria-label={i18t("Add") + ': ' + i18t(l.name)} className="shrink-0 h-10 px-4 rounded-full text-[13px] font-semibold" style={btnSoft}>{i18t("Add")}</button>}
+            </div>); })}
+        </div>
+      </Reveal>
     </div>
   );
 }
@@ -12098,7 +12167,7 @@ function StatsTab({ st, setSt }) {
           <PeriodExercisesBlock exName={exName} exRows={exRows} maxExTon={maxExTon} />
         )),
           A('map', i18t("Load map"), 'activity', tl.map, (
-          <LoadMapBlock all={all} T={T} day={period === 'day'} going={period === 'week' && wkNow.plan > 0 && wkNow.wo.length < wkNow.plan && T < addDays(mon, 6) ? [wkNow.wo.length, wkNow.plan] : null} exName={exName} scope={scope} selM={selM} setSelM={setSelM} st={st} unmapped={unmapped} vols={mapVols} weeks={mapWeeks} work={work} />
+          <LoadMapBlock setSt={setSt} all={all} T={T} day={period === 'day'} going={period === 'week' && wkNow.plan > 0 && wkNow.wo.length < wkNow.plan && T < addDays(mon, 6) ? [wkNow.wo.length, wkNow.plan] : null} exName={exName} scope={scope} selM={selM} setSelM={setSelM} st={st} unmapped={unmapped} vols={mapVols} weeks={mapWeeks} work={work} />
         )),
           A('bal', i18t("Movement balance"), 'swap', tl.bal, (
           <BalanceBlock pullV={pullV} pushPct={pushPct} pushV={pushV} />
