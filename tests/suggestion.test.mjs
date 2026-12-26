@@ -1,0 +1,151 @@
+import { test, describe, beforeEach } from 'node:test';
+import assert from 'node:assert/strict';
+import { suggestion, applyPer } from './load-app.mjs';
+
+// Цикл по умолчанию: неделя 1 — 10–12 повторов, неделя 2 — 7–9, неделя 3 — 4–6.
+const EX = { id: 'e1', name: 'Bench', step: 2.5 };
+const set = (w, r, rir = 2, more = {}) => ({ w, r, rir, done: true, d: null, wu: false, ...more });
+const log = (sets, more = {}) => ({ ...more, sets });
+const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, `${a} вместо ${b}`);
+
+beforeEach(() => applyPer(null));
+
+describe('suggestion: прогрессия', () => {
+  // Неделя 2, поэтому правило «старт цикла» не вмешивается.
+  const next = (sets, ex = EX) => suggestion({ '1|2|e1': log(sets) }, 2, 2, ex);
+
+  test('без истории подсказки нет', () => {
+    assert.equal(suggestion({}, 1, 1, EX), null);
+    assert.equal(suggestion({}, 2, 2, EX), null);
+  });
+
+  test('все подходы на верхней границе с запасом: вес + шаг, повторы с нижней границы', () => {
+    const s = next([set(60, 9), set(60, 9, 1), set(60, 10)]);
+    assert.equal(s.kind, 'up');
+    assert.equal(s.hit, true);
+    assert.equal(s.base, 60);
+    assert.equal(s.next, 62.5);
+    assert.equal(s.reps, 7);
+    assert.equal(s.cycle, 1);
+  });
+
+  test('шаг берётся из упражнения', () => {
+    near(next([set(60, 9)], { ...EX, step: 1.5 }).next, 61.5);
+  });
+
+  test('верхняя граница не во всех подходах: тот же вес, +1 повтор к худшему', () => {
+    const s = next([set(60, 9), set(60, 8), set(60, 7)]);
+    assert.equal(s.kind, 'rep');
+    assert.equal(s.next, 60);
+    assert.equal(s.reps, 8);
+  });
+
+  test('верхняя граница, но один подход до отказа: вес не растёт', () => {
+    const s = next([set(60, 9, 2), set(60, 9, 0)]);
+    assert.equal(s.kind, 'hold');
+    assert.equal(s.next, 60);
+    assert.equal(s.reps, 9);
+  });
+
+  test('все подходы до отказа: вес не растёт', () => {
+    const s = next([set(60, 9, 0), set(60, 9, 0)]);
+    assert.equal(s.kind, 'hold');
+    assert.equal(s.next, 60);
+  });
+
+  test('повторы ниже диапазона: вес держим, цель не ниже нижней границы', () => {
+    const s = next([set(60, 8), set(60, 5)]);
+    assert.equal(s.kind, 'hold');
+    assert.equal(s.next, 60);
+    assert.equal(s.reps, 7);
+  });
+
+  test('без отметки RIR считается, что запас был 2', () => {
+    assert.equal(next([set(60, 9, null), set(60, 9, null)]).kind, 'up');
+  });
+
+  test('вес и повторы строкой, в том числе с запятой', () => {
+    assert.equal(next([set('62,5', '9')]).next, 65);
+  });
+});
+
+describe('suggestion: какая история учитывается', () => {
+  test('берётся та же неделя ближайшего прошлого цикла', () => {
+    const logs = { '1|2|e1': log([set(50, 9)]), '2|2|e1': log([set(60, 9)]), '3|1|e1': log([set(99, 9)]) };
+    const s = suggestion(logs, 3, 2, EX);
+    assert.equal(s.cycle, 2);
+    assert.equal(s.base, 60);
+  });
+
+  test('пропущенный цикл перешагивается', () => {
+    assert.equal(suggestion({ '1|2|e1': log([set(50, 9)]) }, 4, 2, EX).cycle, 1);
+  });
+
+  test('разминка, невыполненные и пустые подходы не учитываются', () => {
+    const s = suggestion({ '1|2|e1': log([
+      set(100, 9, 2, { wu: true }), set(90, 9, 2, { done: false }), set('', 9), set(80, 0), set(60, 9),
+    ]) }, 2, 2, EX);
+    assert.equal(s.base, 60);
+    assert.equal(s.sets.length, 1);
+  });
+
+  test('замены, облегчённые тренировки и разгрузки пропускаются', () => {
+    const logs = {
+      '1|2|e1': log([set(50, 9)]),
+      '2|2|e1': log([set(20, 9)], { sub: 'x' }),
+      '3|2|e1': log([set(30, 9)], { light: true }),
+      '4|2|e1': log([set(40, 9)]),
+    };
+    assert.equal(suggestion(logs, 5, 2, EX, new Set(['4|2'])).base, 50);
+  });
+
+  test('чужие упражнения не влияют', () => {
+    assert.equal(suggestion({ '1|2|e2': log([set(60, 9)]) }, 2, 2, EX), null);
+  });
+});
+
+describe('suggestion: старт нового цикла', () => {
+  test('без истории недели 1: 92,5% от пика последней недели с округлением до шага', () => {
+    const s = suggestion({ '1|3|e1': log([set(100, 5), set(95, 5)]) }, 2, 1, EX);
+    assert.equal(s.kind, 'start');
+    assert.equal(s.base, 100);
+    assert.equal(s.next, 92.5);
+    assert.equal(s.reps, 10);
+  });
+
+  test('с историей недели 1: не выше 95% пика', () => {
+    const s = suggestion({ '1|1|e1': log([set(95, 12)]), '1|3|e1': log([set(100, 5)]) }, 2, 1, EX);
+    assert.equal(s.kind, 'start');
+    assert.equal(s.next, 95);
+  });
+
+  test('обычная прогрессия ниже потолка не меняется', () => {
+    const s = suggestion({ '1|1|e1': log([set(80, 12)]), '1|3|e1': log([set(100, 5)]) }, 2, 1, EX);
+    assert.equal(s.kind, 'up');
+    assert.equal(s.next, 82.5);
+  });
+
+  test('последняя неделя с заменой или разгрузкой пиком не считается', () => {
+    assert.equal(suggestion({ '1|3|e1': log([set(100, 5)], { sub: 'x' }) }, 2, 1, EX), null);
+    assert.equal(suggestion({ '1|3|e1': log([set(100, 5)]) }, 2, 1, EX, new Set(['1|3'])), null);
+  });
+
+  test('плановая разгрузочная неделя пропускается: пик берётся с недели перед ней', () => {
+    applyPer({ preset: 'wave4' });
+    const s = suggestion({ '1|3|e1': log([set(100, 5)]), '1|4|e1': log([set(50, 10)]) }, 2, 1, EX);
+    assert.equal(s.base, 100);
+  });
+});
+
+describe('suggestion: найденные ошибки', () => {
+  test('облегчённая тренировка не должна занижать старт цикла', { todo: 'ОШИБКА 3: пик берётся и из тренировки с отметкой light' }, () => {
+    // Обычный вес недели 1 — 80 кг, на последней неделе была облегчённая тренировка с 40 кг.
+    const s = suggestion({ '1|1|e1': log([set(80, 12)]), '1|3|e1': log([set(40, 5)], { light: true }) }, 2, 1, EX);
+    assert.equal(s.next, 82.5);
+  });
+
+  test('подсказка веса не должна быть 0 кг', { todo: 'ОШИБКА 4: малый вес при крупном шаге округляется до нуля' }, () => {
+    const s = suggestion({ '1|3|e1': log([set(1, 5)]) }, 2, 1, EX);
+    assert.ok(s.next > 0, `предложено ${s.next} кг`);
+  });
+});
