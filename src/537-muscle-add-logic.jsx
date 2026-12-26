@@ -1,6 +1,20 @@
 /* ---------- Что добавить мышце ----------
    Подходы в неделю по программе, если сделать все тренировки. Доли те же, что на карте */
 const planSets = (st, m) => st.program.reduce((t, d) => t + d.exercises.reduce((n, e) => n + editSets(st, e) * ((mapWeights(e.id, e.name) || {})[m] || 0) / 100, 0), 0);
+/* Что добавят тренировки, которых на этой неделе ещё не было: подходы по мышцам и названия дней.
+   doneDays — id сделанных дней, doneSets — сколько рабочих подходов уже есть у упражнения. Начатая тренировка даёт только остаток */
+const weekAhead = (st, doneDays, doneSets) => {
+  const add = {}, days = [];
+  st.program.forEach(d => {
+    if (!d.exercises.length || doneDays.has(d.id)) return;
+    days.push(d.name);
+    d.exercises.forEach(e => {
+      const w = mapWeights(e.id, e.name), n = Math.max(0, editSets(st, e) - (doneSets[e.id] || 0)); if (!w || !n) return;
+      Object.keys(w).forEach(m => { add[m] = (add[m] || 0) + n * w[m] / 100; });
+    });
+  });
+  return { add, days };
+};
 /* Подходящие упражнения из библиотеки: мышца в них главная, в программе их ещё нет. Выше те, что меньше нагружают остальное
    и делаются на оборудовании, которое уже есть в программе. Тяжёлое со штангой и трудное для новичка — ниже или совсем не предлагаем */
 const muscleIdeas = (st, m, n = 3) => {
