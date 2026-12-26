@@ -19,7 +19,7 @@ const laterPlan = (exs, id, openOf) => {
   return { next, order: [...head, ...nb, ...ids, ...tail] };
 };
 /* Трудные для неподготовленного человека: сами не предлагаем, в библиотеке они есть */
-const HARD_RE = /nordic|sissy|swing|pistol|dragon|muscle-up|handstand|one-arm-p|single-leg-romanian/;
+const HARD_RE = /nordic|sissy|swing|pistol|dragon|muscle-up|handstand|one-arm-p|single-leg-romanian|copenhagen|power-clean|pike/;
 /* Похожие: те же мышцы, желательно на другом оборудовании; свои сохранённые замены — первыми */
 const busyAlts = (e, exs, n = 2) => {
   const w = exWeights(e.id, e.name); if (!w) return [];

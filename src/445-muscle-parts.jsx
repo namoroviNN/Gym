@@ -13,12 +13,12 @@ const bodyParts = (t, w) => {
   if (w.abs >= 100) o.obl = has(/велосипед|bicycle/) ? 60 : 30;
   if (has(/к подбородку|upright row/)) { o.traps = 60; delete o.upback; }
   else if (has(/y-raise/)) o.traps = 50;
-  else if (has(/станов|deadlift|kreuzheben|rack pull/) && !has(/румын|romanian|rum[aä]nisch|мертв/)) o.traps = 50;
+  else if (has(/станов|deadlift|kreuzheben|rack pull/) && !has(/румын|romanian|rum[aä]nisch|мертв|stiff|прямых ног/)) o.traps = 50;
   else if (w.upback >= 70 && w.biceps >= 30) o.traps = 50;
   else if (w.rdelt >= 100 && w.upback) o.traps = 30;
   if (has(/сумо|sumo/)) o.add = 50;
-  else if (w.quads >= 80 && w.glutes >= 40) o.add = 30;
-  if (has(/выпад|болгар|зашагив|на одной ноге|lunge|split squat|step-?up|single-leg (romanian|hip|leg press)/) && w.glutes) o.abd = 30;
+  else if (w.quads >= 80 && w.glutes >= 40) o.add = Math.max(o.add || 0, 30);
+  if (has(/выпад|болгар|зашагив|на одной ноге|lunge|split squat|step-?up|single-leg (romanian|hip|glute|leg press)/) && w.glutes) o.abd = 30;
   return o;
 };
 /* Помогающая работа есть почти в каждом приседе и тяге, поэтому в подходах за неделю у этих мышц считаем только прямую */
