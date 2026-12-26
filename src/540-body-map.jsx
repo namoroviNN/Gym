@@ -63,8 +63,8 @@ const NO_GOAL = ['fore', ...Object.keys(PARTS)];
 const mapName = m => m === 'chU' ? RQ('Верх груди', 'Upper chest') : m === 'chM' ? RQ('Середина груди', 'Middle chest') : m === 'chL' ? RQ('Низ груди', 'Lower chest') : PARTS[m] ? PARTS[m]() : MUSCLES[m];
 const CHEST_PARTS = ['chU', 'chM', 'chL'];
 const onSide = (view, m) => m === 'chest' ? view === 'front' : !!SHAPES[view][m];
-/* val — подходы по мышцам, по ним выбирается цвет; mini — уменьшенная картинка другой стороны, без нажатий */
-function BodyMap({ mini, view, val, sel, onSel }) {
+/* val — подходы по мышцам, по ним выбирается цвет; tone и label заменяют цвет и подпись, когда карта показывает не подходы; mini — уменьшенная картинка другой стороны, без нажатий */
+function BodyMap({ mini, view, val, sel, onSel, tone, label }) {
   const [foc, setFoc] = useState(null); /* рамка фокуса только при обходе с клавиатуры, от касания её нет */
   const both = (d, p) => <><path d={d} {...p} /><g transform={FLIP}><path d={d} {...p} /></g></>;
   const shade = 'mus-shade-' + view + (mini ? '-mini' : '');
@@ -79,11 +79,11 @@ function BodyMap({ mini, view, val, sel, onSel }) {
       <g fill="none" style={{ stroke: 'var(--sil-line)' }} strokeWidth="1.1" strokeLinejoin="round">{both(BODY_LINE)}{both(EAR)}<path d={HEAD} /></g>
       <g style={{ fill: 'var(--sil-fill)' }} opacity="0.6">{both(BODY_REST[view])}</g>
       {Object.keys(SHAPES[view]).map(id => {
-        const v = val(id), on = sel === id || (sel === 'chest' && CHEST_PARTS.includes(id)), near = on || (CHEST_PARTS.includes(sel) && CHEST_PARTS.includes(id)), line = on || foc === id, [, c, o] = LOAD_STEPS[loadStep(v)];
+        const v = val(id), on = sel === id || (sel === 'chest' && CHEST_PARTS.includes(id)), near = on || (CHEST_PARTS.includes(sel) && CHEST_PARTS.includes(id)), line = on || foc === id, [, c, o] = tone ? tone(id) : LOAD_STEPS[loadStep(v)];
         return (
-          <g key={id} {...(mini ? {} : { 'data-mus': id, role: 'button', tabIndex: 0 })} aria-label={mini ? undefined : mapName(id) + ': ' + i18t("{{n}} sets", { n: fmtN(v) })} aria-pressed={mini ? undefined : on} onKeyUp={e => { if (e.key === 'Tab') setFoc(id); }} onBlur={() => setFoc(null)} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSel(id); } }} style={{ cursor: 'pointer', outline: 'none', opacity: sel && !near && !line ? 0.45 : 1, transition: 'opacity var(--dur) var(--ease)' }}>
+          <g key={id} {...(mini ? {} : { 'data-mus': id, role: 'button', tabIndex: 0 })} aria-label={mini ? undefined : mapName(id) + ': ' + (label ? label(id) : i18t("{{n}} sets", { n: fmtN(v) }))} aria-pressed={mini ? undefined : on} onKeyUp={e => { if (e.key === 'Tab') setFoc(id); }} onBlur={() => setFoc(null)} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSel(id); } }} style={{ cursor: 'pointer', outline: 'none', opacity: sel && !near && !line ? 0.45 : 1, transition: 'opacity var(--dur) var(--ease)' }}>
             {both(SHAPES[view][id], { className: mini ? undefined : 'mus', style: { fill: c, fillOpacity: o, stroke: line ? 'var(--text-primary)' : 'none' }, strokeWidth: 1.8, strokeLinejoin: 'round' })}
-            {v > 0 && both(SHAPES[view][id], { className: mini ? undefined : 'mus', fill: `url(#${shade})`, pointerEvents: 'none' })}
+            {(tone || v > 0) && both(SHAPES[view][id], { className: mini ? undefined : 'mus', fill: `url(#${shade})`, pointerEvents: 'none' })}
           </g>
         );
       })}

@@ -243,7 +243,7 @@ const SET_FS = 'max(var(--fld),clamp(16px,4.6vw,17px))', SET_FS_F = 'max(var(--f
 /* Колонки строки подхода. Вес не уже, чем нужно числу «102,5» при этом размере цифр: место отдают повторы */
 const setCols = (n, fs, rir, ok) => n + ' minmax(calc(' + fs + '*2.95 + 6px),1fr) minmax(0,1fr) ' + rir + ' ' + ok;
 const SET_COLS = setCols('clamp(26px,8vw,32px)', SET_FS, 'clamp(42px,13vw,56px)', '48px'), SET_COLS_F = setCols('clamp(28px,8vw,36px)', SET_FS_F, 'clamp(44px,14vw,64px)', 'clamp(48px,15vw,56px)');
-const APP = { version: '1.81.0', dev: 'DgrD otrYAd', email: 'borys.horlynskyi@gmail.com', tg: 'namorovin' };
+const APP = { version: '1.82.0', dev: 'DgrD otrYAd', email: 'borys.horlynskyi@gmail.com', tg: 'namorovin' };
 const hostedPages = () => { try { return !!document.querySelector('link[rel="manifest"]') && /^https?:$/.test(window.location.protocol); } catch (e) { return false; } };
 const copyText = async t => { try { await navigator.clipboard.writeText(t); return true; } catch (e) { return false; } };
 /* ---------- Журнал ошибок: только на устройстве, без записей о тренировках. Пишет window.__logErr из index.html (работает и до запуска приложения) ---------- */
@@ -10263,6 +10263,32 @@ const mapWeights = (id, name) => {
   return Object.keys(o).length ? o : null;
 };
 
+/* ---------- Отдых мышц ----------
+   Примерная оценка по дням: сколько рабочих подходов получила мышца и сколько дней прошло. Помогающая работа считается частично.
+   До 3 подходов — день отдыха, до 8 — два, больше — три. Если мышцу нагрузили раньше срока, недоотдохнувшая часть прибавляется к новой. */
+const restDays = v => v < 3 ? 1 : v <= 8 ? 2 : 3;
+/* sets — все подходы дневника, weightsOf — доли мышц упражнения. Ответ по мышце: через сколько дней готова (left) и что было в последний раз */
+function muscleRest(sets, weightsOf, T) {
+  const from = addDays(T, -60), by = {}, out = {};
+  sets.forEach(s => {
+    if (s.wu || !s.d || s.d < from || s.d > T) return;
+    const w = weightsOf(s.id); if (!w) return;
+    Object.keys(w).forEach(m => {
+      const days = by[m] || (by[m] = {}), o = days[s.d] || (days[s.d] = { v: 0, ids: [] });
+      o.v += w[m] / 100; if (!o.ids.includes(s.id)) o.ids.push(s.id);
+    });
+  });
+  Object.keys(by).forEach(m => {
+    let load = 0, need = 0, last = null;
+    Object.keys(by[m]).sort().forEach(d => {
+      const o = by[m][d]; if (o.v < 0.95) return; /* меньше подхода отдых не сдвигает */
+      const gone = last ? dayDiff(last.d, d) : 0, rest = last && gone < need ? load * (need - gone) / need : 0;
+      load = rest + o.v; need = restDays(load); last = { d, v: o.v, ids: o.ids };
+    });
+    if (last) out[m] = { left: Math.max(0, need - dayDiff(last.d, T)), ago: dayDiff(last.d, T), last };
+  });
+  return out;
+}
 /* Фигура: левая половина рисуется один раз и отражается. Мышца может состоять из нескольких пучков. */
 const BODY_LINE = 'M90.5 30C90.5 31.7 90.3 37.0 90.2 40C90.1 43.0 90.7 45.5 90 48C89.3 50.5 88.3 52.9 86 55C83.7 57.1 80.0 58.8 76 60.5C72.0 62.2 66.3 63.2 62 65C57.7 66.8 53.3 68.2 50 71C46.7 73.8 43.9 77.7 42 82C40.1 86.3 39.3 92.0 38.5 97C37.7 102.0 37.9 107.2 37 112C36.1 116.8 34.5 121.3 33 126C31.5 130.7 29.5 135.0 28 140C26.5 145.0 25.2 150.7 24 156C22.8 161.3 21.9 167.0 21 172C20.1 177.0 19.4 182.3 18.5 186C17.6 189.7 16.4 191.0 15.5 194C14.6 197.0 13.3 200.7 13 204C12.7 207.3 13.0 210.8 13.5 214C14.0 217.2 14.9 220.8 16 223C17.1 225.2 18.8 227.2 20 227C21.2 226.8 22.7 224.5 23.5 222C24.3 219.5 24.3 214.3 25 212C25.7 209.7 26.8 207.7 27.5 208C28.2 208.3 28.8 213.2 29.5 214C30.2 214.8 31.4 214.7 31.8 213C32.2 211.3 32.2 207.0 32.2 204C32.2 201.0 31.5 197.8 31.5 195C31.5 192.2 30.8 190.3 32 187C33.2 183.7 36.7 179.5 39 175C41.3 170.5 44.0 164.8 46 160C48.0 155.2 49.7 150.7 51 146C52.3 141.3 52.8 136.3 54 132C55.2 127.7 56.8 123.7 58 120C59.2 116.3 60.2 109.7 61 110C61.8 110.3 62.2 117.3 63 122C63.8 126.7 65.0 133.0 66 138C67.0 143.0 68.5 147.3 69 152C69.5 156.7 69.5 161.3 69 166C68.5 170.7 67.3 175.3 66 180C64.7 184.7 62.3 189.0 61 194C59.7 199.0 58.7 204.0 58 210C57.3 216.0 56.8 223.0 57 230C57.2 237.0 58.0 244.7 59 252C60.0 259.3 61.7 267.5 63 274C64.3 280.5 66.2 286.2 67 291C67.8 295.8 68.3 298.7 68 303C67.7 307.3 65.7 312.0 65 317C64.3 322.0 63.7 327.3 64 333C64.3 338.7 65.8 345.3 67 351C68.2 356.7 70.1 362.3 71 367C71.9 371.7 72.8 375.7 72.5 379C72.2 382.3 70.6 384.7 69 387C67.4 389.3 63.5 391.3 63 393C62.5 394.7 63.2 396.3 66 397C68.8 397.7 76.7 397.8 80 397C83.3 396.2 84.8 394.7 86 392C87.2 389.3 87.0 384.3 87 381C87.0 377.7 85.8 375.8 86 372C86.2 368.2 87.0 363.0 88 358C89.0 353.0 91.1 347.3 92 342C92.9 336.7 93.6 331.2 93.5 326C93.4 320.8 91.8 315.3 91.5 311C91.2 306.7 91.4 304.5 92 300C92.6 295.5 94.0 290.3 95 284C96.0 277.7 97.2 269.7 98 262C98.8 254.3 99.2 244.7 99.5 238C99.6 231.3 99.6 224.7 100 222';
 const BODY = BODY_LINE + 'L100 40.6L95.5 39.8C93.4 38 91.6 35 90.3 31.5Z';
@@ -10328,8 +10354,8 @@ const NO_GOAL = ['fore', ...Object.keys(PARTS)];
 const mapName = m => m === 'chU' ? RQ('Верх груди', 'Upper chest') : m === 'chM' ? RQ('Середина груди', 'Middle chest') : m === 'chL' ? RQ('Низ груди', 'Lower chest') : PARTS[m] ? PARTS[m]() : MUSCLES[m];
 const CHEST_PARTS = ['chU', 'chM', 'chL'];
 const onSide = (view, m) => m === 'chest' ? view === 'front' : !!SHAPES[view][m];
-/* val — подходы по мышцам, по ним выбирается цвет; mini — уменьшенная картинка другой стороны, без нажатий */
-function BodyMap({ mini, view, val, sel, onSel }) {
+/* val — подходы по мышцам, по ним выбирается цвет; tone и label заменяют цвет и подпись, когда карта показывает не подходы; mini — уменьшенная картинка другой стороны, без нажатий */
+function BodyMap({ mini, view, val, sel, onSel, tone, label }) {
   const [foc, setFoc] = useState(null); /* рамка фокуса только при обходе с клавиатуры, от касания её нет */
   const both = (d, p) => <><path d={d} {...p} /><g transform={FLIP}><path d={d} {...p} /></g></>;
   const shade = 'mus-shade-' + view + (mini ? '-mini' : '');
@@ -10344,11 +10370,11 @@ function BodyMap({ mini, view, val, sel, onSel }) {
       <g fill="none" style={{ stroke: 'var(--sil-line)' }} strokeWidth="1.1" strokeLinejoin="round">{both(BODY_LINE)}{both(EAR)}<path d={HEAD} /></g>
       <g style={{ fill: 'var(--sil-fill)' }} opacity="0.6">{both(BODY_REST[view])}</g>
       {Object.keys(SHAPES[view]).map(id => {
-        const v = val(id), on = sel === id || (sel === 'chest' && CHEST_PARTS.includes(id)), near = on || (CHEST_PARTS.includes(sel) && CHEST_PARTS.includes(id)), line = on || foc === id, [, c, o] = LOAD_STEPS[loadStep(v)];
+        const v = val(id), on = sel === id || (sel === 'chest' && CHEST_PARTS.includes(id)), near = on || (CHEST_PARTS.includes(sel) && CHEST_PARTS.includes(id)), line = on || foc === id, [, c, o] = tone ? tone(id) : LOAD_STEPS[loadStep(v)];
         return (
-          <g key={id} {...(mini ? {} : { 'data-mus': id, role: 'button', tabIndex: 0 })} aria-label={mini ? undefined : mapName(id) + ': ' + i18t("{{n}} sets", { n: fmtN(v) })} aria-pressed={mini ? undefined : on} onKeyUp={e => { if (e.key === 'Tab') setFoc(id); }} onBlur={() => setFoc(null)} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSel(id); } }} style={{ cursor: 'pointer', outline: 'none', opacity: sel && !near && !line ? 0.45 : 1, transition: 'opacity var(--dur) var(--ease)' }}>
+          <g key={id} {...(mini ? {} : { 'data-mus': id, role: 'button', tabIndex: 0 })} aria-label={mini ? undefined : mapName(id) + ': ' + (label ? label(id) : i18t("{{n}} sets", { n: fmtN(v) }))} aria-pressed={mini ? undefined : on} onKeyUp={e => { if (e.key === 'Tab') setFoc(id); }} onBlur={() => setFoc(null)} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSel(id); } }} style={{ cursor: 'pointer', outline: 'none', opacity: sel && !near && !line ? 0.45 : 1, transition: 'opacity var(--dur) var(--ease)' }}>
             {both(SHAPES[view][id], { className: mini ? undefined : 'mus', style: { fill: c, fillOpacity: o, stroke: line ? 'var(--text-primary)' : 'none' }, strokeWidth: 1.8, strokeLinejoin: 'round' })}
-            {v > 0 && both(SHAPES[view][id], { className: mini ? undefined : 'mus', fill: `url(#${shade})`, pointerEvents: 'none' })}
+            {(tone || v > 0) && both(SHAPES[view][id], { className: mini ? undefined : 'mus', fill: `url(#${shade})`, pointerEvents: 'none' })}
           </g>
         );
       })}
@@ -11384,38 +11410,47 @@ function MuscleCard({ avg, day, exName, onClose, onSel, sel, st, val, vols }) {
 /* Карта нагрузки: одна крупная фигура, другая сторона — в углу и служит переключателем; под ними список или карточка мышцы.
    weeks — на сколько недель делить подходы периода */
 /* going — неделя ещё идёт: показываем сделанное, но не говорим «мало» */
-function LoadMapBlock({ day: oneDay, going, exName, scope, selM, setSelM, st, unmapped, vols, weeks, work }) {
+const mapMode = { v: 'load' }; /* выбранный режим помним, пока приложение открыто */
+function LoadMapBlock({ all, T, day: oneDay, going, exName, scope, selM, setSelM, st, unmapped, vols, weeks, work }) {
   const [view, setView] = useState('front'), other = view === 'front' ? 'back' : 'front';
   const day = oneDay || !!going, avg = weeks > 1, side = v => v === 'front' ? i18t("Front") : i18t("Rear");
-  const pick = id => { if (!onSide(view, id)) setView(other); setSelM(p => p === id ? null : id); };
+  const [mode, setMode0] = useState(mapMode.v), resting = mode === 'rest';
+  const setMode = m => { mapMode.v = m; setMode0(m); if (CHEST_PARTS.includes(selM)) setSelM('chest'); };
+  const rest = useMemo(() => resting ? muscleRest(all, id => mapWeights(baseId(id), exName(baseId(id))), T) : {}, [resting, all, st.program, st.programs, T]);
+  const look = resting ? { tone: m => REST_STEPS[Math.min(2, restLeft(rest, m))], label: m => restWhen(restLeft(rest, m)) } : {};
+  const pick = id0 => { const id = resting && CHEST_PARTS.includes(id0) ? 'chest' : id0; if (!onSide(view, id)) setView(other); setSelM(p => p === id ? null : id); };
   const flip = () => { if (selM && !onSide(other, selM)) setSelM(null); setView(other); };
   const val = m => vols[m] ? Math.round(vols[m].v / weeks * 10) / 10 : 0;
   const goals = useMemo(() => new Set(st.program.flatMap(d => d.exercises).flatMap(x => { const w = mapWeights(x.id, x.name) || {}; return NO_GOAL.filter(m => w[m] >= 100); })), [st.program]);
   return (
     <section className={cardCls + " p-4"}>
       <h2 className="text-[17px] font-semibold">{i18t("Load map")}</h2>
-      <div className="text-[13px] t-sec">{avg ? RQ('Рабочие подходы на мышцу, в среднем за неделю. Помогающие мышцы считаются частично.', 'Working sets per muscle, weekly average. Supporting muscles count partially.') : RQ('Рабочие подходы на мышцу. Помогающие мышцы считаются частично.', 'Working sets per muscle. Supporting muscles count partially.')}</div>
+      <div className="seg p-1 mt-2 mb-3 flex gap-1" role="radiogroup" aria-label={RQ('Что показывает карта', 'What the map shows')}>
+        {[['load', RQ('Нагрузка', 'Load')], ['rest', RQ('Отдых', 'Recovery')]].map(([m, l]) => <button key={m} data-mode={m} role="radio" aria-checked={mode === m} onClick={() => setMode(m)} className={'flex-1 h-11 rounded-[var(--radius-control)] text-[14px] font-semibold ' + (mode === m ? 'seg-on' : 'seg-off')}>{l}</button>)}
+      </div>
+      <div className="text-[13px] t-sec">{resting ? RQ('Когда мышцу снова можно нагружать. Примерная оценка по числу подходов и дням после них. Если мышца болит, дайте ей ещё день.', 'When a muscle is ready again. A rough estimate from sets and days since. If a muscle is sore, give it another day.') : avg ? RQ('Рабочие подходы на мышцу, в среднем за неделю. Помогающие мышцы считаются частично.', 'Working sets per muscle, weekly average. Supporting muscles count partially.') : RQ('Рабочие подходы на мышцу. Помогающие мышцы считаются частично.', 'Working sets per muscle. Supporting muscles count partially.')}</div>
       <div data-keep="1">
         {/* data-nodrag: долгое нажатие на фигуру выбирает мышцу, а не поднимает всю карточку */}
         <div data-nodrag="1" className="mt-3 flex justify-center items-start gap-2">
-          <div key={view} className="enter flex-1 min-w-0 max-w-[260px]"><BodyMap view={view} val={val} sel={selM} onSel={pick} /></div>
+          <div key={view} className="enter flex-1 min-w-0 max-w-[260px]"><BodyMap view={view} val={val} sel={selM} onSel={pick} {...look} /></div>
           <div className="shrink-0 w-[78px]">
             <button data-flip={other} onClick={flip} aria-label={view === 'front' ? RQ('Показать вид сзади', 'Show back view') : RQ('Показать вид спереди', 'Show front view')} className="w-full px-1.5 pt-2 pb-1.5 rounded-[var(--radius-control)] bg-[var(--bg-control)] text-[13px] t-sec" style={{ border: '1px solid var(--border-subtle)' }}>
-              <BodyMap mini view={other} val={val} />
+              <BodyMap mini view={other} val={val} {...look} />
               <span className="block mt-1">{side(other)}</span>
             </button>
             <div className="mt-4 grid gap-2 pl-1.5 text-[12px] t-sec">
-              {LOAD_STEPS.map(([l, c, o]) => (
+              {(resting ? REST_STEPS.map(([l, c, o]) => [l(), c, o]) : LOAD_STEPS).map(([l, c, o]) => (
                 <span key={l} className="num flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ background: c, opacity: o, boxShadow: 'inset 0 0 0 1px var(--sil-line)' }} />{l}</span>
               ))}
             </div>
           </div>
         </div>
-        {selM ? <MuscleCard avg={avg} day={day} exName={exName} onClose={() => setSelM(null)} onSel={setSelM} sel={selM} st={st} val={val} vols={vols} />
+        {resting ? (selM ? <RestCard exName={exName} id={selM} onClose={() => setSelM(null)} rest={rest} /> : <RestDays rest={rest} st={st} />)
+          : selM ? <MuscleCard avg={avg} day={day} exName={exName} onClose={() => setSelM(null)} onSel={setSelM} sel={selM} st={st} val={val} vols={vols} />
           : work.length > 0 ? <LoadList day={day} going={going} goals={goals} onSel={pick} val={val} />
           : <div className="mt-3 text-center text-[13px] t-sec">{scope.some(x => x.wu) ? i18t("Only working sets are highlighted.") : RQ('За этот период рабочих подходов нет. После тренировки мышцы подсветятся.', 'No working sets in this period. Muscles light up after a workout.')}</div>}
       </div>
-      {unmapped.length > 0 && <div className="text-[13px] t-sec mt-2 text-center">{i18t("Not linked to muscles:")}{' '}{unmapped.map(exName).join(', ')}</div>}
+      {!resting && unmapped.length > 0 && <div className="text-[13px] t-sec mt-2 text-center">{i18t("Not linked to muscles:")}{' '}{unmapped.map(exName).join(', ')}</div>}
     </section>
   );
 }
@@ -11596,6 +11631,52 @@ function CycleVolumeBlock({ c, cur, fair, hasPrev, prev, st }) {
       )}
       {(!hasPrev || p == null) && <div className="text-[13px] t-sec mt-2">{hasPrev ? RQ('Одинаковых тренировок для сравнения пока нет.', 'No matching workouts to compare yet.') : i18t("Comparison will appear once the previous cycle has completed sets.")}</div>}
     </section>
+  );
+}
+/* ---------- Карта в режиме «Отдых»: когда мышцу снова можно нагружать ---------- */
+const REST_STEPS = [[() => RQ('Сегодня', 'Today'), 'var(--accent)', 1], [() => RQ('Завтра', 'Tomorrow'), 'var(--accent-mid)', 1], [() => RQ('Позже', 'Later'), 'var(--accent-mid)', 0.4]];
+const restLeft = (rest, m) => { const o = rest[CHEST_PARTS.includes(m) ? 'chest' : m]; return o ? o.left : 0; };
+const restWhen = n => n < 2 ? REST_STEPS[n][0]() : tpl(RQ('Через {n} дня', 'In {n} days'), { n });
+/* Тренировки программы: какие мышцы каждой ещё отдыхают. Смотрим только на основную работу */
+function RestDays({ rest, st }) {
+  const days = st.program.filter(d => d.exercises.length).map(d => {
+    const ms = new Set(); d.exercises.forEach(x => { const w = mapWeights(x.id, x.name) || {}; Object.keys(w).forEach(m => { if (w[m] >= 60 && !CHEST_PARTS.includes(m)) ms.add(m); }); });
+    return { d, known: ms.size > 0, wait: [...ms].filter(m => restLeft(rest, m) > 0).sort((a, b) => restLeft(rest, b) - restLeft(rest, a)) };
+  }).filter(x => x.known);
+  if (!days.length) return null;
+  return (
+    <div className="mt-4">
+      <h3 className="text-[15px] font-semibold">{RQ('Что можно тренировать сегодня', 'What you can train today')}</h3>
+      <div className="mt-1 divide-y divide-[color:var(--border-subtle)]">
+        {days.map(({ d, wait }) => (
+          <div key={d.id} data-restday={wait.length} className="py-2.5 flex items-start gap-3 text-[14px]">
+            <span className="mt-[5px] w-2.5 h-2.5 rounded-full shrink-0" aria-hidden="true" style={{ background: wait.length ? 'var(--accent-mid)' : 'var(--accent)', opacity: wait.length ? 0.4 : 1 }} />
+            <span className="min-w-0">
+              <span className="block font-medium leading-snug break-words">{d.name}</span>
+              <span className="block text-[13px] t-sec leading-snug">{wait.length ? RQ('Ещё отдыхают: ', 'Still resting: ') + wait.map(m => lowCase(mapName(m))).join(', ') : RQ('Все основные мышцы отдохнули', 'All main muscles are rested')}</span>
+            </span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+function RestCard({ exName, id, onClose, rest }) {
+  const o = rest[id], n = o ? o.left : 0;
+  return (
+    <div className="enter mt-4 rounded-[var(--radius-card)] bg-[var(--bg-card)] p-4" style={{ border: '1px solid var(--border-accent)' }} role="region" aria-label={i18t("Muscle: ") + mapName(id)}>
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <div className="text-[18px] font-semibold leading-tight break-words">{mapName(id)}</div>
+          <div className="text-[14px] mt-0.5" style={{ color: n ? 'var(--text-secondary)' : 'var(--accent)' }}>{n ? RQ('Можно нагружать: ', 'Ready to train: ') + lowCase(restWhen(n)) : RQ('Можно нагружать сегодня', 'Ready to train today')}</div>
+        </div>
+        <button aria-label={i18t("Close muscle card")} onClick={onClose} className="shrink-0 w-11 h-11 -mt-1 -mr-1 rounded-[var(--radius-control)] bg-[var(--bg-control)] t-sec flex items-center justify-center"><Icon n="x" size={17} /></button>
+      </div>
+      <div className="mt-3 text-[14px] leading-snug">{o ? <>
+        <div className="num">{RQ('Последняя нагрузка: ', 'Last trained: ')}{fmtD(o.last.d)}, {i18p("plural.sets", Math.max(1, Math.round(o.last.v)))}</div>
+        <div className="text-[13px] t-sec mt-0.5 break-words">{o.last.ids.map(exName).join(', ')}</div>
+      </> : <div className="t-sec">{RQ('За последние два месяца подходов на неё не было.', 'No sets for it in the last two months.')}</div>}</div>
+    </div>
   );
 }
 /* ---------- Отчёт для AI-тренера ---------- */
@@ -12017,7 +12098,7 @@ function StatsTab({ st, setSt }) {
           <PeriodExercisesBlock exName={exName} exRows={exRows} maxExTon={maxExTon} />
         )),
           A('map', i18t("Load map"), 'activity', tl.map, (
-          <LoadMapBlock day={period === 'day'} going={period === 'week' && wkNow.plan > 0 && wkNow.wo.length < wkNow.plan && T < addDays(mon, 6) ? [wkNow.wo.length, wkNow.plan] : null} exName={exName} scope={scope} selM={selM} setSelM={setSelM} st={st} unmapped={unmapped} vols={mapVols} weeks={mapWeeks} work={work} />
+          <LoadMapBlock all={all} T={T} day={period === 'day'} going={period === 'week' && wkNow.plan > 0 && wkNow.wo.length < wkNow.plan && T < addDays(mon, 6) ? [wkNow.wo.length, wkNow.plan] : null} exName={exName} scope={scope} selM={selM} setSelM={setSelM} st={st} unmapped={unmapped} vols={mapVols} weeks={mapWeeks} work={work} />
         )),
           A('bal', i18t("Movement balance"), 'swap', tl.bal, (
           <BalanceBlock pullV={pullV} pushPct={pushPct} pushV={pushV} />
