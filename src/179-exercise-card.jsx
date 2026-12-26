@@ -4,6 +4,7 @@ function ExerciseCard({ askNow, busy, grip, gName, gripOpen, noLast, toggleGrip,
   /* подсказка о застое нужна до первого рабочего подхода; в переносе и у законченного её нет */
   const fold = () => { setCol(c => ({ ...c, [e.id]: true })); setMoreOpen(o => ({ ...o, [e.id]: false })); glideTo(() => cardRefs.current[e.id], Math.max(84, cardRefs.current[e.id] ? cardRefs.current[e.id].getBoundingClientRect().top : 84)); };
   const canStall = !sub && ssEditable && !sets.some(x => !x.wu && (x.done || x.was));
+  const bk = barKey(e, ec), [plOpen, setPlOpen] = useState(false);
   const light = !!ec.light, lone = day.exercises.length > 1 ? dsX.press(e.id) : {};
   if (isCol) return (
     <section key={e.id} data-donerow={e.id} data-sec={day.exercises[0] && day.exercises[0].id === e.id ? 'workout' : undefined} ref={el => { cardRefs.current[e.id] = el; dsX.itemRef(e.id)(el); }} {...lone} className={cardCls + " relative overflow-hidden"} style={{ ...dsX.pressStyle, borderColor: 'var(--border-accent)', ...(ssRun ? { boxShadow: 'inset 3px 0 0 var(--accent)' } : {}), ...(dsX.drag ? dsX.itemStyle(e.id) : {}) }}>
@@ -24,6 +25,7 @@ function ExerciseCard({ askNow, busy, grip, gName, gripOpen, noLast, toggleGrip,
               {allDone && <span className="pop h-7 flex items-center gap-1.5 text-[13px] font-bold ps-1 pe-3 rounded-full" role="status" style={{ background: 'var(--accent)', color: 'var(--on-accent)', boxShadow: '0 4px 14px var(--glow-accent)' }}><span className="w-5 h-5 rounded-full flex items-center justify-center" style={{ background: 'rgba(0,0,0,.18)' }}><Icon n="check" size={12} sw={3.2} /></span>{i18t("Completed")}</span>}
               <button onClick={() => toggleHist(e.id)} aria-hidden="true" tabIndex={-1} className="h-7 flex items-center gap-1 text-[13px] font-semibold px-2.5 rounded-full t-sec" style={{ ...tapStyle, background: histOpen[e.id] ? 'var(--accent-soft)' : 'var(--bg-control)', color: histOpen[e.id] ? 'var(--accent)' : undefined }}><Icon n="history" size={13} />{i18t("History")}</button>
               {!sub && <GripPill st={st} e={e} open={!!gripOpen[e.id]} onToggle={() => toggleGrip(e.id)} />}
+              {bk && <PlatesPill open={plOpen} onToggle={() => setPlOpen(o => !o)} />}
               {busy && <BusyPill open={busy.open} onToggle={busy.toggle} />}
               {sug && <PlanChip st={st} sug={sug} light={light} open={!!planOpen[e.id]} onToggle={() => setPlanOpen(o => ({ ...o, [e.id]: !o[e.id] }))} />}
             </div>
@@ -31,6 +33,7 @@ function ExerciseCard({ askNow, busy, grip, gName, gripOpen, noLast, toggleGrip,
             {busy && <BusyPanel e={e} exs={day.exercises} open={busy.open} next={busy.next} onLater={busy.later} onSub={busy.sub} />}
             <HistPanel items={histOpen[e.id] !== undefined ? exHistory(st, e, dispName, !!sub, grip) : []} open={!!histOpen[e.id]} onClose={() => toggleHist(e.id)} name={gName} extra={histOpen[e.id] ? <GoalSlot st={st} setSt={setSt} name={gName} /> : null} />
             {!sub && <GripPanel st={st} setSt={setSt} e={e} open={!!gripOpen[e.id]} onClose={() => toggleGrip(e.id)} />}
+            {bk && <PlatesPanel st={st} setSt={setSt} k={bk} c={ec} open={plOpen} onClose={() => setPlOpen(false)} />}
             <GoalLine st={st} name={gName} />
             <Reveal open={!!(techOpen[e.id] && libFor(e))}>{libFor(e) && (() => { const lb = libFor(e); return (
               <div className="mt-3 p-3 rounded-[var(--radius-control)] bg-[var(--bg-control)] flex gap-3">

@@ -243,7 +243,7 @@ const SET_FS = 'max(var(--fld),clamp(16px,4.6vw,17px))', SET_FS_F = 'max(var(--f
 /* Колонки строки подхода. Вес не уже, чем нужно числу «102,5» при этом размере цифр: место отдают повторы */
 const setCols = (n, fs, rir, ok) => n + ' minmax(calc(' + fs + '*2.95 + 6px),1fr) minmax(0,1fr) ' + rir + ' ' + ok;
 const SET_COLS = setCols('clamp(26px,8vw,32px)', SET_FS, 'clamp(42px,13vw,56px)', '48px'), SET_COLS_F = setCols('clamp(28px,8vw,36px)', SET_FS_F, 'clamp(44px,14vw,64px)', 'clamp(48px,15vw,56px)');
-const APP = { version: '1.77.7', dev: 'DgrD otrYAd', email: 'borys.horlynskyi@gmail.com', tg: 'namorovin' };
+const APP = { version: '1.78.0', dev: 'DgrD otrYAd', email: 'borys.horlynskyi@gmail.com', tg: 'namorovin' };
 const hostedPages = () => { try { return !!document.querySelector('link[rel="manifest"]') && /^https?:$/.test(window.location.protocol); } catch (e) { return false; } };
 const copyText = async t => { try { await navigator.clipboard.writeText(t); return true; } catch (e) { return false; } };
 /* ---------- Журнал ошибок: только на устройстве, без записей о тренировках. Пишет window.__logErr из index.html (работает и до запуска приложения) ---------- */
@@ -616,7 +616,7 @@ function sane(s) {
     programs[id] = { name: typeof q.name === 'string' ? q.name.slice(0, 60) : '', program: pr, cycle: cy, maxCycle: Math.max(cy, Math.floor(nm(q.maxCycle)) || 1), week: Math.min(normPer(q.per).w.length, Math.max(1, Math.round(Number(q.week)) || 1)), day: pr.some(x => x.id === q.day) ? q.day : pr[0].id, plan: q.plan && typeof q.plan === 'object' && !Array.isArray(q.plan) ? q.plan : {}, per: q.per && typeof q.per === 'object' ? normPer(q.per) : null };
   });
   registerLib(program); Object.keys(programs).forEach(k => registerLib(programs[k].program));
-  return { ...s, guide: typeof s.guide === 'boolean' ? s.guide : undefined, gRun: typeof s.gRun === 'string' ? s.gRun.slice(0, 80) : '', grips: normGrips(s.grips), ui: normUi(s.ui), sGoals: normSGoals(s.sGoals), deloads: normDeloads(s.deloads), dlSkip: typeof s.dlSkip === 'string' && s.dlSkip.length <= 60 ? s.dlSkip : '', mode: s.mode === 'cardio' ? 'cardio' : 'strength', cardio: normCardio(s.cardio), body: normBody(s.body), girth: normGirth(s.girth), cGoals: normGoals(s.cGoals), program, progId, progName: typeof s.progName === 'string' ? s.progName.slice(0, 60) : '', programs, logs, checkins: normCheckins(s.checkins), makeups: normMakeups(s.makeups), units: s.units === 'imperial' ? 'imperial' : 'metric', mkActive: typeof s.mkActive === 'string' ? s.mkActive : null, notes: Array.isArray(s.notes) ? s.notes.filter(n => n && typeof n === 'object') : [], cycle, maxCycle: Math.max(cycle, Math.floor(nm(s.maxCycle)) || 1), week: Math.min(normPer(s.per).w.length, Math.max(1, Math.round(Number(s.week)) || 1)), day: program.some(x => x.id === s.day) ? s.day : program[0].id };
+  return { ...s, guide: typeof s.guide === 'boolean' ? s.guide : undefined, gRun: typeof s.gRun === 'string' ? s.gRun.slice(0, 80) : '', grips: normGrips(s.grips), plates: normPlates(s.plates), ui: normUi(s.ui), sGoals: normSGoals(s.sGoals), deloads: normDeloads(s.deloads), dlSkip: typeof s.dlSkip === 'string' && s.dlSkip.length <= 60 ? s.dlSkip : '', mode: s.mode === 'cardio' ? 'cardio' : 'strength', cardio: normCardio(s.cardio), body: normBody(s.body), girth: normGirth(s.girth), cGoals: normGoals(s.cGoals), program, progId, progName: typeof s.progName === 'string' ? s.progName.slice(0, 60) : '', programs, logs, checkins: normCheckins(s.checkins), makeups: normMakeups(s.makeups), units: s.units === 'imperial' ? 'imperial' : 'metric', mkActive: typeof s.mkActive === 'string' ? s.mkActive : null, notes: Array.isArray(s.notes) ? s.notes.filter(n => n && typeof n === 'object') : [], cycle, maxCycle: Math.max(cycle, Math.floor(nm(s.maxCycle)) || 1), week: Math.min(normPer(s.per).w.length, Math.max(1, Math.round(Number(s.week)) || 1)), day: program.some(x => x.id === s.day) ? s.day : program[0].id };
 }
 /* ---------- Несколько открытых копий дневника ----------
    Иконка на экране и вкладка браузера (или две вкладки) пишут в одно хранилище. Чтобы копии не затирали друг друга:
@@ -1926,6 +1926,115 @@ function GripPanel({ st, setSt, e, open, onClose }) {
     </div></Reveal>
   );
 }
+/* ---------- Калькулятор блинов ----------
+   Для упражнений со штангой: какие блины надеть на каждую сторону, чтобы вышел вес подхода. Вес в дневнике — вместе с грифом.
+   st.plates = { kg: { bar: { упражнение: вес грифа }, own: [блины в зале] }, lbs: {…} }: наборы в кг и фунтах разные, поэтому хранятся отдельно и без пересчёта */
+const PLATES = { kg: { all: [25, 20, 15, 10, 5, 2.5, 1.25, 0.5], own: [25, 20, 15, 10, 5, 2.5, 1.25], bars: [20, 15, 10], ez: 10, trap: 25 }, lbs: { all: [45, 35, 25, 10, 5, 2.5, 1.25], own: [45, 35, 25, 10, 5, 2.5], bars: [45, 35, 25], ez: 25, trap: 55 } };
+const BAR_MAX = 100;
+/* одна сторона у рычага и Т-грифа, каретка Смита в каждом зале весит по-своему, диски щипком держат без грифа */
+const NO_BAR = ['T-bar row', 'Meadows row', 'Landmine press', 'Plate pinch hold'], EZ_BAR = ['EZ-bar curl', 'Preacher curl'];
+/* total — вес штанги, bar — гриф, own — какие блины есть (каждого сколько угодно), всё в одних единицах.
+   list — блины на сторону от тяжёлого к лёгкому, самым коротким набором; low и high — ближайший вес, который собрать можно (0 — нет такого) */
+function platesFor(total, bar, own) {
+  const out = { side: (total - bar) / 2, list: null, low: 0, high: 0 }, Q = 4; /* счёт в четвертях */
+  if (out.side < -0.001) return { ...out, high: bar };
+  const ps = own.map(p => Math.round(p * Q)).filter(p => p > 0).sort((a, b) => b - a), T = out.side * Q, lo = Math.floor(T + 0.01), end = lo + (ps[0] || 0) + 1;
+  const n = [0], take = [0];
+  for (let v = 1; v <= end; v++) { n[v] = Infinity; ps.forEach(p => { if (p <= v && n[v - p] + 1 < n[v]) { n[v] = n[v - p] + 1; take[v] = p; } }); }
+  if (Math.abs(T - lo) < 0.02 && n[lo] < Infinity) { out.list = []; for (let v = lo; v > 0; v -= take[v]) out.list.push(take[v] / Q); out.list.sort((a, b) => b - a); return out; }
+  let a = lo, b = lo + 1; while (n[a] === Infinity) a--; while (b <= end && n[b] === Infinity) b++;
+  out.low = bar + 2 * a / Q; out.high = b <= end ? bar + 2 * b / Q : 0;
+  return out;
+}
+function normPlates(o) {
+  const out = {};
+  ['kg', 'lbs'].forEach(u => {
+    const s = o && typeof o === 'object' ? o[u] : null; if (!s || typeof s !== 'object') return;
+    const bar = {}; if (s.bar && typeof s.bar === 'object') Object.keys(s.bar).slice(0, 500).forEach(k => { const v = Number(s.bar[k]); if (v > 0 && v <= BAR_MAX) bar[k] = v; });
+    const own = Array.isArray(s.own) ? PLATES[u].all.filter(p => s.own.includes(p)) : [];
+    out[u] = { bar, ...(own.length ? { own } : {}) };
+  });
+  return out;
+}
+/* Штанга ли это: '' — нет, иначе ключ, под которым запоминается гриф. Своё упражнение узнаём по названию. c — ctxOf упражнения */
+function barKey(e, c) {
+  const l = libFor(c.sub ? { name: c.dispName } : e), nm = String(c.dispName || '').trim().toLowerCase();
+  if (!l) return /штанг|barbell|langhantel/.test(nm) && !/смит|smith/.test(nm) ? 'c:' + nm.slice(0, 60) : '';
+  if (l.eq !== 'barbell' || NO_BAR.includes(l.name) || /smith/i.test(l.name)) return '';
+  return l.id + (c.grip === 'ez' ? '#ez' : '');
+}
+function barOf(st, key) {
+  const u = wUnit(), P = PLATES[u], own = ((st.plates || {})[u] || {}).bar || {};
+  return own[key] || (/#ez$/.test(key) || EZ_BAR.some(n => slugOf(n) === key) ? P.ez : key === slugOf('Trap bar deadlift') ? P.trap : P.bars[0]);
+}
+const platesOwn = st => ((st.plates || {})[wUnit()] || {}).own || PLATES[wUnit()].own;
+const setPlates = (setSt, f) => setSt(p => { const u = wUnit(), all = normPlates(p.plates), cur = all[u] || { bar: {} }; return { ...p, plates: { ...all, [u]: { ...cur, ...f(cur) } } }; });
+const barW = kg => (wUnit() === 'lbs' ? Math.round(kg * KG_LBS * 2) / 2 : num(kg));
+const setW = (c, s, i) => barW(num(s.w) || num(c.phWkg(s, i)));
+/* «Гриф 20 + по 15 на сторону» */
+const platesTxt = (w, bar, r) => !r.list ? (r.side < 0 ? RQ('Меньше веса грифа', 'Less than the bar itself') : RQ('Этими блинами не собрать', 'These plates can\'t make it'))
+  : r.list.length ? tpl(RQ('Гриф {b} + по {s} на сторону', 'Bar {b} + {s} per side'), { b: fmtN(bar), s: fmtN(r.side) }) : tpl(RQ('Пустой гриф {b}', 'Empty bar {b}'), { b: fmtN(bar) });
+/* Блины одной стороны, как они висят на грифе: тяжёлый ближе к середине */
+function PlateRow({ list }) {
+  const top = PLATES[wUnit()].all[0];
+  return (
+    <span role="img" aria-label={RQ('На сторону: ', 'Per side: ') + list.map(fmtN).join(' + ')} className="num flex items-center flex-wrap gap-0.5">
+      {list.map((p, i) => <span key={i} aria-hidden="true" className="rounded-[7px] flex items-center justify-center text-[12px] font-bold" style={{ minWidth: 24, paddingInline: 4, height: Math.round(24 + 18 * Math.sqrt(p / top)), background: 'var(--accent-soft)', color: 'var(--accent)', border: '1px solid var(--border-accent)' }}>{fmtN(p)}</span>)}
+    </span>
+  );
+}
+function PlatesBody({ st, setSt, k, c }) {
+  const P = PLATES[wUnit()], bar = barOf(st, k), own = platesOwn(st), [draft, setDraft] = useState(null);
+  const rows = []; c.sets.forEach((s, i) => { const w = setW(c, s, i), r = w > 0 && rows.find(x => x.w === w); if (r) r.on = r.on || i === c.curIdx; else if (w > 0) rows.push({ w, on: i === c.curIdx }); });
+  const setBar = v => { if (v > 0 && v <= BAR_MAX) setPlates(setSt, cur => ({ bar: { ...cur.bar, [k]: v } })); };
+  const flip = p => { const nx = P.all.filter(x => (x === p ? !own.includes(x) : own.includes(x))); if (nx.length) setPlates(setSt, () => ({ own: nx })); };
+  const chip = on => 'num h-10 min-w-11 px-3 rounded-full text-[14px] font-semibold ' + (on ? 'seg-on' : 'bg-[var(--bg-card)] t-sec');
+  const std = P.bars.includes(bar) ? P.bars : [bar, ...P.bars];
+  return (<>
+    {rows.length ? <ul className="divide-y divide-[color:var(--border-subtle)]">{rows.map(({ w, on }) => {
+      const r = platesFor(w, bar, own), near = [r.low, r.high].filter(x => x > 0);
+      return (
+        <li key={w} aria-current={on ? 'true' : undefined} className="py-2.5 flex items-center gap-3">
+          <span className="num shrink-0 text-[15px] font-bold" style={{ minWidth: 72, color: on ? 'var(--accent)' : undefined }}>{fmtN(w)} {wLab()}</span>
+          <span className="flex-1 min-w-0">
+            <span className="num block text-[14px] t-sec leading-snug">{platesTxt(w, bar, r)}</span>
+            {r.list && r.list.length > 0 && <span className="block mt-1.5"><PlateRow list={r.list} /></span>}
+            {!r.list && r.side >= 0 && near.length > 0 && <span className="num block text-[14px] leading-snug mt-0.5">{RQ('Ближайший вес: ', 'Nearest weight: ') + near.map(fmtN).join(RQ(' или ', ' or ')) + ' ' + wLab()}</span>}
+          </span>
+        </li>
+      );
+    })}</ul> : <p className="text-[14px] t-sec leading-snug py-1">{RQ('Укажите вес подхода, и здесь появятся блины на каждую сторону.', 'Enter a set weight to see the plates for each side.')}</p>}
+    <div className="text-[13px] t-sec mt-2">{RQ('Вес грифа, ', 'Bar weight, ') + wLab()}</div>
+    <div className="flex flex-wrap gap-2 mt-1.5" role="group" aria-label={RQ('Вес грифа, ', 'Bar weight, ') + wLab()}>
+      {std.map(v => <button key={v} aria-pressed={bar === v} onClick={() => { setDraft(null); setBar(v); }} className={chip(bar === v)} style={tapStyle}>{fmtN(v)}</button>)}
+      <input inputMode="decimal" enterKeyHint="done" autoComplete="off" aria-label={RQ('Свой вес грифа, ', 'Your own bar weight, ') + wLab()} placeholder={RQ('Свой', 'Own bar')} value={draft == null ? '' : draft} onChange={ev => { const t = cleanW(ev.target.value).slice(0, 5); setDraft(t); }} onBlur={() => { if (draft != null) { setBar(num(draft)); setDraft(null); } }} className="num h-10 w-20 rounded-full bg-[var(--bg-card)] px-3 text-center font-semibold" />
+    </div>
+    <div className="text-[13px] t-sec mt-3">{RQ('Какие блины есть в зале', 'Plates your gym has')}</div>
+    <div className="flex flex-wrap gap-2 mt-1.5" role="group" aria-label={RQ('Какие блины есть в зале', 'Plates your gym has')}>
+      {P.all.map(p => <button key={p} aria-pressed={own.includes(p)} onClick={() => flip(p)} className={chip(own.includes(p))} style={tapStyle}>{fmtN(p)}</button>)}
+    </div>
+  </>);
+}
+/* Кнопка и панель в карточке упражнения */
+function PlatesPill({ open, onToggle }) {
+  return <button data-plates="1" onClick={onToggle} aria-expanded={open} className="h-7 flex items-center gap-1 text-[13px] font-semibold px-2.5 rounded-full t-sec" style={{ ...tapStyle, background: open ? 'var(--accent-soft)' : 'var(--bg-control)', color: open ? 'var(--accent)' : undefined }}><Icon n="dumbbell" size={13} />{RQ('Блины', 'Plates')}</button>;
+}
+function PlatesPanel({ st, setSt, k, c, open, onClose }) {
+  useBack(onClose, open);
+  return <Reveal open={open}><div className="mt-3 p-3 rounded-[var(--radius-control)] bg-[var(--bg-control)]" onClick={ev => tapClose(ev, onClose)}><PlatesBody st={st} setSt={setSt} k={k} c={c} /></div></Reveal>;
+}
+/* Строка под весом в пошаговой тренировке и режиме одного упражнения: раскладка подхода i, по нажатию — та же панель */
+function PlatesLine({ st, setSt, e, c, i }) {
+  const [open, setOpen] = useState(false), k = barKey(e, c), s = c.sets[i];
+  if (!k || !s) return null;
+  const w = setW(c, s, i), bar = barOf(st, k);
+  return (
+    <div className="mt-2">
+      <button data-plates="1" onClick={() => setOpen(o => !o)} aria-expanded={open} className="num mx-auto min-h-10 px-3 text-[14px] font-semibold flex items-center gap-1" style={{ ...tapStyle, color: 'var(--accent)' }}>{w > 0 ? platesTxt(w, bar, platesFor(w, bar, platesOwn(st))) : RQ('Блины', 'Plates')}<span className="flex" style={{ transform: open ? 'rotate(180deg)' : 'none', transition: 'transform var(--t-open) var(--ease)' }}><Icon n="chevd" size={15} /></span></button>
+      <PlatesPanel st={st} setSt={setSt} k={k} c={c} open={open} onClose={() => setOpen(false)} />
+    </div>
+  );
+}
 function Ring({ value, color, size = 84, stroke = 10, children }) {
   const r = (size - stroke) / 2, c = 2 * Math.PI * r, v = Math.max(0, Math.min(1, value));
   return (
@@ -2994,6 +3103,7 @@ function GuideView({ odd, busyFor, restoreSub, st, setSt, day, wk, ci, last, set
             <GuideStep label={i18t("Repetitions")} onMinus={() => adjust(e, i, 'r', -1)} onPlus={() => adjust(e, i, 'r', 1)} down={i18t("Minus one rep")} up={i18t("Plus one rep")}>
               <input id="g-r" aria-label={i18t("Repetitions")} inputMode="numeric" className={inp} style={inSt} placeholder={c.phR(s, i)} value={s.r} onFocus={selAll} onBlur={() => odd.check(e, i, 'r')} onChange={ev => setField(e.id, i, { r: ev.target.value.replace(/[^0-9]/g, '').slice(0, 3) })} /></GuideStep>
           </div>
+          {showW && <PlatesLine key={e.id} st={st} setSt={setSt} e={e} c={c} i={i} />}
           <div className={ask1 ? 'mt-3' : ''}><OddAsk q={ask1} onFix={odd.fix} onOk={odd.ok} /></div>
           {!showW && <button onClick={() => setAddW(o => ({ ...o, [e.id]: true }))} className="mx-auto mt-2 h-10 px-3 text-[14px] font-semibold flex items-center gap-1 t-sec" style={tapStyle}><Icon n="plus" size={14} />{RQ('Добавить вес', 'Add weight')}</button>}
           <button onClick={done} data-gdone="1" className="mt-4 w-full h-14 rounded-[var(--radius-control)] text-[17px] font-bold flex items-center justify-center gap-2" style={{ ...tapStyle, ...btnPri }}><Icon n="check" size={20} sw={2.8} />{edit ? RQ('Сохранить', 'Save') : s.wu ? RQ('Разминка сделана', 'Warm-up done') : RQ('Подход сделан', 'Set done')}</button>
@@ -3106,6 +3216,7 @@ function ExerciseCard({ askNow, busy, grip, gName, gripOpen, noLast, toggleGrip,
   /* подсказка о застое нужна до первого рабочего подхода; в переносе и у законченного её нет */
   const fold = () => { setCol(c => ({ ...c, [e.id]: true })); setMoreOpen(o => ({ ...o, [e.id]: false })); glideTo(() => cardRefs.current[e.id], Math.max(84, cardRefs.current[e.id] ? cardRefs.current[e.id].getBoundingClientRect().top : 84)); };
   const canStall = !sub && ssEditable && !sets.some(x => !x.wu && (x.done || x.was));
+  const bk = barKey(e, ec), [plOpen, setPlOpen] = useState(false);
   const light = !!ec.light, lone = day.exercises.length > 1 ? dsX.press(e.id) : {};
   if (isCol) return (
     <section key={e.id} data-donerow={e.id} data-sec={day.exercises[0] && day.exercises[0].id === e.id ? 'workout' : undefined} ref={el => { cardRefs.current[e.id] = el; dsX.itemRef(e.id)(el); }} {...lone} className={cardCls + " relative overflow-hidden"} style={{ ...dsX.pressStyle, borderColor: 'var(--border-accent)', ...(ssRun ? { boxShadow: 'inset 3px 0 0 var(--accent)' } : {}), ...(dsX.drag ? dsX.itemStyle(e.id) : {}) }}>
@@ -3126,6 +3237,7 @@ function ExerciseCard({ askNow, busy, grip, gName, gripOpen, noLast, toggleGrip,
               {allDone && <span className="pop h-7 flex items-center gap-1.5 text-[13px] font-bold ps-1 pe-3 rounded-full" role="status" style={{ background: 'var(--accent)', color: 'var(--on-accent)', boxShadow: '0 4px 14px var(--glow-accent)' }}><span className="w-5 h-5 rounded-full flex items-center justify-center" style={{ background: 'rgba(0,0,0,.18)' }}><Icon n="check" size={12} sw={3.2} /></span>{i18t("Completed")}</span>}
               <button onClick={() => toggleHist(e.id)} aria-hidden="true" tabIndex={-1} className="h-7 flex items-center gap-1 text-[13px] font-semibold px-2.5 rounded-full t-sec" style={{ ...tapStyle, background: histOpen[e.id] ? 'var(--accent-soft)' : 'var(--bg-control)', color: histOpen[e.id] ? 'var(--accent)' : undefined }}><Icon n="history" size={13} />{i18t("History")}</button>
               {!sub && <GripPill st={st} e={e} open={!!gripOpen[e.id]} onToggle={() => toggleGrip(e.id)} />}
+              {bk && <PlatesPill open={plOpen} onToggle={() => setPlOpen(o => !o)} />}
               {busy && <BusyPill open={busy.open} onToggle={busy.toggle} />}
               {sug && <PlanChip st={st} sug={sug} light={light} open={!!planOpen[e.id]} onToggle={() => setPlanOpen(o => ({ ...o, [e.id]: !o[e.id] }))} />}
             </div>
@@ -3133,6 +3245,7 @@ function ExerciseCard({ askNow, busy, grip, gName, gripOpen, noLast, toggleGrip,
             {busy && <BusyPanel e={e} exs={day.exercises} open={busy.open} next={busy.next} onLater={busy.later} onSub={busy.sub} />}
             <HistPanel items={histOpen[e.id] !== undefined ? exHistory(st, e, dispName, !!sub, grip) : []} open={!!histOpen[e.id]} onClose={() => toggleHist(e.id)} name={gName} extra={histOpen[e.id] ? <GoalSlot st={st} setSt={setSt} name={gName} /> : null} />
             {!sub && <GripPanel st={st} setSt={setSt} e={e} open={!!gripOpen[e.id]} onClose={() => toggleGrip(e.id)} />}
+            {bk && <PlatesPanel st={st} setSt={setSt} k={bk} c={ec} open={plOpen} onClose={() => setPlOpen(false)} />}
             <GoalLine st={st} name={gName} />
             <Reveal open={!!(techOpen[e.id] && libFor(e))}>{libFor(e) && (() => { const lb = libFor(e); return (
               <div className="mt-3 p-3 rounded-[var(--radius-control)] bg-[var(--bg-control)] flex gap-3">
@@ -3729,6 +3842,7 @@ function LogTab({ st, setSt, sw, cyc, last, setLast, moveSets }) {
             </div>
             {!cs && <div className="text-[13px] t-sec text-center mt-2">{i18t("All sets done")}</div>}
           </div>
+          {cs && <PlatesLine key={focusEx.id} st={st} setSt={setSt} e={focusEx} c={fc} i={curIdx} />}
         </section>
         <div className="flex gap-2">
           <button disabled={fi <= 0} onClick={() => setFocus(day.exercises[fi - 1].id)} className={nav}><Icon n="arrowl" size={18} />{i18t("Prev")}</button>

@@ -17,6 +17,8 @@ const NAMES = [
   'lk', 'prevInfo', 'roundStep', 'stepDown', 'suggestion',
   // обновление старых данных
   'renameOld', 'migrate',
+  // блины на штангу
+  'PLATES', 'BAR_MAX', 'platesFor', 'normPlates',
   // импорт CSV
   'parseCsvText', 'MON', 'SLASH_DATE', 'monthFirst', 'impDate', 'parseWorkoutCsv',
 ];
@@ -41,7 +43,7 @@ const code = [
   "const LOC = () => 'en-US';",
   ...NAMES.map(n => declaration(lines, n)),
   'applyPer(null);',
-  'return { suggestion, stepDown, renameOld, migrate, parseWorkoutCsv, applyPer, WEEKS };',
+  'return { suggestion, stepDown, renameOld, migrate, parseWorkoutCsv, applyPer, WEEKS, platesFor, normPlates };',
 ].join('\n');
 
-export const { suggestion, stepDown, renameOld, migrate, parseWorkoutCsv, applyPer, WEEKS } = new Function(code)();
+export const { suggestion, stepDown, renameOld, migrate, parseWorkoutCsv, applyPer, WEEKS, platesFor, normPlates } = new Function(code)();
