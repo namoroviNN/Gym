@@ -92,7 +92,7 @@ function ExerciseCard({ askNow, busy, grip, gName, gripOpen, noLast, toggleGrip,
                     const nr = !nxt ? 0 : nxt.done ? nxt.rest : nxt.was ? nxt.was.rest : 0, sd = s.done || s.was, nd = nxt && (nxt.done || nxt.was);
                     if (nr > 0) return <RestChip sec={nr} />;
                     if (last && last.id === e.id && last.i === i && sd && cyc.phase === 'work' && cyc.restSoFar > 0 && !nd) return <RestChip sec={cyc.restSoFar} label={cyc.ex && ssTrans(cyc.ex, cyc.i) ? i18t("Switch") : i < sets.length - 1 ? i18t("Rest") : i18t("Rest until next")} />;
-                    if (last && last.id === e.id && last.i === i && sd && cyc.phase !== 'work' && (sw.sec > 0 || sw.running) && !nd) return <RestChip sec={sw.sec} live running={sw.running} color={ACCENT} label={cyc.trans ? i18t("Switch") : i < sets.length - 1 ? i18t("Rest") : i18t("Rest until next")} />;
+                    if (last && last.id === e.id && last.i === i && sd && cyc.phase !== 'work' && (sw.sec > 0 || sw.running) && !nd) return <RestLive sw={sw} label={cyc.trans ? i18t("Switch") : i < sets.length - 1 ? i18t("Rest") : i18t("Rest until next")} />;
                     return null;
                   })()}
                 </React.Fragment>

@@ -152,7 +152,7 @@ function App() {
   const setTodaySeg = v => { setTodaySegRaw(v); try { localStorage.setItem('diary-today-seg', v); } catch (e) { quiet(e); } };
   const todayCardio = bothMode && t === 'log' && todaySeg === 'cardio';
   const gymLog = t === 'log' && !todayCardio;
-  const underway = cyc.phase === 'work' || (sw.running && sw.sec <= 3600) || guideLive(st), training = gymLog && underway;
+  const underway = cyc.phase === 'work' || (sw.running && sw.sec <= REST_MAX) || guideLive(st), training = gymLog && underway;
   useAwake(training && st.awake !== false);
   /* «Назад»: с любой вкладки — на первую, с первой — выход; посреди тренировки сначала переспросим */
   const home = cardioMode ? 'c-log' : 'log', [leave, setLeave] = useState(false);

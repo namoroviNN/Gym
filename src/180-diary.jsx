@@ -78,7 +78,7 @@ function LogTab({ st, setSt, sw, cyc, last, setLast, moveSets }) {
     const first = !DIARY_MEM.seen; DIARY_MEM.seen = true;
     try {
       const setsOf = id => getSets(st.logs, st.cycle, st.week, id);
-      const live = cyc.phase === 'work' || (!!cyc.target && sw.sec > 0 && sw.sec <= 3600);
+      const live = cyc.phase === 'work' || (!!cyc.target && sw.sec > 0 && sw.sec <= REST_MAX);
       if (first ? !live : !(live || day.exercises.some(x => setsOf(x.id).some(y => y.done)))) return;
       const c = resumeCell(day.exercises, setsOf, cyc, last);
       if (!c) return;
@@ -194,7 +194,7 @@ function LogTab({ st, setSt, sw, cyc, last, setLast, moveSets }) {
   /* отдых до подхода: секундомер с конца прошлого подхода этой тренировки; у первого подхода дня и при простое больше часа отдыха нет */
   const restFor = () => {
     const any = day.exercises.some(x2 => getSets(st.logs, st.cycle, st.week, x2.id).some(x => x.done || x.was));
-    return any && sw.sec > 0 && sw.sec <= 3600 ? sw.sec : null;
+    return any && sw.sec > 0 && sw.sec <= REST_MAX ? sw.sec : null;
   };
   /* суперсеты: круг подходов, переход внутри круга пишется отдельно от отдыха между кругами */
   const ssEditable = !mkCand;
@@ -459,7 +459,7 @@ function LogTab({ st, setSt, sw, cyc, last, setLast, moveSets }) {
     if (wUnit() === 'lbs') { const nl = Math.max(0, Math.round(b * KG_LBS * 2) / 2 + dir * lbsStep(e.step)); setField(e.id, i, { w: nl > 0 ? kgStr(nl / KG_LBS) : '' }); return; }
     const v = Math.max(0, Math.round((b + dir * e.step) * 100) / 100); setField(e.id, i, { w: v > 0 ? String(v).replace('.', ',') : '' });
   };
-  const on = workoutOn(st, { working: cyc.phase === 'work', resting: sw.running && sw.sec <= 3600 });
+  const on = workoutOn(st, { working: cyc.phase === 'work', resting: sw.running && sw.sec <= REST_MAX });
   const sheets = (<>
     {fin && <FinishDialog list={fin} busy={pendingMk.map(m => m.date)} onClose={() => setFin(null)} onNoTransfer={() => { setFin(null); setSummary(true); }} onPick={d => createMk(fin, d)} />}
     {nextInfo && <NextSheet st={st} setSt={setSt} info={nextInfo} onClose={() => setNextInfo(null)} />}

@@ -8,43 +8,61 @@ function loadTimer() {
     return t;
   } catch (e) { return idleTimer(); }
 }
-/* Свободный секундомер отдыха: считает вверх без потолка, время берётся из Date.now() */
+/* Перерисовать раз в секунду только тот компонент, который показывает время. ms() — сколько прошло: ждём ровно до смены цифры.
+   В App и LogTab не вызывать: вместе с ними пересчитывается весь экран, а это лишний расход батареи */
+function useEachSecond(ms, on) {
+  const [, redraw] = useState(0), get = useRef(ms);
+  get.current = ms;
+  useEffect(() => {
+    if (!on) return;
+    let id = 0;
+    const next = () => { id = setTimeout(() => { redraw(n => n + 1); next(); }, 1005 - get.current() % 1000); };
+    next();
+    return () => clearTimeout(id);
+  }, [on]);
+}
+const REST_MAX = 3600;
+/* Свободный секундомер отдыха: считает вверх без потолка, время берётся из Date.now().
+   sec и ms всегда точные на момент чтения, но сам секундомер экран не перерисовывает: для бегущих цифр есть useEachSecond */
 function useStopwatch() {
   const [t, setT] = useState(loadTimer);
-  const [now, setNow] = useState(Date.now());
+  const [, refresh] = useState(0);
   const ref = useRef(t);
-  const seen = useShared(TIMER_KEY, () => { const nt = loadTimer(); ref.current = nt; setT(nt); setNow(Date.now()); });
+  const seen = useShared(TIMER_KEY, () => { const nt = loadTimer(); ref.current = nt; setT(nt); });
   const commit = nt => {
     ref.current = nt;
     setT(nt);
     try { const s = JSON.stringify(nt); localStorage.setItem(TIMER_KEY, s); seen.current = s; } catch (e) { quiet(e); }
   };
   const running = t.startAt != null;
+  const ms = () => { const c = ref.current; return c.elapsedBase + (c.startAt != null ? Math.max(0, Date.now() - c.startAt) : 0); };
+  // через час отдых уже не считается тренировкой: один пересчёт экрана в этот момент
   useEffect(() => {
     if (!running) return;
-    const id = setInterval(() => setNow(Date.now()), 250);
-    return () => clearInterval(id);
-  }, [running]);
-  // возврат на вкладку и фокус окна: пересчёт сразу, без ожидания интервала
+    const left = (REST_MAX + 1) * 1000 - ms();
+    if (left <= 0) return;
+    const id = setTimeout(() => refresh(n => n + 1), left + 5);
+    return () => clearTimeout(id);
+  }, [t]);
+  // возврат на вкладку и фокус окна: пересчёт сразу
   useEffect(() => {
-    const on = () => { if (document.visibilityState === 'visible') setNow(Date.now()); };
+    const on = () => { if (document.visibilityState === 'visible') refresh(n => n + 1); };
     document.addEventListener('visibilitychange', on);
     window.addEventListener('focus', on);
     window.addEventListener('pageshow', on);
     on();
     return () => { document.removeEventListener('visibilitychange', on); window.removeEventListener('focus', on); window.removeEventListener('pageshow', on); };
   }, []);
-  const elapsedMs = t.elapsedBase + (t.startAt != null ? Math.max(0, now - t.startAt) : 0);
   return {
-    sec: Math.floor(elapsedMs / 1000), running,
+    ms, running,
+    get sec() { return Math.floor(ms() / 1000); },
     toggle() {
       const c = ref.current, n = Date.now();
       if (c.startAt != null) commit({ startAt: null, elapsedBase: c.elapsedBase + Math.max(0, n - c.startAt) });
       else commit({ startAt: n, elapsedBase: c.elapsedBase });
-      setNow(n);
     },
-    reset() { commit(idleTimer()); setNow(Date.now()); },
-    restart() { const n = Date.now(); commit({ startAt: n, elapsedBase: 0 }); setNow(n); },
+    reset() { commit(idleTimer()); },
+    restart() { commit({ startAt: Date.now(), elapsedBase: 0 }); },
   };
 }
 /* Цикл подхода: ожидание → в работе (секундомер) → ожидание. Отдых ничем не ограничен: его просто засекает секундомер sw и записывает в подход */
@@ -63,37 +81,20 @@ function loadCycle() {
 }
 function useSetCycle() {
   const [c, setC] = useState(loadCycle);
-  const [now, setNow] = useState(Date.now());
   const [tick, setTick] = useState(0);
   const ref = useRef(c);
-  const seen = useShared(CYC_KEY, () => { const nc = loadCycle(); ref.current = nc; setC(nc); setNow(Date.now()); });
+  const seen = useShared(CYC_KEY, () => { const nc = loadCycle(); ref.current = nc; setC(nc); });
   const commit = nc => { ref.current = nc; setC(nc); try { const s = JSON.stringify(nc); localStorage.setItem(CYC_KEY, s); seen.current = s; } catch (e) { quiet(e); } };
-  const syncRef = useRef(null);
-  syncRef.current = () => setNow(Date.now());
-  const active = c.phase === 'work';
-  useEffect(() => {
-    if (!active) return;
-    const id = setInterval(() => syncRef.current(), 250);
-    return () => clearInterval(id);
-  }, [active]);
-  useEffect(() => {
-    const on = () => { if (document.visibilityState === 'visible') syncRef.current(); };
-    document.addEventListener('visibilitychange', on);
-    window.addEventListener('focus', on);
-    window.addEventListener('pageshow', on);
-    on();
-    return () => { document.removeEventListener('visibilitychange', on); window.removeEventListener('focus', on); window.removeEventListener('pageshow', on); };
-  }, []);
+  const workMs = () => { const w = ref.current; return w.phase === 'work' && w.workStart != null ? Math.max(0, Date.now() - w.workStart) : 0; };
   return {
-    phase: c.phase, ex: c.ex, i: c.i, restSoFar: c.restSoFar, target: c.target, trans: !!c.trans, tick,
-    workSec: c.phase === 'work' && c.workStart != null ? Math.max(0, Math.floor((now - c.workStart) / 1000)) : 0,
-    startWork(ex, i, restSoFar) { const n = Date.now(); commit({ ...idleCycle(), phase: 'work', ex, i, workStart: n, restSoFar }); setNow(n); },
+    phase: c.phase, ex: c.ex, i: c.i, restSoFar: c.restSoFar, target: c.target, trans: !!c.trans, tick, workMs,
+    get workSec() { return Math.floor(workMs() / 1000); },
+    startWork(ex, i, restSoFar) { const n = Date.now(); commit({ ...idleCycle(), phase: 'work', ex, i, workStart: n, restSoFar }); },
     finishWork(target, trans) {
       const cur = ref.current, n = Date.now();
       const dur = cur.phase === 'work' && cur.workStart != null ? Math.max(0, Math.round((n - cur.workStart) / 1000)) : null;
       commit({ ...idleCycle(), target, trans: !!trans });
       setTick(t => t + 1);
-      setNow(n);
       return dur;
     },
     /* упражнение заменили в программе: идущий по нему подход снимается, цель отдыха переходит на новое */
@@ -115,6 +116,7 @@ const restShown = (cyc, sw) => cyc.phase === 'work' || (!!cyc.target && (sw.runn
 /* Кольцо отдыха заполняется до обычной паузы usual, дальше остаётся полным, а время идёт. У подхода нормы по времени нет — кольцо стоит */
 function RestPill({ cyc, sw, usual }) {
   const work = cyc.phase === 'work';
+  useEachSecond(work ? cyc.workMs : sw.ms, work || sw.running);
   if (!restShown(cyc, sw)) return null;
   const resting = !work;
   const paused = resting && !sw.running;
