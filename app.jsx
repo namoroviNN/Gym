@@ -243,7 +243,7 @@ const SET_FS = 'max(var(--fld),clamp(16px,4.6vw,17px))', SET_FS_F = 'max(var(--f
 /* Колонки строки подхода. Вес не уже, чем нужно числу «102,5» при этом размере цифр: место отдают повторы */
 const setCols = (n, fs, rir, ok) => n + ' minmax(calc(' + fs + '*2.95 + 6px),1fr) minmax(0,1fr) ' + rir + ' ' + ok;
 const SET_COLS = setCols('clamp(26px,8vw,32px)', SET_FS, 'clamp(42px,13vw,56px)', '48px'), SET_COLS_F = setCols('clamp(28px,8vw,36px)', SET_FS_F, 'clamp(44px,14vw,64px)', 'clamp(48px,15vw,56px)');
-const APP = { version: '1.77.3', dev: 'DgrD otrYAd', email: 'borys.horlynskyi@gmail.com', tg: 'namorovin' };
+const APP = { version: '1.77.4', dev: 'DgrD otrYAd', email: 'borys.horlynskyi@gmail.com', tg: 'namorovin' };
 const hostedPages = () => { try { return !!document.querySelector('link[rel="manifest"]') && /^https?:$/.test(window.location.protocol); } catch (e) { return false; } };
 const copyText = async t => { try { await navigator.clipboard.writeText(t); return true; } catch (e) { return false; } };
 /* ---------- Журнал ошибок: только на устройстве, без записей о тренировках. Пишет window.__logErr из index.html (работает и до запуска приложения) ---------- */
@@ -1057,6 +1057,8 @@ function prevInfo(logs, c, w, id, dl) {
   return null;
 }
 const roundStep = (v, k) => { const q = k > 0 ? k : 2.5; return Math.round(Math.round(v / q) * q * 100) / 100; };
+/* Снизить вес до доли k с округлением до шага. Малый вес при крупном шаге округлился бы до нуля: тогда вес остаётся прежним */
+const stepDown = (v, k, step) => roundStep(v * k, step) || v;
 function suggestion(logs, c, w, exercise, dl) {
   const p = prevInfo(logs, c, w, exercise.id, dl);
   const wkc = WEEKS[w - 1], lo = wkc.lo, hi = wkc.hi, step = exercise.step;
@@ -1069,7 +1071,7 @@ function suggestion(logs, c, w, exercise, dl) {
   }
   if (!p && !peak) return null;
   if (!p) {
-    const next = roundStep(peak * 0.925, step);
+    const next = stepDown(peak, 0.925, step);
     return { cycle: c - 1, sets: [], hit: false, base: peak, next, reps: lo, hi, kind: 'start', label: i18t("Cycle start"), why: i18t("Cycle start: 5–10% below the week 3 peak ({{w}} {{u}}).", { w: fW(peak), u: wLab() }) };
   }
   const reps = p.sets.map(x => num(x.r));
@@ -1092,7 +1094,7 @@ function suggestion(logs, c, w, exercise, dl) {
     why = i18t("Top of the range ({{hi}}) not reached in every set: same weight, +1 rep.", { hi });
   }
   if (peak > 0) {
-    const cap = roundStep(peak * 0.95, step);
+    const cap = stepDown(peak, 0.95, step);
     if (next > cap) { next = cap; kind = 'start'; label = i18t("Cycle start"); rp = lo; why = i18t("Cycle start: 5–10% below the week 3 peak ({{w}} {{u}}).", { w: fW(peak), u: wLab() }); }
   }
   return { cycle: p.cycle, sets: p.sets, hit: kind === 'up', base, next, reps: rp, hi, kind, label, why };
@@ -8775,17 +8777,17 @@ function normDeloads(a) {
 }
 const dlKeys = st => { const s = new Set(); (st.deloads || []).forEach(x => { if (x.p === st.progId) s.add(x.k); }); return s; };
 const isDl = (st, c, w) => (st.deloads || []).some(x => x.p === st.progId && x.k === c + '|' + w);
-const dlW = (st, e, v) => v > 0 && isDl(st, st.cycle, st.week) ? roundStep(v * DL_PCT, e.step) : v;
+const dlW = (st, e, v) => v > 0 && isDl(st, st.cycle, st.week) ? stepDown(v, DL_PCT, e.step) : v;
 function sugFor(st, e) {
   if (WEEKS[st.week - 1] && WEEKS[st.week - 1].type === 'deload' && !isDl(st, st.cycle, st.week)) {
     const base = lastWorkW(st.logs, e.id);
     if (!(base > 0)) return null;
-    return { cycle: st.cycle, sets: [], hit: false, base, next: roundStep(base * DL_PCT, e.step), reps: WEEKS[st.week - 1].lo, hi: WEEKS[st.week - 1].hi, kind: 'deload', label: i18t("Deload"), why: i18t("Planned deload week: about 15% lighter than your last working weight.") };
+    return { cycle: st.cycle, sets: [], hit: false, base, next: stepDown(base, DL_PCT, e.step), reps: WEEKS[st.week - 1].lo, hi: WEEKS[st.week - 1].hi, kind: 'deload', label: i18t("Deload"), why: i18t("Planned deload week: about 15% lighter than your last working weight.") };
   }
   const s = suggestion(st.logs, st.cycle, st.week, e, dlKeys(st));
   if (s && s.base > 0 && !isDl(st, st.cycle, st.week) && s.cycle * 10 + st.week < stallRec(st, e.id).cut && cutNow(st, e)) return { ...s, hit: false, next: cutWeight(s.base, e.step), reps: WEEKS[st.week - 1].hi, kind: 'cut', label: RQ('шаг назад', 'step back'), why: RQ('Вес стоял на месте, поэтому на один цикл сбавили 10%. Дальше приложение прибавляет от этого веса.', 'The weight had stalled, so it is 10% lower for one cycle. From here the app builds it up again.') };
   if (!s || !isDl(st, st.cycle, st.week)) return s;
-  return { ...s, next: roundStep(s.next * DL_PCT, e.step), kind: 'deload', hit: false, label: i18t("Deload"), why: i18t("Deload: about 15% lighter than usual.") };
+  return { ...s, next: stepDown(s.next, DL_PCT, e.step), kind: 'deload', hit: false, label: i18t("Deload"), why: i18t("Deload: about 15% lighter than usual.") };
 }
 const dlWeekKey = st => st.progId + '|' + st.cycle + '|' + st.week;
 function applyDeload(st) {

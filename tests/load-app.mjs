@@ -14,7 +14,7 @@ const NAMES = [
   // недели цикла
   'PER_MAXW', 'PER_TYPES', 'PER_PRESETS', 'cloneW', 'normPer', 'PER', 'perFlat', 'WEEKS', 'applyPer', 'NW',
   // подсказка веса
-  'lk', 'prevInfo', 'roundStep', 'suggestion',
+  'lk', 'prevInfo', 'roundStep', 'stepDown', 'suggestion',
   // обновление старых данных
   'renameOld', 'migrate',
   // импорт CSV
@@ -41,7 +41,7 @@ const code = [
   "const LOC = () => 'en-US';",
   ...NAMES.map(n => declaration(lines, n)),
   'applyPer(null);',
-  'return { suggestion, renameOld, migrate, parseWorkoutCsv, applyPer, WEEKS };',
+  'return { suggestion, stepDown, renameOld, migrate, parseWorkoutCsv, applyPer, WEEKS };',
 ].join('\n');
 
-export const { suggestion, renameOld, migrate, parseWorkoutCsv, applyPer, WEEKS } = new Function(code)();
+export const { suggestion, stepDown, renameOld, migrate, parseWorkoutCsv, applyPer, WEEKS } = new Function(code)();

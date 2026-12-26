@@ -104,6 +104,8 @@ function prevInfo(logs, c, w, id, dl) {
   return null;
 }
 const roundStep = (v, k) => { const q = k > 0 ? k : 2.5; return Math.round(Math.round(v / q) * q * 100) / 100; };
+/* Снизить вес до доли k с округлением до шага. Малый вес при крупном шаге округлился бы до нуля: тогда вес остаётся прежним */
+const stepDown = (v, k, step) => roundStep(v * k, step) || v;
 function suggestion(logs, c, w, exercise, dl) {
   const p = prevInfo(logs, c, w, exercise.id, dl);
   const wkc = WEEKS[w - 1], lo = wkc.lo, hi = wkc.hi, step = exercise.step;
@@ -116,7 +118,7 @@ function suggestion(logs, c, w, exercise, dl) {
   }
   if (!p && !peak) return null;
   if (!p) {
-    const next = roundStep(peak * 0.925, step);
+    const next = stepDown(peak, 0.925, step);
     return { cycle: c - 1, sets: [], hit: false, base: peak, next, reps: lo, hi, kind: 'start', label: i18t("Cycle start"), why: i18t("Cycle start: 5–10% below the week 3 peak ({{w}} {{u}}).", { w: fW(peak), u: wLab() }) };
   }
   const reps = p.sets.map(x => num(x.r));
@@ -139,7 +141,7 @@ function suggestion(logs, c, w, exercise, dl) {
     why = i18t("Top of the range ({{hi}}) not reached in every set: same weight, +1 rep.", { hi });
   }
   if (peak > 0) {
-    const cap = roundStep(peak * 0.95, step);
+    const cap = stepDown(peak, 0.95, step);
     if (next > cap) { next = cap; kind = 'start'; label = i18t("Cycle start"); rp = lo; why = i18t("Cycle start: 5–10% below the week 3 peak ({{w}} {{u}}).", { w: fW(peak), u: wLab() }); }
   }
   return { cycle: p.cycle, sets: p.sets, hit: kind === 'up', base, next, reps: rp, hi, kind, label, why };

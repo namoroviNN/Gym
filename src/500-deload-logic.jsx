@@ -12,17 +12,17 @@ function normDeloads(a) {
 }
 const dlKeys = st => { const s = new Set(); (st.deloads || []).forEach(x => { if (x.p === st.progId) s.add(x.k); }); return s; };
 const isDl = (st, c, w) => (st.deloads || []).some(x => x.p === st.progId && x.k === c + '|' + w);
-const dlW = (st, e, v) => v > 0 && isDl(st, st.cycle, st.week) ? roundStep(v * DL_PCT, e.step) : v;
+const dlW = (st, e, v) => v > 0 && isDl(st, st.cycle, st.week) ? stepDown(v, DL_PCT, e.step) : v;
 function sugFor(st, e) {
   if (WEEKS[st.week - 1] && WEEKS[st.week - 1].type === 'deload' && !isDl(st, st.cycle, st.week)) {
     const base = lastWorkW(st.logs, e.id);
     if (!(base > 0)) return null;
-    return { cycle: st.cycle, sets: [], hit: false, base, next: roundStep(base * DL_PCT, e.step), reps: WEEKS[st.week - 1].lo, hi: WEEKS[st.week - 1].hi, kind: 'deload', label: i18t("Deload"), why: i18t("Planned deload week: about 15% lighter than your last working weight.") };
+    return { cycle: st.cycle, sets: [], hit: false, base, next: stepDown(base, DL_PCT, e.step), reps: WEEKS[st.week - 1].lo, hi: WEEKS[st.week - 1].hi, kind: 'deload', label: i18t("Deload"), why: i18t("Planned deload week: about 15% lighter than your last working weight.") };
   }
   const s = suggestion(st.logs, st.cycle, st.week, e, dlKeys(st));
   if (s && s.base > 0 && !isDl(st, st.cycle, st.week) && s.cycle * 10 + st.week < stallRec(st, e.id).cut && cutNow(st, e)) return { ...s, hit: false, next: cutWeight(s.base, e.step), reps: WEEKS[st.week - 1].hi, kind: 'cut', label: RQ('шаг назад', 'step back'), why: RQ('Вес стоял на месте, поэтому на один цикл сбавили 10%. Дальше приложение прибавляет от этого веса.', 'The weight had stalled, so it is 10% lower for one cycle. From here the app builds it up again.') };
   if (!s || !isDl(st, st.cycle, st.week)) return s;
-  return { ...s, next: roundStep(s.next * DL_PCT, e.step), kind: 'deload', hit: false, label: i18t("Deload"), why: i18t("Deload: about 15% lighter than usual.") };
+  return { ...s, next: stepDown(s.next, DL_PCT, e.step), kind: 'deload', hit: false, label: i18t("Deload"), why: i18t("Deload: about 15% lighter than usual.") };
 }
 const dlWeekKey = st => st.progId + '|' + st.cycle + '|' + st.week;
 function applyDeload(st) {
