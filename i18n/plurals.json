@@ -23,18 +23,6 @@
    "{{count}} тренировки"
   ]
  },
- "plural.offNotes": {
-  "en": [
-   "{{count}} off-gym note",
-   "{{count}} off-gym notes"
-  ],
-  "ru": [
-   "{{count}} заметка «Вне зала»",
-   "{{count}} заметки «Вне зала»",
-   "{{count}} заметок «Вне зала»",
-   "{{count}} заметки «Вне зала»"
-  ]
- },
  "plural.daysAgo": {
   "en": [
    "{{count}} day ago",
