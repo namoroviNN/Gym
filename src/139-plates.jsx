@@ -4,7 +4,7 @@
 const PLATES = { kg: { all: [25, 20, 15, 10, 5, 2.5, 1.25, 0.5], own: [25, 20, 15, 10, 5, 2.5, 1.25], bars: [20, 15, 10], ez: 10, trap: 25 }, lbs: { all: [45, 35, 25, 10, 5, 2.5, 1.25], own: [45, 35, 25, 10, 5, 2.5], bars: [45, 35, 25], ez: 25, trap: 55 } };
 const BAR_MAX = 100;
 /* одна сторона у рычага и Т-грифа, каретка Смита в каждом зале весит по-своему, диски щипком держат без грифа */
-const NO_BAR = ['T-bar row', 'Meadows row', 'Landmine press', 'Plate pinch hold'], EZ_BAR = ['EZ-bar curl', 'Preacher curl'];
+const NO_BAR = ['T-bar row', 'Meadows row', 'Landmine press', 'Plate pinch hold', 'Plate front raise', 'Chest-supported T-bar row'], EZ_BAR = ['EZ-bar curl', 'Preacher curl'];
 /* total — вес штанги, bar — гриф, own — какие блины есть (каждого сколько угодно), всё в одних единицах.
    list — блины на сторону от тяжёлого к лёгкому, самым коротким набором; low и high — ближайший вес, который собрать можно (0 — нет такого) */
 function platesFor(total, bar, own) {
