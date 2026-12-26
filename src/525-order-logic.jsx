@@ -3,7 +3,7 @@
    заметной разницы для роста мышц не нашли. Остальное (спина, техника, отдых мышц) — практические доводы. */
 const isMulti = w => isPressW(w) || isRowW(w) || (w.quads >= 60 && w.glutes >= 40) || (w.hams >= 60 && (w.glutes >= 40 || w.lback >= 30)) || (w.glutes >= 60 && (w.hams >= 40 || w.quads >= 40));
 /* Свободный вес, стоя, нагрузка на спину: здесь усталость опаснее всего */
-const HEAVY_RE = /^(front-|box-)?squat$|deadlift|rack-pull|bent-over-row|pendlay|t-bar|good-morning|overhead-press|push-press|power-clean/;
+const HEAVY_RE = /^(front-|box-)?squat$|deadlift|rack-pull|bent-over-row|pendlay|t-bar|good-morning|overhead-press|push-press|power-clean|zercher/;
 const musList = ms => { const s = ms.slice(0, 2).map(m => MUSCLES[m]); return (CUR.res === 'de' ? s : s.map(x => x.charAt(0).toLowerCase() + x.slice(1))).join(', '); };
 /* Имя для фраз: своих кавычек внутри быть не должно */
 const exLbl = e => String(e.name || '').trim().replace(/[«»„“”"]/g, '') || i18t("New exercise");

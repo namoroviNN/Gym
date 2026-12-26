@@ -33,3 +33,17 @@ test('у каждого упражнения записаны мышцы', () =>
   const src = read('src/450-charts-muscles.jsx');
   for (const l of LIB) assert.ok(src.includes(`"${l.name}": {`) || src.includes(`["${l.name}", {`), `${l.name}: нет мышц`);
 });
+
+test('у каждого домашнего упражнения есть схема и немецкий перевод', () => {
+  const text = part(read('src/420-home-library.jsx'), 'const HOME_LIB = [', '\n];'), str = "'((?:[^'\\\\]|\\\\.)*)'";
+  const rows = [...text.matchAll(new RegExp(`^ {2}HX\\('(\\w+)', '\\w+', ${str}, ${str}, (?:${str}|"([^"]*)"), '\\w+', '\\w+', \\d+, \\d+, ${str}, ${str}(?:, '(\\w*)')?\\)`, 'gm'))];
+  assert.equal(rows.length, text.split('\n').filter(l => l.startsWith('  HX(')).length);
+  assert.equal(new Set(rows.map(m => m[1])).size, rows.length);
+  assert.equal(new Set(rows.map(m => m[2])).size, rows.length);
+  const src = read('src/230-exercise-pictures.jsx'), of = part(src, 'const POSE_OF = {', '\n');
+  const poses = new Set([...part(src, 'const POSE = {', '\n};').matchAll(/^ {2}(\w+): \{a:/gm)].map(m => m[1]));
+  for (const [, , name, en, lib, lib2, , tip, pose] of rows) {
+    assert.ok(pose ? poses.has(pose) : of.includes(`"${lib || lib2}": '`), `${name}: нет схемы`);
+    for (const k of [en, tip]) assert.ok(de[k.replace(/\\'/g, "'")], `${name}: нет перевода «${k}»`);
+  }
+});
