@@ -1,6 +1,6 @@
 import { test, describe, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { suggestion, applyPer } from './load-app.mjs';
+import { suggestion, stepDown, applyPer } from './load-app.mjs';
 
 // Цикл по умолчанию: неделя 1 — 10–12 повторов, неделя 2 — 7–9, неделя 3 — 4–6.
 const EX = { id: 'e1', name: 'Bench', step: 2.5 };
@@ -147,9 +147,19 @@ describe('suggestion: старт нового цикла', () => {
   });
 });
 
-describe('suggestion: найденные ошибки', () => {
-  test('подсказка веса не должна быть 0 кг', { todo: 'ОШИБКА 4: малый вес при крупном шаге округляется до нуля' }, () => {
-    const s = suggestion({ '1|3|e1': log([set(1, 5)]) }, 2, 1, EX);
-    assert.ok(s.next > 0, `предложено ${s.next} кг`);
+describe('малый вес при крупном шаге', () => {
+  test('старт цикла без истории недели 1: вес не 0 и не выше пика', () => {
+    assert.equal(suggestion({ '1|3|e1': log([set(1, 5)]) }, 2, 1, EX).next, 1);
+  });
+
+  test('старт цикла с историей недели 1: вес не 0 и не выше пика', () => {
+    assert.equal(suggestion({ '1|1|e1': log([set(1, 12)]), '1|3|e1': log([set(1, 5)]) }, 2, 1, EX).next, 1);
+  });
+
+  test('stepDown: обычный вес снижается до шага, малый остаётся прежним', () => {
+    assert.equal(stepDown(100, 0.85, 2.5), 85);
+    assert.equal(stepDown(10, 0.85, 2.5), 7.5);
+    assert.equal(stepDown(1, 0.85, 2.5), 1);
+    assert.equal(stepDown(1.36, 0.85, 5), 1.36);
   });
 });
