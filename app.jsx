@@ -243,7 +243,7 @@ const SET_FS = 'max(var(--fld),clamp(16px,4.6vw,17px))', SET_FS_F = 'max(var(--f
 /* Колонки строки подхода. Вес не уже, чем нужно числу «102,5» при этом размере цифр: место отдают повторы */
 const setCols = (n, fs, rir, ok) => n + ' minmax(calc(' + fs + '*2.95 + 6px),1fr) minmax(0,1fr) ' + rir + ' ' + ok;
 const SET_COLS = setCols('clamp(26px,8vw,32px)', SET_FS, 'clamp(42px,13vw,56px)', '48px'), SET_COLS_F = setCols('clamp(28px,8vw,36px)', SET_FS_F, 'clamp(44px,14vw,64px)', 'clamp(48px,15vw,56px)');
-const APP = { version: '1.85.5', dev: 'DgrD otrYAd', email: 'borys.horlynskyi@gmail.com', tg: 'namorovin' };
+const APP = { version: '1.86.0', dev: 'DgrD otrYAd', email: 'borys.horlynskyi@gmail.com', tg: 'namorovin' };
 const hostedPages = () => { try { return !!document.querySelector('link[rel="manifest"]') && /^https?:$/.test(window.location.protocol); } catch (e) { return false; } };
 const copyText = async t => { try { await navigator.clipboard.writeText(t); return true; } catch (e) { return false; } };
 /* ---------- Журнал ошибок: только на устройстве, без записей о тренировках. Пишет window.__logErr из index.html (работает и до запуска приложения) ---------- */
@@ -1938,7 +1938,7 @@ function setGripIn(p, id, g) {
 function GripPill({ st, e, open, onToggle }) {
   const o = gripOpts(e), h = isHandle(o), g = gripOf(st, e);
   if (!o.length && !g) return null;
-  return <button data-grip={e.id} onClick={onToggle} aria-expanded={open} className="h-7 flex items-center gap-1 text-[13px] font-semibold ps-2.5 pe-2 rounded-full t-sec" style={{ ...tapStyle, background: open || g ? 'var(--accent-soft)' : 'var(--bg-control)', color: open || g ? 'var(--accent)' : undefined }}>
+  return <button data-grip={e.id} onClick={onToggle} aria-expanded={open} className="tap h-10 flex items-center gap-1 text-[13px] font-semibold ps-3 pe-2 rounded-full t-sec" style={{ ...tapStyle, background: open || g ? 'var(--accent-soft)' : 'var(--bg-control)', color: open || g ? 'var(--accent)' : undefined }}>
     {(h ? RQ('Рукоять: ', 'Handle: ') : RQ('Хват: ', 'Grip: ')) + gripShort(g, h)}
     <span className="flex" style={{ transform: open ? 'rotate(180deg)' : 'none', transition: 'transform var(--t-open) var(--ease)' }}><Icon n="chevd" size={14} /></span>
   </button>;
@@ -2103,7 +2103,7 @@ function PlatesBody({ st, setSt, k, e, c, setField }) {
 }
 /* Кнопка и панель в карточке упражнения */
 function PlatesPill({ open, onToggle }) {
-  return <button data-plates="1" onClick={onToggle} aria-expanded={open} className="h-7 flex items-center gap-1 text-[13px] font-semibold px-2.5 rounded-full t-sec" style={{ ...tapStyle, background: open ? 'var(--accent-soft)' : 'var(--bg-control)', color: open ? 'var(--accent)' : undefined }}><Icon n="dumbbell" size={13} />{RQ('Блины', 'Plates')}</button>;
+  return <button data-plates="1" onClick={onToggle} aria-expanded={open} className="tap h-10 flex items-center gap-1 text-[13px] font-semibold px-2.5 rounded-full t-sec" style={{ ...tapStyle, background: open ? 'var(--accent-soft)' : 'var(--bg-control)', color: open ? 'var(--accent)' : undefined }}><Icon n="dumbbell" size={13} />{RQ('Блины', 'Plates')}</button>;
 }
 function PlatesPanel({ st, setSt, k, e, c, setField, open, onClose }) {
   useBack(onClose, open);
@@ -2856,9 +2856,9 @@ function TimePill({ st, setSt, busy, onStart }) {
   if (!f || !l || (!s && !(l.m > 0))) return null;
   const can = !!s || f.opts.length > 0, t = l.m > 0 ? tpl(l.started ? RQ('ещё ~{m}\u00a0мин', '~{m}\u00a0min left') : RQ('~{m}\u00a0мин', '~{m}\u00a0min'), { m: round5(l.m) }) : '';
   const txt = s ? [RQ('Короткая', 'Short'), t].filter(Boolean).join(', ') : t, cls = 'num inline-flex items-center gap-1.5 text-[13px] font-semibold';
-  if (!can) return <span data-time="1" className={cls + ' h-8 t-sec'}><Icon n="timer" size={14} />{txt}</span>;
+  if (!can) return <span data-time="1" className={cls + ' h-10 t-sec'}><Icon n="timer" size={14} />{txt}</span>;
   return (<>
-    <button data-shortbtn="1" data-short={s ? '1' : undefined} onClick={() => setOpen(true)} aria-haspopup="dialog" aria-label={RQ('Время тренировки', 'Workout time') + ': ' + txt} className={cls + ' h-8 ps-2.5 pe-2 rounded-full' + (s ? '' : ' t-sec')} style={{ ...tapStyle, background: s ? 'var(--accent-soft)' : 'var(--bg-control)', color: s ? 'var(--accent)' : undefined }}><Icon n="timer" size={14} />{txt}<Icon n="chevd" size={14} /></button>
+    <button data-shortbtn="1" data-short={s ? '1' : undefined} onClick={() => setOpen(true)} aria-haspopup="dialog" aria-label={RQ('Время тренировки', 'Workout time') + ': ' + txt} className={cls + ' tap h-10 ps-3 pe-2.5 rounded-full' + (s ? '' : ' t-sec')} style={{ ...tapStyle, background: s ? 'var(--accent-soft)' : 'var(--bg-control)', color: s ? 'var(--accent)' : undefined }}><Icon n="timer" size={14} />{txt}<Icon n="chevd" size={14} /></button>
     {open && <ShortSheet st={st} setSt={setSt} busy={busy} onClose={() => setOpen(false)} onStart={onStart} />}
   </>);
 }
@@ -3078,7 +3078,7 @@ const busyAlts = (e, exs, n = 2) => {
 };
 /* Замена на сегодня: набранные заранее веса несделанных подходов убираем, у другого упражнения они свои */
 const subToday = (p, id, name, mus) => { const k = lk(p.cycle, p.week, id), cur = p.logs[k] || {}; return { ...p, logs: { ...p.logs, [k]: { ...cur, sets: getSets(p.logs, p.cycle, p.week, id).map(x => (x.done || x.was ? x : { ...x, w: '', r: '' })), sub: { name, mus: mus || null } } } }; };
-const BusyPill = ({ open, onToggle }) => <button data-busy="1" onClick={onToggle} aria-expanded={open} className="h-7 flex items-center gap-1 text-[13px] font-semibold px-2.5 rounded-full t-sec" style={{ ...tapStyle, background: open ? 'var(--accent-soft)' : 'var(--bg-control)', color: open ? 'var(--accent)' : undefined }}><Icon n="hourglass" size={13} />{RQ('Занято', 'In use')}</button>;
+const BusyPill = ({ open, onToggle }) => <button data-busy="1" onClick={onToggle} aria-expanded={open} className="tap h-10 flex items-center gap-1 text-[13px] font-semibold px-2.5 rounded-full t-sec" style={{ ...tapStyle, background: open ? 'var(--accent-soft)' : 'var(--bg-control)', color: open ? 'var(--accent)' : undefined }}><Icon n="hourglass" size={13} />{RQ('Занято', 'In use')}</button>;
 function BusyPanel({ e, exs, open, next, onLater, onSub }) {
   const [lib, setLib] = useState(false), alts = useMemo(() => (open ? busyAlts(e, exs) : []), [open, e, exs]);
   const row = 'w-full py-2.5 flex items-center gap-3 text-start min-h-12';
@@ -3109,7 +3109,7 @@ const planChip = (st, sug, light) => {
   return sug.label;
 };
 function PlanChip({ st, sug, light, open, onToggle }) {
-  return <button data-plan={sug.kind} onClick={onToggle} aria-expanded={open} className="num h-7 max-w-full flex items-center gap-1 text-[13px] font-semibold ps-2.5 pe-2 rounded-full" style={{ ...tapStyle, background: 'var(--accent-soft)', color: 'var(--accent)' }}>
+  return <button data-plan={sug.kind} onClick={onToggle} aria-expanded={open} className="tap num h-10 max-w-full flex items-center gap-1 text-[13px] font-semibold ps-2.5 pe-2 rounded-full" style={{ ...tapStyle, background: 'var(--accent-soft)', color: 'var(--accent)' }}>
     <span className="min-w-0 truncate">{planChip(st, sug, light)}</span>
     <span className="shrink-0 flex" style={{ transform: open ? 'rotate(180deg)' : 'none', transition: 'transform var(--t-open) var(--ease)' }}><Icon n="chevd" size={14} /></span>
   </button>;
@@ -3343,22 +3343,22 @@ function DockInfo({ name, w, r, wu, n, of, working, onClick }) {
   );
 }
 /* Прогресс дня */
-function DayProgress({ ci, dateLabel, done, mk, pctDone, setSummary, st, total, wk, time }) {
+function DayProgress({ ci, dateLabel, done, mk, on, pctDone, setSummary, st, total, wk, time }) {
   return (
     <div className={cardCls + " px-4 py-3"}>
-        <div className="flex items-end justify-between gap-3">
+        {/* две строки: слева цель и серия (во время тренировки серия не нужна, место занимает «ещё ~40 мин»), справа время; ниже полоса и счёт подходов */}
+        <div className="flex items-center justify-between gap-3">
           <div className="min-w-0">
-            <div className="text-[13px] t-sec truncate">{dateLabel}</div>
-            <div className="text-[13px] t-sec num truncate">{i18t("Goal")}{' '}{wk.lo}–{wk.hi} {' '}{i18t("reps")}{(() => { const pd = st.sched && st.sched[schedKey(st.cycle, st.week, st.day)]; if (!pd || mk || isSimple(st)) return null; return ' · ' + (pd === today() ? i18t("planned for today") : i18t("planned: {{d}}", { d: shortDate(pd) })); })()}</div>
-            {(() => { const sk = weekStreak(st), fire = sk.n >= 2; return time || fire ? <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1">{time}{fire && <span className="inline-flex items-center gap-1 text-[13px] font-semibold" style={{ color: 'var(--accent)' }}><Icon n="flame" size={14} />{i18t("{{n}} weeks in a row", { n: sk.n })}</span>}</div> : null; })()}
+            <div className="text-[13px] t-sec num leading-snug">{dateLabel}{' · '}{i18t("Goal")}{' '}{wk.lo}–{wk.hi} {' '}{i18t("reps")}{(() => { const pd = st.sched && st.sched[schedKey(st.cycle, st.week, st.day)]; if (!pd || mk || isSimple(st)) return null; return ' · ' + (pd === today() ? i18t("planned for today") : i18t("planned: {{d}}", { d: shortDate(pd) })); })()}</div>
+            {(() => { const sk = weekStreak(st); return sk.n >= 2 && !(on && !ci) ? <div className="mt-0.5 flex items-center gap-1 text-[13px] leading-snug font-semibold" style={{ color: 'var(--accent)' }}><span className="shrink-0 flex"><Icon n="flame" size={14} /></span><span className="min-w-0">{i18t("{{n}} weeks in a row", { n: sk.n })}</span></div> : null; })()}
           </div>
-          <div className="num shrink-0">
-            <span className="text-[20px] font-bold">{done}</span><span className="t-mut text-[14px]"> / {total}</span>
-            <span className="text-[13px] font-semibold ms-2" style={{ color: ACCENT }}>{pctDone}%</span>
-          </div>
+          {time && <div className="shrink-0">{time}</div>}
         </div>
-        <div className="h-2 rounded-full bg-[var(--border-subtle)] mt-2 overflow-hidden" role="progressbar" aria-valuemin={0} aria-valuemax={total} aria-valuenow={done} aria-label={i18t("Working sets completed")}>
-          <div className="h-full rounded-full" style={{ width: pctDone + '%', background: ACCENT, transition: 'width var(--t-data) var(--ease)' }} />
+        <div className="mt-2 flex items-center gap-3">
+          <div className="h-2 flex-1 min-w-0 rounded-full bg-[var(--border-subtle)] overflow-hidden" role="progressbar" aria-valuemin={0} aria-valuemax={total} aria-valuenow={done} aria-label={i18t("Working sets completed")}>
+            <div className="h-full rounded-full" style={{ width: pctDone + '%', background: ACCENT, transition: 'width var(--t-data) var(--ease)' }} />
+          </div>
+          <div className="num shrink-0 leading-none"><span className="text-[18px] font-bold">{done}</span><span className="t-mut text-[14px]"> / {total}</span></div>
         </div>
         {ci && <button onClick={() => setSummary(true)} className="mt-3 w-full h-11 rounded-[var(--radius-control)] text-[14px] font-semibold flex items-center justify-center gap-1.5" style={{ ...tapStyle, background: 'var(--accent-soft)', color: 'var(--accent)', border: '1px solid var(--border-accent)' }}><Icon n="check" size={15} sw={2.6} />{i18t("Summary")}</button>}
       </div>
@@ -3379,9 +3379,9 @@ function ExerciseCard({ askNow, busy, grip, gName, gripOpen, noLast, toggleGrip,
   );
   return (
     <section key={e.id} onClick={allDone ? ev => tapClose(ev, fold) : undefined} data-sec={day.exercises[0] && day.exercises[0].id === e.id ? 'workout' : undefined} ref={el => { cardRefs.current[e.id] = el; dsX.itemRef(e.id)(el); }} {...lone} className={cardCls + " p-4 relative"} style={{ ...dsX.pressStyle, ...(allDone ? { borderColor: 'var(--border-accent)', backgroundImage: 'linear-gradient(180deg, var(--accent-soft), transparent 140px)' } : {}), ...(ssRun ? { boxShadow: 'inset 3px 0 0 var(--accent)' } : {}), transition: 'border-color var(--dur) var(--ease)', ...(dsX.drag ? dsX.itemStyle(e.id) : {}) }}>
-            {/* края симметричны (по 40px): слева — свернуть у готового упражнения, справа — «⋯»; название ровно по центру карточки */}
+            {/* края симметричны (по 40px): слева — история, а у готового упражнения — свернуть, справа — «⋯»; название ровно по центру карточки */}
             <div className="flex items-center gap-2">
-              {allDone ? <button aria-label={i18t("Collapse exercise")} aria-expanded={true} onClick={fold} className="shrink-0 w-10 h-10 rounded-full bg-[var(--bg-control)] t-sec flex items-center justify-center" style={tapStyle}><span style={{ display: 'flex', transform: 'rotate(180deg)' }}><Icon n="chevd" size={18} /></span></button> : <span className="shrink-0 w-10" aria-hidden="true" />}
+              {allDone ? <button aria-label={i18t("Collapse exercise")} aria-expanded={true} onClick={fold} className="shrink-0 w-10 h-10 rounded-full bg-[var(--bg-control)] t-sec flex items-center justify-center" style={tapStyle}><span style={{ display: 'flex', transform: 'rotate(180deg)' }}><Icon n="chevd" size={18} /></span></button> : <button data-hist="1" onClick={() => toggleHist(e.id)} aria-hidden="true" tabIndex={-1} className="tap shrink-0 w-10 h-10 rounded-full t-sec flex items-center justify-center" style={{ ...tapStyle, background: histOpen[e.id] ? 'var(--accent-soft)' : 'var(--bg-control)', color: histOpen[e.id] ? 'var(--accent)' : undefined }}><Icon n="history" size={18} /></button>}
               <div className="flex-1 min-w-0">
                 <h2 className="text-[17px] font-semibold leading-snug text-center"><button role="button" aria-expanded={!!histOpen[e.id]} aria-label={i18t("Exercise history: ") + dispName} onClick={() => toggleHist(e.id)} className="w-full flex items-center justify-center" style={{ ...histBtnStyle, textAlign: 'center' }}><span className="block min-w-0" lang={LOC()} style={{ display: '-webkit-box', WebkitLineClamp: String(dispName).length > 26 ? 4 : 3, WebkitBoxOrient: 'vertical', overflow: 'hidden', overflowWrap: 'break-word', hyphens: /^de/.test(LOC()) ? 'auto' : 'manual', textWrap: 'balance', fontSize: String(dispName).length > 26 ? 15 : undefined }}>{dispName}</span></button></h2>
               </div>
@@ -3389,7 +3389,7 @@ function ExerciseCard({ askNow, busy, grip, gName, gripOpen, noLast, toggleGrip,
             </div>
             <div className="flex items-center justify-center gap-1.5 mt-2 flex-wrap">
               {allDone && <span className="pop h-7 flex items-center gap-1.5 text-[13px] font-bold ps-1 pe-3 rounded-full" role="status" style={{ background: 'var(--accent)', color: 'var(--on-accent)', boxShadow: '0 4px 14px var(--glow-accent)' }}><span className="w-5 h-5 rounded-full flex items-center justify-center" style={{ background: 'rgba(0,0,0,.18)' }}><Icon n="check" size={12} sw={3.2} /></span>{i18t("Completed")}</span>}
-              <button onClick={() => toggleHist(e.id)} aria-hidden="true" tabIndex={-1} className="h-7 flex items-center gap-1 text-[13px] font-semibold px-2.5 rounded-full t-sec" style={{ ...tapStyle, background: histOpen[e.id] ? 'var(--accent-soft)' : 'var(--bg-control)', color: histOpen[e.id] ? 'var(--accent)' : undefined }}><Icon n="history" size={13} />{i18t("History")}</button>
+              {allDone && <button onClick={() => toggleHist(e.id)} aria-hidden="true" tabIndex={-1} className="tap h-10 flex items-center gap-1 text-[13px] font-semibold px-2.5 rounded-full t-sec" style={{ ...tapStyle, background: histOpen[e.id] ? 'var(--accent-soft)' : 'var(--bg-control)', color: histOpen[e.id] ? 'var(--accent)' : undefined }}><Icon n="history" size={13} />{i18t("History")}</button>}
               {!sub && <GripPill st={st} e={e} open={!!gripOpen[e.id]} onToggle={() => toggleGrip(e.id)} />}
               {bk && <PlatesPill open={plOpen} onToggle={() => setPlOpen(o => !o)} />}
               {busy && <BusyPill open={busy.open} onToggle={busy.toggle} />}
@@ -3405,7 +3405,7 @@ function ExerciseCard({ askNow, busy, grip, gName, gripOpen, noLast, toggleGrip,
               <div className="mt-3 p-3 rounded-[var(--radius-control)] bg-[var(--bg-control)] flex gap-3">
                 {POSE_OF[lb.name] && <div className="shrink-0 rounded-[12px] bg-[var(--bg-card)] p-1 self-start"><ExPose lib={lb} size={96} label={i18t("Diagram: {{n}}", { n: i18t(lb.name) })} /></div>}
                 <div className="min-w-0 flex-1">
-                  <div className="flex items-start justify-between gap-2"><div className="text-[14px] font-semibold">{i18t("How to perform")}</div><button aria-label={i18t("Close")} onClick={() => setTechOpen(o => ({ ...o, [e.id]: false }))} className="shrink-0 -mt-1 -me-1 w-8 h-8 rounded-full flex items-center justify-center t-sec" style={tapStyle}><Icon n="x" size={15} /></button></div>
+                  <div className="flex items-start justify-between gap-2"><div className="text-[14px] font-semibold">{i18t("How to perform")}</div><button aria-label={i18t("Close")} onClick={() => setTechOpen(o => ({ ...o, [e.id]: false }))} className="tap shrink-0 -mt-2 -me-2 w-10 h-10 rounded-full flex items-center justify-center t-sec" style={tapStyle}><Icon n="x" size={15} /></button></div>
                   <p className="text-[14px] t-sec leading-snug mt-1">{i18t(lb.d)}</p>
                   <p className="text-[13px] leading-snug mt-1.5"><span style={{ color: 'var(--accent)', fontWeight: 600 }}>{i18t("Tip")}: </span>{i18t(lb.t)}</p>
                 </div>
@@ -3427,12 +3427,12 @@ function ExerciseCard({ askNow, busy, grip, gName, gripOpen, noLast, toggleGrip,
               {sub ? (
                 <>
                   <span className="text-[13px] font-semibold px-2.5 py-1 rounded-full" style={{ background: 'var(--accent-soft)', color: 'var(--accent)' }}>{i18t("Swapped for today")}</span>
-                  <button onClick={() => restoreSub(e)} className="h-9 px-3 rounded-full text-[13px] font-semibold bg-[var(--bg-control)] t-sec min-w-0 max-w-full truncate">{i18t("Restore original:")}{' '}{e.name}</button>
-                  {ssEditable && !normSubs(e.subs).some(s => s.name.toLowerCase() === String(sub.name).toLowerCase()) && <button onClick={() => saveSub(e, sub.name, sub.mus)} className="h-8 px-3 rounded-full text-[13px] font-semibold flex items-center gap-1.5" style={{ background: 'var(--accent-soft)', color: 'var(--accent)', touchAction: 'manipulation', WebkitTapHighlightColor: 'transparent' }}><Icon n="plus" size={13} />{i18t("Remember this swap")}</button>}
+                  <button onClick={() => restoreSub(e)} className="tap h-10 px-3 rounded-full text-[13px] font-semibold bg-[var(--bg-control)] t-sec min-w-0 max-w-full truncate">{i18t("Restore original:")}{' '}{e.name}</button>
+                  {ssEditable && !normSubs(e.subs).some(s => s.name.toLowerCase() === String(sub.name).toLowerCase()) && <button onClick={() => saveSub(e, sub.name, sub.mus)} className="tap h-10 px-3 rounded-full text-[13px] font-semibold flex items-center gap-1.5" style={{ background: 'var(--accent-soft)', color: 'var(--accent)', touchAction: 'manipulation', WebkitTapHighlightColor: 'transparent' }}><Icon n="plus" size={13} />{i18t("Remember this swap")}</button>}
                 </>
               ) : null}
               {ssEditable && (ssRun
-                ? <button onClick={() => ssUnlinkHere(e.id)} aria-label={i18t("Remove from superset")} className="num h-8 px-3 rounded-full text-[13px] font-semibold flex items-center gap-1.5" style={{ background: 'var(--accent-soft)', color: 'var(--accent)', touchAction: 'manipulation', WebkitTapHighlightColor: 'transparent' }}><Icon n="link" size={13} />{i18t("Superset") + ' ' + (ssPos + 1) + '/' + ssRun.length}<Icon n="x" size={12} /></button>
+                ? <button onClick={() => ssUnlinkHere(e.id)} aria-label={i18t("Remove from superset")} className="tap num h-10 px-3 rounded-full text-[13px] font-semibold flex items-center gap-1.5" style={{ background: 'var(--accent-soft)', color: 'var(--accent)', touchAction: 'manipulation', WebkitTapHighlightColor: 'transparent' }}><Icon n="link" size={13} />{i18t("Superset") + ' ' + (ssPos + 1) + '/' + ssRun.length}<Icon n="x" size={12} /></button>
                 : null)}
               {!ssEditable && ssRun && <span className="num h-8 px-3 rounded-full text-[13px] font-semibold flex items-center gap-1.5" style={{ background: 'var(--accent-soft)', color: 'var(--accent)' }}><Icon n="link" size={13} />{i18t("Superset") + ' ' + (ssPos + 1) + '/' + ssRun.length}</span>}
             </div>}
@@ -3447,10 +3447,10 @@ function ExerciseCard({ askNow, busy, grip, gName, gripOpen, noLast, toggleGrip,
             {metaOf(e.id).on && <DiscField id={`disc-${e.id}`} autoFocus={!metaOf(e.id).text} text={metaOf(e.id).text} onText={t => setMeta(e.id, { sessionNote: t })} />}
             {!sug && !sub && !startSkip[e.id] && !sets.some(x => num(x.w) > 0) && noLast && <div data-sw={e.id}><StartWeight key={grip || 'std'} now={askNow} step={e.step} initial={grip ? 0 : impLastWork(st, dispName)} eq={(libFor(e) || {}).eq} onFill={kg => fillStart(e, kg)} onSkip={() => setStartSkip(o => ({ ...o, [e.id]: true }))} /></div>}
             {canStall && <StallNote st={st} setSt={setSt} e={e} day={day} />}
-            <div className="sets grid gap-2 mt-3 items-center text-[13px] font-medium t-sec px-1" style={{ gridTemplateColumns: SET_COLS }}>
-              <span>№</span><span className="text-center">{i18t("Weight, ") + wLab()}</span><span className="text-center">{i18t("Reps")}</span><span className="text-center"><TermTip id="rir" label={RQ('Запас', 'RIR')} /></span><span />
+            <div className="sets grid gap-2 mt-2 items-center text-[13px] font-medium t-sec px-1" style={{ gridTemplateColumns: SET_COLS }}>
+              <span>№</span><span className="text-center">{i18t("Weight, ") + wLab()}</span><span className="text-center">{i18t("Reps")}</span><span className="text-center"><TermTip id="rir" className="tap h-8 w-full" label={RQ('Запас', 'RIR')} /></span><span />
             </div>
-            <div className="sets space-y-2 mt-1.5">
+            <div className="sets space-y-2 mt-1">
               {sets.map((s, i) => (
                 <React.Fragment key={i}>
                   {!s.wu && i > 0 && sets[i - 1].wu && <div className="flex items-center gap-2 py-0.5"><div className="h-px flex-1 bg-[var(--border-subtle)]" /><span className="text-[13px] font-medium t-sec">{i18t("Working sets")}</span><div className="h-px flex-1 bg-[var(--border-subtle)]" /></div>}
@@ -3690,12 +3690,11 @@ function LogTab({ st, setSt, sw, cyc, last, setLast, moveSets }) {
       <MakeupBlock mk={mk} dayFull={dayFull} pendingMk={pendingMk} setSt={setSt} openMk={openMk} removeMk={removeMk} />
 
       {/* Компактный прогресс */}
-      <DayProgress ci={ci} dateLabel={dateLabel} done={done} mk={mk} pctDone={pctDone} setSummary={setSummary} st={st} total={total} wk={wk} time={!mk && !ci ? <TimePill st={st} setSt={setSt} busy={cyc.phase === 'work' ? { ex: cyc.ex, i: cyc.i } : null} /> : null} />
+      <DayProgress ci={ci} dateLabel={dateLabel} done={done} mk={mk} on={on} pctDone={pctDone} setSummary={setSummary} st={st} total={total} wk={wk} time={!mk && !ci ? <TimePill st={st} setSt={setSt} busy={cyc.phase === 'work' ? { ex: cyc.ex, i: cyc.i } : null} /> : null} />
       <DiaryHints st={st} setSt={setSt} cyc={cyc} day={day} mk={mk} on={on} hintI={hintI} setHintI={setHintI} setHintTick={setHintTick} />
 
       {/* Упражнения */}
       {day.exercises.length === 0 && <div className={cardCls + " p-6 text-center t-sec"}>{i18t("No exercises in this day yet. Add them in the \"Program\" tab.")}</div>}
-      {day.exercises.length > 0 && countWorkouts(st) > 0 && <GestureTip hold={day.exercises.length > 1} swipe />}
       {day.exercises.map(e => {
         const ec = ctxOf(e), { sets, sug, wIdx, wuIdx, phW, phR, curIdx, curW, fld, allDone, sub, dispName } = ec;
         const isCol = allDone && col[e.id] !== false;
@@ -3704,6 +3703,8 @@ function LogTab({ st, setSt, sw, cyc, last, setLast, moveSets }) {
           <ExerciseCard key={e.id} askNow={e.id === activeId} grip={ec.grip} gName={ec.gName} noLast={ec.noLast} gripOpen={gripOpen} toggleGrip={toggleGrip} addSet={addSet} allDone={allDone} applySub={applySub} cardRefs={cardRefs} cyc={cyc} day={day} delSet={delSet} dispName={dispName} dsX={dsX} e={e} ec={ec} editNote={editNote} fillStart={fillStart} forgetSub={forgetSub} histOpen={histOpen} isCol={isCol} last={last} busy={e.id === activeId && !allDone && canBusy(e) ? busyFor(e) : null} metaOf={metaOf} moreOpen={moreOpen} moveX={moveX} noteOpen={noteOpen} planOpen={planOpen} restoreSub={restoreSub} saveSub={saveSub} setAct={setAct} setCol={setCol} setFocus={setFocus} setMeta={setMeta} setMoreOpen={setMoreOpen} setNoteOpen={setNoteOpen} setPlanOpen={setPlanOpen} setSt={setSt} setStartSkip={setStartSkip} setSubOpen={setSubOpen} setTechOpen={setTechOpen} sets={sets} ssEditable={ssEditable} ssHasNext={ssHasNext} ssLinkHere={ssLinkHere} ssPos={ssPos} ssRun={ssRun} ssTrans={ssTrans} ssUnlinkHere={ssUnlinkHere} st={st} startSkip={startSkip} sub={sub} subOpen={subOpen} sug={sug} sw={sw} techOpen={techOpen} toggleDisc={toggleDisc} toggleHist={toggleHist} />
         );
       })}
+      {/* подсказка о жестах — под упражнениями, чтобы не отодвигать первый подход */}
+      {day.exercises.length > 0 && countWorkouts(st) > 0 && <GestureTip hold={day.exercises.length > 1} swipe />}
       {day.exercises.length > 0 && !ci && <button onClick={finishPress} className="w-full h-12 rounded-[var(--radius-control)] font-semibold text-[15px] bg-[var(--bg-card)]" style={{ border: '1px solid var(--border-accent)', color: 'var(--accent)' }}>{i18t("End workout")}</button>}
       {st.guide === false && isSimple(st) && <button onClick={() => { setSt(p => ({ ...p, guide: true })); try { window.scrollTo(0, 0); } catch (e) { quiet(e); } }} className="w-full h-11 text-[14px] font-semibold t-sec" style={tapStyle}>{RQ('Вернуться к пошаговой тренировке', 'Back to step-by-step workout')}</button>}
       {sheets}
@@ -4065,10 +4066,10 @@ function FocusView({ st, setSt, day, focusEx, setFocus, ctxOf, adjust, setField,
         {metaOf(focusEx.id).on && <DiscField id={`fdisc-${focusEx.id}`} autoFocus={!metaOf(focusEx.id).text} text={metaOf(focusEx.id).text} onText={t => setMeta(focusEx.id, { sessionNote: t })} />}
         {sug && <div className="mt-2 flex justify-center"><PlanChip st={st} sug={sug} light={fc.light} open={!!planOpen[focusEx.id]} onToggle={() => setPlanOpen(o => ({ ...o, [focusEx.id]: !o[focusEx.id] }))} /></div>}
         {sug && <PlanInfo e={focusEx} sug={sug} light={fc.light} open={!!planOpen[focusEx.id]} onClose={() => setPlanOpen(o => ({ ...o, [focusEx.id]: false }))} />}
-        <div className="sets-f grid gap-2 mt-4 items-center text-[13px] font-medium t-sec px-1" style={{ gridTemplateColumns: SET_COLS_F }}>
-          <span>№</span><span className="text-center">{i18t("Weight, ") + wLab()}</span><span className="text-center">{i18t("Reps")}</span><span className="text-center"><TermTip id="rir" label={RQ('Запас', 'RIR')} /></span><span />
+        <div className="sets-f grid gap-2 mt-3 items-center text-[13px] font-medium t-sec px-1" style={{ gridTemplateColumns: SET_COLS_F }}>
+          <span>№</span><span className="text-center">{i18t("Weight, ") + wLab()}</span><span className="text-center">{i18t("Reps")}</span><span className="text-center"><TermTip id="rir" className="tap h-8 w-full" label={RQ('Запас', 'RIR')} /></span><span />
         </div>
-        <div className="sets-f space-y-2 mt-1.5">
+        <div className="sets-f space-y-2 mt-1">
           {sets.map((s, i) => (
             <React.Fragment key={i}>
               {!s.wu && i > 0 && sets[i - 1].wu && <div className="flex items-center gap-2 py-0.5"><div className="h-px flex-1 bg-[var(--border-subtle)]" /><span className="text-[13px] font-medium t-sec">{i18t("Working sets")}</span><div className="h-px flex-1 bg-[var(--border-subtle)]" /></div>}
@@ -4147,7 +4148,7 @@ function DiaryHints({ st, setSt, cyc, day, mk, on, hintI, setHintI, setHintTick 
     {cur === 'ready' && <ReadinessCard st={st} setSt={setSt} started={started} />}
     {cur === 'deload' && <DeloadBanner st={st} setSt={setSt} />}
     {cur === 'safety' && <SafetyCard st={st} onChange={() => setHintTick(t => t + 1)} />}
-    {hints.length > 1 && <button onClick={() => setHintI(i => i + 1)} className="-mt-1 self-start h-8 px-3 rounded-full text-[13px] font-semibold inline-flex items-center gap-1.5 t-sec bg-[var(--bg-control)]" style={tapStyle} aria-label={i18t("Show the next tip")}><span className="min-w-[18px] h-[18px] px-1 rounded-full text-[12px] font-bold num inline-flex items-center justify-center" style={{ background: 'var(--accent)', color: 'var(--on-accent)' }}>{hints.length - 1}</span>{i18p("plural.moreTips", hints.length - 1)}<Icon n="right" size={13} /></button>}
+    {hints.length > 1 && <button onClick={() => setHintI(i => i + 1)} className="tap -mt-1 self-start h-10 px-3 rounded-full text-[13px] font-semibold inline-flex items-center gap-1.5 t-sec bg-[var(--bg-control)]" style={tapStyle} aria-label={i18t("Show the next tip")}><span className="min-w-[18px] h-[18px] px-1 rounded-full text-[12px] font-bold num inline-flex items-center justify-center" style={{ background: 'var(--accent)', color: 'var(--on-accent)' }}>{hints.length - 1}</span>{i18p("plural.moreTips", hints.length - 1)}<Icon n="right" size={13} /></button>}
   </>);
 }
 /* Нижняя кнопка: текущий подход и «Старт» или «Готово» */
@@ -6402,7 +6403,7 @@ function GestureTip({ hold, swipe }) {
         {h && <span className="block">{RQ('Удерживайте упражнение, чтобы поменять порядок.', 'Press and hold an exercise to reorder.')}</span>}
         {sw && <span className="block">{RQ('Смахните подход влево, чтобы удалить его.', 'Swipe a set left to delete it.')}</span>}
       </span>
-      <button aria-label={i18t("Close")} onClick={close} className="shrink-0 w-8 h-8 rounded-full flex items-center justify-center t-sec" style={tapStyle}><Icon n="x" size={14} /></button>
+      <button aria-label={i18t("Close")} onClick={close} className="tap shrink-0 w-10 h-10 -my-1 rounded-full flex items-center justify-center t-sec" style={tapStyle}><Icon n="x" size={14} /></button>
     </div>
   );
 }

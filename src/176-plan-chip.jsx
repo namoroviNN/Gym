@@ -14,7 +14,7 @@ const planChip = (st, sug, light) => {
   return sug.label;
 };
 function PlanChip({ st, sug, light, open, onToggle }) {
-  return <button data-plan={sug.kind} onClick={onToggle} aria-expanded={open} className="num h-7 max-w-full flex items-center gap-1 text-[13px] font-semibold ps-2.5 pe-2 rounded-full" style={{ ...tapStyle, background: 'var(--accent-soft)', color: 'var(--accent)' }}>
+  return <button data-plan={sug.kind} onClick={onToggle} aria-expanded={open} className="tap num h-10 max-w-full flex items-center gap-1 text-[13px] font-semibold ps-2.5 pe-2 rounded-full" style={{ ...tapStyle, background: 'var(--accent-soft)', color: 'var(--accent)' }}>
     <span className="min-w-0 truncate">{planChip(st, sug, light)}</span>
     <span className="shrink-0 flex" style={{ transform: open ? 'rotate(180deg)' : 'none', transition: 'transform var(--t-open) var(--ease)' }}><Icon n="chevd" size={14} /></span>
   </button>;

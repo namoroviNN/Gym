@@ -64,7 +64,7 @@ function GestureTip({ hold, swipe }) {
         {h && <span className="block">{RQ('Удерживайте упражнение, чтобы поменять порядок.', 'Press and hold an exercise to reorder.')}</span>}
         {sw && <span className="block">{RQ('Смахните подход влево, чтобы удалить его.', 'Swipe a set left to delete it.')}</span>}
       </span>
-      <button aria-label={i18t("Close")} onClick={close} className="shrink-0 w-8 h-8 rounded-full flex items-center justify-center t-sec" style={tapStyle}><Icon n="x" size={14} /></button>
+      <button aria-label={i18t("Close")} onClick={close} className="tap shrink-0 w-10 h-10 -my-1 rounded-full flex items-center justify-center t-sec" style={tapStyle}><Icon n="x" size={14} /></button>
     </div>
   );
 }

@@ -214,12 +214,11 @@ function LogTab({ st, setSt, sw, cyc, last, setLast, moveSets }) {
       <MakeupBlock mk={mk} dayFull={dayFull} pendingMk={pendingMk} setSt={setSt} openMk={openMk} removeMk={removeMk} />
 
       {/* Компактный прогресс */}
-      <DayProgress ci={ci} dateLabel={dateLabel} done={done} mk={mk} pctDone={pctDone} setSummary={setSummary} st={st} total={total} wk={wk} time={!mk && !ci ? <TimePill st={st} setSt={setSt} busy={cyc.phase === 'work' ? { ex: cyc.ex, i: cyc.i } : null} /> : null} />
+      <DayProgress ci={ci} dateLabel={dateLabel} done={done} mk={mk} on={on} pctDone={pctDone} setSummary={setSummary} st={st} total={total} wk={wk} time={!mk && !ci ? <TimePill st={st} setSt={setSt} busy={cyc.phase === 'work' ? { ex: cyc.ex, i: cyc.i } : null} /> : null} />
       <DiaryHints st={st} setSt={setSt} cyc={cyc} day={day} mk={mk} on={on} hintI={hintI} setHintI={setHintI} setHintTick={setHintTick} />
 
       {/* Упражнения */}
       {day.exercises.length === 0 && <div className={cardCls + " p-6 text-center t-sec"}>{i18t("No exercises in this day yet. Add them in the \"Program\" tab.")}</div>}
-      {day.exercises.length > 0 && countWorkouts(st) > 0 && <GestureTip hold={day.exercises.length > 1} swipe />}
       {day.exercises.map(e => {
         const ec = ctxOf(e), { sets, sug, wIdx, wuIdx, phW, phR, curIdx, curW, fld, allDone, sub, dispName } = ec;
         const isCol = allDone && col[e.id] !== false;
@@ -228,6 +227,8 @@ function LogTab({ st, setSt, sw, cyc, last, setLast, moveSets }) {
           <ExerciseCard key={e.id} askNow={e.id === activeId} grip={ec.grip} gName={ec.gName} noLast={ec.noLast} gripOpen={gripOpen} toggleGrip={toggleGrip} addSet={addSet} allDone={allDone} applySub={applySub} cardRefs={cardRefs} cyc={cyc} day={day} delSet={delSet} dispName={dispName} dsX={dsX} e={e} ec={ec} editNote={editNote} fillStart={fillStart} forgetSub={forgetSub} histOpen={histOpen} isCol={isCol} last={last} busy={e.id === activeId && !allDone && canBusy(e) ? busyFor(e) : null} metaOf={metaOf} moreOpen={moreOpen} moveX={moveX} noteOpen={noteOpen} planOpen={planOpen} restoreSub={restoreSub} saveSub={saveSub} setAct={setAct} setCol={setCol} setFocus={setFocus} setMeta={setMeta} setMoreOpen={setMoreOpen} setNoteOpen={setNoteOpen} setPlanOpen={setPlanOpen} setSt={setSt} setStartSkip={setStartSkip} setSubOpen={setSubOpen} setTechOpen={setTechOpen} sets={sets} ssEditable={ssEditable} ssHasNext={ssHasNext} ssLinkHere={ssLinkHere} ssPos={ssPos} ssRun={ssRun} ssTrans={ssTrans} ssUnlinkHere={ssUnlinkHere} st={st} startSkip={startSkip} sub={sub} subOpen={subOpen} sug={sug} sw={sw} techOpen={techOpen} toggleDisc={toggleDisc} toggleHist={toggleHist} />
         );
       })}
+      {/* подсказка о жестах — под упражнениями, чтобы не отодвигать первый подход */}
+      {day.exercises.length > 0 && countWorkouts(st) > 0 && <GestureTip hold={day.exercises.length > 1} swipe />}
       {day.exercises.length > 0 && !ci && <button onClick={finishPress} className="w-full h-12 rounded-[var(--radius-control)] font-semibold text-[15px] bg-[var(--bg-card)]" style={{ border: '1px solid var(--border-accent)', color: 'var(--accent)' }}>{i18t("End workout")}</button>}
       {st.guide === false && isSimple(st) && <button onClick={() => { setSt(p => ({ ...p, guide: true })); try { window.scrollTo(0, 0); } catch (e) { quiet(e); } }} className="w-full h-11 text-[14px] font-semibold t-sec" style={tapStyle}>{RQ('Вернуться к пошаговой тренировке', 'Back to step-by-step workout')}</button>}
       {sheets}

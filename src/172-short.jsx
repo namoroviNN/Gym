@@ -113,9 +113,9 @@ function TimePill({ st, setSt, busy, onStart }) {
   if (!f || !l || (!s && !(l.m > 0))) return null;
   const can = !!s || f.opts.length > 0, t = l.m > 0 ? tpl(l.started ? RQ('ещё ~{m}\u00a0мин', '~{m}\u00a0min left') : RQ('~{m}\u00a0мин', '~{m}\u00a0min'), { m: round5(l.m) }) : '';
   const txt = s ? [RQ('Короткая', 'Short'), t].filter(Boolean).join(', ') : t, cls = 'num inline-flex items-center gap-1.5 text-[13px] font-semibold';
-  if (!can) return <span data-time="1" className={cls + ' h-8 t-sec'}><Icon n="timer" size={14} />{txt}</span>;
+  if (!can) return <span data-time="1" className={cls + ' h-10 t-sec'}><Icon n="timer" size={14} />{txt}</span>;
   return (<>
-    <button data-shortbtn="1" data-short={s ? '1' : undefined} onClick={() => setOpen(true)} aria-haspopup="dialog" aria-label={RQ('Время тренировки', 'Workout time') + ': ' + txt} className={cls + ' h-8 ps-2.5 pe-2 rounded-full' + (s ? '' : ' t-sec')} style={{ ...tapStyle, background: s ? 'var(--accent-soft)' : 'var(--bg-control)', color: s ? 'var(--accent)' : undefined }}><Icon n="timer" size={14} />{txt}<Icon n="chevd" size={14} /></button>
+    <button data-shortbtn="1" data-short={s ? '1' : undefined} onClick={() => setOpen(true)} aria-haspopup="dialog" aria-label={RQ('Время тренировки', 'Workout time') + ': ' + txt} className={cls + ' tap h-10 ps-3 pe-2.5 rounded-full' + (s ? '' : ' t-sec')} style={{ ...tapStyle, background: s ? 'var(--accent-soft)' : 'var(--bg-control)', color: s ? 'var(--accent)' : undefined }}><Icon n="timer" size={14} />{txt}<Icon n="chevd" size={14} /></button>
     {open && <ShortSheet st={st} setSt={setSt} busy={busy} onClose={() => setOpen(false)} onStart={onStart} />}
   </>);
 }

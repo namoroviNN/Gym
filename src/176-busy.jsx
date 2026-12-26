@@ -35,7 +35,7 @@ const busyAlts = (e, exs, n = 2) => {
 };
 /* Замена на сегодня: набранные заранее веса несделанных подходов убираем, у другого упражнения они свои */
 const subToday = (p, id, name, mus) => { const k = lk(p.cycle, p.week, id), cur = p.logs[k] || {}; return { ...p, logs: { ...p.logs, [k]: { ...cur, sets: getSets(p.logs, p.cycle, p.week, id).map(x => (x.done || x.was ? x : { ...x, w: '', r: '' })), sub: { name, mus: mus || null } } } }; };
-const BusyPill = ({ open, onToggle }) => <button data-busy="1" onClick={onToggle} aria-expanded={open} className="h-7 flex items-center gap-1 text-[13px] font-semibold px-2.5 rounded-full t-sec" style={{ ...tapStyle, background: open ? 'var(--accent-soft)' : 'var(--bg-control)', color: open ? 'var(--accent)' : undefined }}><Icon n="hourglass" size={13} />{RQ('Занято', 'In use')}</button>;
+const BusyPill = ({ open, onToggle }) => <button data-busy="1" onClick={onToggle} aria-expanded={open} className="tap h-10 flex items-center gap-1 text-[13px] font-semibold px-2.5 rounded-full t-sec" style={{ ...tapStyle, background: open ? 'var(--accent-soft)' : 'var(--bg-control)', color: open ? 'var(--accent)' : undefined }}><Icon n="hourglass" size={13} />{RQ('Занято', 'In use')}</button>;
 function BusyPanel({ e, exs, open, next, onLater, onSub }) {
   const [lib, setLib] = useState(false), alts = useMemo(() => (open ? busyAlts(e, exs) : []), [open, e, exs]);
   const row = 'w-full py-2.5 flex items-center gap-3 text-start min-h-12';

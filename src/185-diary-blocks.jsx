@@ -46,7 +46,7 @@ function DiaryHints({ st, setSt, cyc, day, mk, on, hintI, setHintI, setHintTick 
     {cur === 'ready' && <ReadinessCard st={st} setSt={setSt} started={started} />}
     {cur === 'deload' && <DeloadBanner st={st} setSt={setSt} />}
     {cur === 'safety' && <SafetyCard st={st} onChange={() => setHintTick(t => t + 1)} />}
-    {hints.length > 1 && <button onClick={() => setHintI(i => i + 1)} className="-mt-1 self-start h-8 px-3 rounded-full text-[13px] font-semibold inline-flex items-center gap-1.5 t-sec bg-[var(--bg-control)]" style={tapStyle} aria-label={i18t("Show the next tip")}><span className="min-w-[18px] h-[18px] px-1 rounded-full text-[12px] font-bold num inline-flex items-center justify-center" style={{ background: 'var(--accent)', color: 'var(--on-accent)' }}>{hints.length - 1}</span>{i18p("plural.moreTips", hints.length - 1)}<Icon n="right" size={13} /></button>}
+    {hints.length > 1 && <button onClick={() => setHintI(i => i + 1)} className="tap -mt-1 self-start h-10 px-3 rounded-full text-[13px] font-semibold inline-flex items-center gap-1.5 t-sec bg-[var(--bg-control)]" style={tapStyle} aria-label={i18t("Show the next tip")}><span className="min-w-[18px] h-[18px] px-1 rounded-full text-[12px] font-bold num inline-flex items-center justify-center" style={{ background: 'var(--accent)', color: 'var(--on-accent)' }}>{hints.length - 1}</span>{i18p("plural.moreTips", hints.length - 1)}<Icon n="right" size={13} /></button>}
   </>);
 }
 /* Нижняя кнопка: текущий подход и «Старт» или «Готово» */
