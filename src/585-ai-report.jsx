@@ -15,7 +15,7 @@ function buildAiReport({ T, avgRest, avgRir, best, cur, cycC, exMap, exName, fai
     const wuN = scope.length - work.length;
     L.push(RQ('- Выполнено подходов: ' + work.length + ' рабочих' + (wuN ? ' и ' + wuN + ' разминочных (в тоннаж, e1RM и прогрессию разминка не входит)' : ''), '- Sets done: ' + work.length + ' working' + (wuN ? ' and ' + wuN + ' warm-up (warm-ups are not counted in volume, e1RM or progression)' : '')));
     L.push(RQ('- Тоннаж: ', '- Volume: ') + fmtKg(tonnage) + ' ' + wLab());
-    L.push(RQ('- Лучший e1RM: ', '- Best e1RM: ') + (best ? fW(best) + ' ' + wLab() : '—'));
+    L.push(RQ('- Лучший e1RM: ', '- Best e1RM: ') + (best ? fE(best) + ' ' + wLab() : '—'));
     L.push(RQ('- Средний RIR: ', '- Average RIR: ') + (avgRir != null ? csvDec(avgRir.toFixed(1)) : '—'));
     L.push(RQ('- Средний отдых между подходами: ', '- Average rest between sets: ') + (avgRest != null ? fmtTime(avgRest) : '—'));
     L.push('');
@@ -29,7 +29,7 @@ function buildAiReport({ T, avgRest, avgRir, best, cur, cycC, exMap, exName, fai
       L.push('### ' + (d === ND ? RQ('без даты', 'no date') : repDate(d)) + RQ(', цикл ' + c + ', неделя ' + w, ', cycle ' + c + ', week ' + w) + ' (' + i18t(WEEKS[w - 1].name) + ')');
       Object.keys(byDate[k]).forEach(id => {
         const a = byDate[k][id];
-        L.push('- ' + exName(id) + (exMap[baseId(id)] ? ' [' + exMap[baseId(id)].day + (exMap[baseId(id)].note ? RQ('; настройка: ', '; setup: ') + exMap[baseId(id)].note : '') + (exMap[baseId(id)].ss ? RQ('; суперсет с ', '; superset with ') + exMap[baseId(id)].ss : '') + ']' : '') + ': ' + a.map(s => (s.wu ? 'W: ' : '') + fW(s.wt) + ' ' + wLab() + ' × ' + s.r + ' (' + (s.wu ? RQ('разминка', 'warm-up') : (typeof s.rir === 'number' ? 'RIR ' + s.rir : RQ('RIR не указан', 'no RIR'))) + (s.wd > 0 ? RQ(', время подхода ', ', set time ') + fmtTime(s.wd) : '') + (s.rest > 0 ? RQ(', отдых перед подходом ', ', rest before set ') + fmtTime(s.rest) : '') + (s.tr > 0 ? RQ(', переход в суперсете ', ', superset transition ') + fmtTime(s.tr) : '') + ')').join('; ') + RQ('. Тоннаж ', '. Volume ') + fmtKg(ton(a)) + ' ' + wLab() + RQ(', лучший e1RM ', ', best e1RM ') + (a.some(s => !s.wu) ? fmtN(Math.max(...a.filter(s => !s.wu).map(s => s.e1))) + ' ' + wLab() : '—'));
+        L.push('- ' + exName(id) + (exMap[baseId(id)] ? ' [' + exMap[baseId(id)].day + (exMap[baseId(id)].note ? RQ('; настройка: ', '; setup: ') + exMap[baseId(id)].note : '') + (exMap[baseId(id)].ss ? RQ('; суперсет с ', '; superset with ') + exMap[baseId(id)].ss : '') + ']' : '') + ': ' + a.map(s => (s.wu ? 'W: ' : '') + fW(s.wt) + ' ' + wLab() + ' × ' + s.r + ' (' + (s.wu ? RQ('разминка', 'warm-up') : (typeof s.rir === 'number' ? 'RIR ' + s.rir : RQ('RIR не указан', 'no RIR'))) + (s.wd > 0 ? RQ(', время подхода ', ', set time ') + fmtTime(s.wd) : '') + (s.rest > 0 ? RQ(', отдых перед подходом ', ', rest before set ') + fmtTime(s.rest) : '') + (s.tr > 0 ? RQ(', переход в суперсете ', ', superset transition ') + fmtTime(s.tr) : '') + ')').join('; ') + RQ('. Тоннаж ', '. Volume ') + fmtKg(ton(a)) + ' ' + wLab() + RQ(', лучший e1RM ', ', best e1RM ') + (a.some(s => !s.wu) ? fE(Math.max(...a.filter(s => !s.wu).map(s => s.e1))) + ' ' + wLab() : '—'));
       });
     });
     L.push('');
@@ -43,7 +43,7 @@ function buildAiReport({ T, avgRest, avgRir, best, cur, cycC, exMap, exName, fai
       if (fair.was > 0) L.push(RQ('Изменение тоннажа за одни и те же тренировки обоих циклов: ', 'Volume change for the same workouts of both cycles: ') + fmtPct(pct(fair.now, fair.was)));
       else L.push(RQ('Одинаковых тренировок для сравнения пока нет.', 'No matching workouts to compare yet.'));
       fair.weeks.forEach((x, i) => { if (x.was > 0) L.push(tpl(RQ('- Неделя {n} к такой же неделе прошлого цикла: ', '- Week {n} vs the same week of the previous cycle: '), { n: i + 1 }) + fmtPct(pct(x.now, x.was)) + (x.n < x.days ? tpl(RQ(' (сравнили тренировок: {n} из {m})', ' (workouts compared: {n} of {m})'), { n: x.n, m: x.days }) : '')); });
-      if (fair.e1.length) { L.push(RQ('Изменение лучшего e1RM в тех же тренировках:', 'Best e1RM change in the same workouts:')); fair.e1.forEach(x => L.push('- ' + exName(x.id) + ': ' + fW(x.was) + ' → ' + fW(x.now) + ' ' + wLab() + ' (' + fmtPct(x.p) + ')')); }
+      if (fair.e1.length) { L.push(RQ('Изменение лучшего e1RM в тех же тренировках:', 'Best e1RM change in the same workouts:')); fair.e1.forEach(x => L.push('- ' + exName(x.id) + ': ' + fE(x.was) + ' → ' + fE(x.now) + ' ' + wLab() + ' (' + fmtPct(x.p) + ')')); }
     } else L.push(RQ('Данных прошлого цикла для сравнения пока нет.', 'No previous cycle data to compare yet.'));
     L.push('');
     L.push(RQ('## Восстановление и разгрузка', '## Recovery and deload'));
@@ -59,7 +59,7 @@ function buildAiReport({ T, avgRest, avgRir, best, cur, cycC, exMap, exName, fai
     const gl0 = (st.sGoals || []).filter(g => !g.done);
     if (!gl0.length) L.push(RQ('Активных целей нет.', 'No active goals.'));
     const GST = RQ({ ontrack: 'на курсе', close: 'почти успевает', behind: 'нужен темп выше', stalled: 'рост остановился', overdue: 'срок прошёл', pace: 'есть прогноз', nodata: 'мало данных для прогноза', done: 'достигнута' }, { ontrack: 'on track', close: 'almost on track', behind: 'needs a faster pace', stalled: 'progress stalled', overdue: 'past the deadline', pace: 'forecast available', nodata: 'not enough data for a forecast', done: 'reached' });
-    gl0.forEach(g => { const c = goalCalc(st, g, T); L.push('- ' + g.name + ' (' + (g.kind === 'weight' ? RQ('рабочий вес', 'working weight') : 'e1RM') + '): ' + fW(c.cur) + ' → ' + fW(g.target) + ' ' + wLab() + ', ' + Math.round(c.progress * 100) + '%' + (g.due ? RQ(', срок ', ', due ') + repDate(g.due) : RQ(', без срока', ', no deadline')) + '; ' + GST[c.status] + (c.hasPace ? RQ(', темп +', ', pace +') + paceStr(c.slopeWk) + ' ' + wLab() + RQ('/нед.', '/wk') : '') + (c.forecast ? RQ(', прогноз ', ', forecast ') + repDate(c.forecast) : '') + (c.needWk != null ? RQ(', для срока нужно +', ', needed for the deadline +') + paceStr(c.needWk) + ' ' + wLab() + RQ('/нед.', '/wk') : '')); });
+    gl0.forEach(g => { const c = goalCalc(st, g, T); L.push('- ' + g.name + ' (' + (g.kind === 'weight' ? RQ('рабочий вес', 'working weight') : 'e1RM') + '): ' + gW(g, c.cur) + ' → ' + fW(g.target) + ' ' + wLab() + ', ' + Math.round(c.progress * 100) + '%' + (g.due ? RQ(', срок ', ', due ') + repDate(g.due) : RQ(', без срока', ', no deadline')) + '; ' + GST[c.status] + (c.hasPace ? RQ(', темп +', ', pace +') + paceStr(c.slopeWk) + ' ' + wLab() + RQ('/нед.', '/wk') : '') + (c.forecast ? RQ(', прогноз ', ', forecast ') + repDate(c.forecast) : '') + (c.needWk != null ? RQ(', для срока нужно +', ', needed for the deadline +') + paceStr(c.needWk) + ' ' + wLab() + RQ('/нед.', '/wk') : '')); });
     const gd0 = (st.sGoals || []).filter(g => g.done);
     if (gd0.length) L.push(RQ('Достигнуто целей: ', 'Goals reached: ') + gd0.length + ' (' + gd0.slice(-3).map(g => g.name + ' ' + fW(g.target) + ' ' + wLab()).join('; ') + ')');
     L.push('');

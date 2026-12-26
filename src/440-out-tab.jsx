@@ -79,7 +79,7 @@ function NoteFields({ v, set, pre, keep }) {
 const noteWhen = (ms, date) => {
   if (!(ms > 0)) return '';
   const d = new Date(ms), t = d.toLocaleTimeString(LOC(), { hour: '2-digit', minute: '2-digit' });
-  return toStr(d) === date ? t : d.toLocaleDateString(LOC(), { day: '2-digit', month: '2-digit', ...(d.getFullYear() !== Number(date.slice(0, 4)) ? { year: 'numeric' } : {}) }) + ', ' + t;
+  return toStr(d) === date ? t : fmtD(toStr(d)) + ', ' + t;
 };
 function NoteTimes({ n }) {
   const a = noteWhen(n.at, n.date), b = noteWhen(n.ed, n.date);
@@ -128,6 +128,7 @@ function NoteCard({ dirty, n, open, onOpen, onClose, onSave, onDelete }) {
   );
 }
 
+const NOTES_TOP = 5; /* столько последних заметок видно сразу */
 function OutTab({ st, setSt }) {
   const [v, setV] = useState({ tag: 'sauna', date: today(), amount: '', text: '' });
   const [ed, setEd] = useState(null);
@@ -139,12 +140,17 @@ function OutTab({ st, setSt }) {
   useBack(closeForm, form);
   const dirty = useRef(false);
   const openNote = id => { if (dirty.current) notify(RQ('Сначала сохраните или отмените правку открытой заметки', 'Save or cancel the open note first')); else setEd(id); };
+  const [all, setAll] = useState(false);
+  const flipAll = () => { if (all && dirty.current) { openNote(ed); return; } if (all) setEd(null); setAll(!all); };
+  /* заметка с давней датой оказалась бы под «Показать все»: раскрываем список, чтобы она не пропала из виду */
+  const keepSeen = (date, id) => { if (st.notes.filter(n => n.id !== id && n.date > date).length >= NOTES_TOP) setAll(true); };
   const add = () => {
     if (!typed) return;
+    keepSeen(v.date || today());
     setSt(p => ({ ...p, notes: [{ id: uid(), tag: v.tag, date: v.date || today(), amount: v.amount.trim(), text: v.text.trim(), at: Date.now() }, ...p.notes] }));
     setV(p => ({ ...p, amount: '', text: '' })); closeForm(); notify(RQ('Заметка сохранена', 'Note saved'));
   };
-  const sorted = [...st.notes].sort((a, b) => b.date.localeCompare(a.date));
+  const sorted = [...st.notes].sort((a, b) => b.date.localeCompare(a.date)), T = today(), slp = sleepAvg(st.notes, addDays(T, -6), T);
   return (
     <div className="space-y-3">
       <div className="pt-2">
@@ -165,18 +171,23 @@ function OutTab({ st, setSt }) {
           </div>
         </section>
       </Reveal>
+      {slp && <div data-sleep="1" className={cardCls + " px-4 py-3 flex items-center gap-3"}>
+        <span className="shrink-0 w-9 h-9 rounded-full flex items-center justify-center" style={{ background: 'var(--accent-soft)', color: 'var(--accent)' }}><Icon n="moon" size={17} /></span>
+        <span className="flex-1 min-w-0"><span className="block text-[15px] font-semibold leading-tight">{RQ('Средний сон', 'Average sleep')}</span><span className="num block text-[13px] t-sec leading-snug mt-0.5">{tpl(RQ('За 7 дней, записано {n}', 'Last 7 days, {n} logged'), { n: slp.n })}</span></span>
+        <b className="num shrink-0 text-[17px]">{fmtHours(slp.h)}</b>
+      </div>}
       <div className="space-y-2">
-        {sorted.map(n => (
+        {(all ? sorted : sorted.slice(0, NOTES_TOP)).map(n => (
           <NoteCard key={n.id} dirty={dirty} n={n} open={ed === n.id} onOpen={() => openNote(n.id)} onClose={() => setEd(null)}
-            onSave={x => { undoable(RQ('Заметка изменена', 'Note updated')); setSt(p => ({ ...p, notes: p.notes.map(y => y.id === n.id ? { ...y, ...x, ed: Date.now() } : y) })); }}
+            onSave={x => { keepSeen(x.date, n.id); undoable(RQ('Заметка изменена', 'Note updated')); setSt(p => ({ ...p, notes: p.notes.map(y => y.id === n.id ? { ...y, ...x, ed: Date.now() } : y) })); }}
             onDelete={() => { undoable(i18t("Note deleted")); setSt(p => ({ ...p, notes: p.notes.filter(y => y.id !== n.id) })); setEd(null); }} />
         ))}
       </div>
+      {sorted.length > NOTES_TOP && <button data-notes-all="1" aria-expanded={all} onClick={flipAll} className="w-full h-11 rounded-[var(--radius-control)] bg-[var(--bg-control)] font-semibold text-[14px]" style={tapStyle}>{all ? i18t("Show less") : i18t("Show all ({{n}})", { n: sorted.length })}</button>}
     </div>
   );
 }
 
 /* ---------- Вкладка «Аналитика» ---------- */
 const PERIODS = [L10('day', "Day"), L10('week', "Week"), L10('month', "Month"), L10('cycle', "Cycle")];
-const shortK = n => n >= 1000 ? csvDec((n / 1000).toFixed(1)) + 'k' : String(Math.round(n));
 

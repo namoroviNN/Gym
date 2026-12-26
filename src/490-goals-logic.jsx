@@ -90,7 +90,9 @@ function goalExercises(st) {
   Object.keys(st.logs).forEach(k => { const lg = st.logs[k], g = logGrip(lg), n = nmOf[k.split('|')[2]]; if (lg && lg.sub && lg.sub.name) add(lg.sub.name); else if (g && n) add(gripName(n, g)); });
   return out;
 }
-const gDate = s => { if (!s) return ''; try { const [y, m, d] = s.split('-').map(Number); const o = { day: 'numeric', month: 'short' }; if (y !== new Date().getFullYear()) o.year = 'numeric'; return new Date(y, m - 1, d).toLocaleDateString(LOC(), o); } catch (e) { return s; } };
+const gDate = s => (s ? fmtD(s) : '');
+/* вес в цели: расч. максимум до десятых, рабочий вес как записан */
+const gW = (g, v) => (g.kind === 'e1rm' ? fE(v) : fW(v));
 const paceStr = kgWk => fmtN(Math.round((UNIT.sys === 'imperial' ? kgWk * KG_LBS : kgWk) * 10) / 10);
 const kindLab = k => k === 'weight' ? i18t("Working weight") : E1();
 function statusLab(s) {

@@ -57,7 +57,7 @@ function weekReview(st, mon, T) {
   const wsN = lastIn((st.girth || []).filter(x => x.waist > 0)), wsP = (st.girth || []).filter(x => x.waist > 0 && x.date < mon).pop() || null;
   const rec = T >= mon && T <= addDays(end, 7) ? deloadCheck(st, T) : null;
   return { mon, end, ended: T > end, isCur: T >= mon && T <= end, plan, wo, wpN: wp.length, cur, prev, same: fairWeek(st, mon, end), records, rating: avgOf(x => x.workoutRating), well: avgOf(x => x.wellbeing), disc, g, cs, cp,
-    cardioHit: goalHit(g, cs), notes, kg: kgN ? { now: kgN.kg, was: kgP ? kgP.kg : null } : null, waist: wsN ? { now: wsN.waist, was: wsP ? wsP.waist : null } : null, rec: rec && rec.enough ? rec : null };
+    cardioHit: goalHit(g, cs), notes, sleep: sleepAvg(st.notes, mon, end), kg: kgN ? { now: kgN.kg, was: kgP ? kgP.kg : null } : null, waist: wsN ? { now: wsN.waist, was: wsP ? wsP.waist : null } : null, rec: rec && rec.enough ? rec : null };
 }
 const reviewHas = r => r.wo.length > 0 || r.cur.sets > 0 || r.cs.n > 0 || !!r.kg || !!r.waist || Object.keys(r.notes).length > 0;
 const pctD = (a, b) => b > 0 ? Math.round((a / b - 1) * 100) : null, pctS = p => (p > 0 ? '+' : p < 0 ? '−' : '') + Math.abs(p) + '%';
@@ -88,7 +88,7 @@ function reviewLines(r) {
     L.push(i18t("Sets") + ': ' + r.cur.sets + ' · ' + i18t("Volume") + ': ' + fmtKg(r.cur.ton) + ' ' + wLab() + (volNote(r) ? ' (' + volNote(r, true) + ')' : ''));
     if (r.cur.rir != null) L.push(i18t("Average RIR") + ': ' + fmtN(Math.round(r.cur.rir * 10) / 10));
   }
-  if (r.records.length) L.push(i18t("New e1RM records") + ': ' + r.records.map(x => x.name + ' ' + fW(x.was) + ' → ' + fW(x.e1) + ' ' + wLab()).join('; '));
+  if (r.records.length) L.push(i18t("New e1RM records") + ': ' + r.records.map(x => x.name + ' ' + fE(x.was) + ' → ' + fE(x.e1) + ' ' + wLab()).join('; '));
   if (r.cs.n > 0 || r.cp.n > 0) L.push(i18t("Cardio") + ': ' + i18t("{{n}} min", { n: r.cs.min }) + ', ' + i18t("sessions: {{n}}", { n: r.cs.n }) + (r.cs.km > 0 ? ', ' + fDist(r.cs.km) + ' ' + dLab() : '') + (r.cs.kcal > 0 ? ', ' + fmtN(r.cs.kcal) + ' ' + i18t("kcal") : '') + ((r.g.min > 0 || r.g.sessions > 0) ? ' · ' + (r.cardioHit ? i18t("goal met") : r.ended ? i18t("goal not met") : RQ('цель пока не выполнена', 'goal not met yet')) : ''));
   if (r.rating) L.push(i18t("Workout rating") + ': ' + fmtN(Math.round(r.rating.a * 10) / 10) + '/5');
   if (r.well) L.push(i18t("Well-being") + ': ' + fmtN(Math.round(r.well.a * 10) / 10) + '/5');
@@ -96,7 +96,7 @@ function reviewLines(r) {
   if (r.kg) L.push(i18t("Weight") + ': ' + fW(r.kg.now) + ' ' + wLab() + (r.kg.was ? ' (' + sgn(Math.round((r.kg.now - r.kg.was) * (UNIT.sys === 'imperial' ? KG_LBS : 1) * 10) / 10) + ')' : ''));
   if (r.waist) L.push(i18t("Waist") + ': ' + fmtN(r1(cvId('waist', r.waist.now))) + ' ' + lenLab() + (r.waist.was ? ' (' + sgn(r1(cvId('waist', r.waist.now) - cvId('waist', r.waist.was))) + ')' : ''));
   const nt = Object.keys(r.notes);
-  if (nt.length) L.push(i18t("Off-gym") + ': ' + nt.map(t => { const tg = TAGS.find(x => x.id === t); return (tg ? tg.name : t) + ' ×' + r.notes[t]; }).join(', '));
+  if (nt.length) L.push(i18t("Off-gym") + ': ' + nt.map(t => noteSum(r, t)).join(', '));
   if (r.rec) L.push(i18t("Recovery") + ': ' + levelLab(r.rec.level));
   if (reviewHas(r)) L.push(i18t("For next week") + ': ' + weekFocus(r).join(' '));
   else L.push(i18t("No entries for this week."));
@@ -157,7 +157,7 @@ function WeeklyReview({ st }) {
           ))}
           {(nt.length > 0 || r.rec) && sec(i18t("Recovery"), (
             <div className="flex flex-wrap gap-1.5">
-              {nt.map(t => { const tg = TAGS.find(x => x.id === t); return <span key={t} className="num text-[13px] font-semibold px-2.5 py-1 rounded-full bg-[var(--bg-control)] t-sec">{(tg ? tg.name : t) + ' ×' + r.notes[t]}</span>; })}
+              {nt.map(t => <span key={t} className="num text-[13px] font-semibold px-2.5 py-1 rounded-full bg-[var(--bg-control)] t-sec">{noteSum(r, t)}</span>)}
               {r.rec && <span className="text-[13px] font-semibold px-2.5 py-1 rounded-full" style={{ background: 'var(--accent-soft)', color: 'var(--accent)' }}>{levelLab(r.rec.level)}</span>}
             </div>
           ))}

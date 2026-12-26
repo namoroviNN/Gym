@@ -53,7 +53,7 @@ const onSide = (view, m) => m === 'chest' ? view === 'front' : !!SHAPES[view][m]
 /* val — подходы по мышцам, по ним выбирается цвет; mini — уменьшенная картинка другой стороны, без нажатий */
 function BodyMap({ mini, view, val, sel, onSel }) {
   const [foc, setFoc] = useState(null); /* рамка фокуса только при обходе с клавиатуры, от касания её нет */
-  const both = (d, p) => <><path d={d} {...p} /><path d={d} {...p} transform={FLIP} /></>;
+  const both = (d, p) => <><path d={d} {...p} /><g transform={FLIP}><path d={d} {...p} /></g></>;
   return (
     <svg viewBox="12 4 176 392" className="block w-full" {...(mini ? { 'aria-hidden': true, style: { pointerEvents: 'none' } } : { role: 'group', 'aria-label': view === 'front' ? i18t("Front view") : i18t("Back view") })} onClick={mini ? undefined : e => { const g = e.target.closest && e.target.closest('[data-mus]'), m = g ? g.getAttribute('data-mus') : nearMuscle(e.clientX, e.clientY); if (m) onSel(m); }}>
       <g style={{ fill: 'var(--sil-fill)' }} opacity="0.5">
@@ -69,7 +69,7 @@ function BodyMap({ mini, view, val, sel, onSel }) {
         const v = val(id), on = sel === id || (sel === 'chest' && CHEST_PARTS.includes(id)), near = on || (CHEST_PARTS.includes(sel) && CHEST_PARTS.includes(id)), line = on || foc === id, [, c, o] = LOAD_STEPS[loadStep(v)];
         return (
           <g key={id} {...(mini ? {} : { 'data-mus': id, role: 'button', tabIndex: 0 })} aria-label={mini ? undefined : mapName(id) + ': ' + i18t("{{n}} sets", { n: fmtN(v) })} aria-pressed={mini ? undefined : on} onKeyUp={e => { if (e.key === 'Tab') setFoc(id); }} onBlur={() => setFoc(null)} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSel(id); } }} style={{ cursor: 'pointer', outline: 'none', opacity: sel && !near && !line ? 0.45 : 1, transition: 'opacity var(--dur) var(--ease)' }}>
-            {both(SHAPES[view][id], { style: { fill: c, fillOpacity: o, stroke: line ? 'var(--text-primary)' : 'none' }, strokeWidth: 1.8, strokeLinejoin: 'round' })}
+            {both(SHAPES[view][id], { className: mini ? undefined : 'mus', style: { fill: c, fillOpacity: o, stroke: line ? 'var(--text-primary)' : 'none' }, strokeWidth: 1.8, strokeLinejoin: 'round' })}
           </g>
         );
       })}

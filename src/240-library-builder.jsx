@@ -187,7 +187,7 @@ function BuilderView({ st, setSt, onBack, onCreated }) {
 
 
 /* ---------- Кардио: интерфейс ---------- */
-const shortDay = s => { try { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString(LOC(), { day: 'numeric', month: 'short' }); } catch (e) { return s; } };
+const shortDay = s => fmtD(s);
 const dayLbl = s => { const t = today(); if (s === t) return i18t("Today"); if (s === addDays(t, -1)) return i18t("Yesterday"); try { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString(LOC(), { weekday: 'short', day: 'numeric', month: 'short' }); } catch (e) { return s; } };
 const tapStyle = { touchAction: 'manipulation', WebkitTapHighlightColor: 'transparent' };
 

@@ -429,7 +429,7 @@ function LogTab({ st, setSt, sw, cyc, last, setLast, moveSets }) {
       if (ci.wellbeing) parts.push(RQ('самочувствие: ', 'well-being: ') + ci.wellbeing + '/5 (' + WELL[ci.wellbeing - 1] + ')');
       if (parts.length) L.push(RQ('Опрос после тренировки: ', 'Post-workout survey: ') + parts.join(', '));
     }
-    L.push(d.prs.length ? RQ('Новые рекорды (расч. максимум): ', 'New e1RM records: ') + d.prs.map(r => r.name + ' ' + fW(r.e1) + ' ' + wLab() + RQ(' (было ', ' (was ') + fW(r.prev) + ')').join('; ') : RQ('Новых рекордов нет', 'No new e1RM records'));
+    L.push(d.prs.length ? RQ('Новые рекорды (расч. максимум): ', 'New e1RM records: ') + d.prs.map(r => r.name + ' ' + fE(r.e1) + ' ' + wLab() + RQ(' (было ', ' (was ') + fE(r.prev) + ')').join('; ') : RQ('Новых рекордов нет', 'No new e1RM records'));
     const text = L.join('\n');
     try { navigator.clipboard.writeText(text).then(() => notify(i18t("Summary copied")), () => notify(i18t("Couldn't copy the summary"))); } catch (err) { notify(i18t("Couldn't copy the summary")); }
   };
@@ -573,7 +573,7 @@ function LogTab({ st, setSt, sw, cyc, last, setLast, moveSets }) {
       {mk && (
         <div className={cardCls + " px-4 py-3 flex items-center gap-3"} style={{ border: '1px solid var(--border-accent)' }}>
           <div className="min-w-0 flex-1">
-            <div className="text-[13px] t-sec">{i18t("Make-up · C")}{mk.c}{i18t("·W")}{mk.w}</div>
+            <div className="text-[13px] t-sec">{i18t("Make-up") + ' · ' + i18t("Cycle {{c}}, week {{w}}", { c: mk.c, w: mk.w })}</div>
             <div className="text-[15px] font-semibold leading-snug break-words">{dayFull.name}: {i18p("plural.exercises", mk.items.length)}</div>
           </div>
           <button onClick={() => setSt(p => ({ ...p, mkActive: null }))} className="shrink-0 h-9 px-3 rounded-[var(--radius-control)] bg-[var(--bg-control)] t-sec text-[13px] font-semibold">{i18t("Exit")}</button>

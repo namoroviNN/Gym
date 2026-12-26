@@ -150,7 +150,7 @@ function SummarySheet({ d, ci, onClose, onCopy, onSave, onSkip }) {
             {d.prs.map(r => (
               <div key={r.name} className="py-2.5 flex items-center justify-between gap-3 text-[14px]">
                 <span className="min-w-0 leading-snug break-words">{r.name}</span>
-                <span className="num shrink-0 font-semibold" style={{ color: 'var(--accent)' }}>{fW(r.e1)}<span className="u">{wLab()}</span><span className="t-sec text-[13px] font-normal"> {' '}{i18t("was")}{' '}{fW(r.prev)}</span></span>
+                <span className="num shrink-0 font-semibold" style={{ color: 'var(--accent)' }}>{fE(r.e1)}<span className="u">{wLab()}</span><span className="t-sec text-[13px] font-normal"> {' '}{i18t("was")}{' '}{fE(r.prev)}</span></span>
               </div>
             ))}
             <div className="py-2 text-[13px] t-mut leading-snug">{RQ('Расчётный максимум на одно повторение', 'Estimated one-rep max')}</div>

@@ -75,6 +75,8 @@ body{background:var(--bg-app);color:var(--text-primary);font-family:-apple-syste
 @media (prefers-reduced-motion:reduce){.now-wave i,.now-btn::before,.set-now::before{animation:none}}
 button{cursor:pointer;transition:transform var(--t-press) var(--ease),background-color var(--dur) var(--ease),color var(--dur) var(--ease),border-color var(--dur) var(--ease),opacity var(--dur) var(--ease)}
 button:active:not(:disabled),[role=button]:active,label[for]:active{transform:scale(.96)}
+/* мышца на карте: у SVG точка отсчёта в углу рисунка, поэтому общее сжатие уводило её вбок. Поднимаем каждую половину от её середины */
+[data-mus]:active{transform:none}.mus{transform-box:fill-box;transform-origin:center;transition:transform var(--dur) var(--ease)}[data-mus]:active .mus{transform:scale(1.05)}@media (prefers-reduced-motion:reduce){.mus{transition:none}[data-mus]:active .mus{transform:none}}
 button:disabled{opacity:.35;cursor:default}
 /* Поля ввода не мельче 16 px: иначе iPhone, когда в поле ставят курсор, увеличивает страницу и обратно не возвращает.
    Правило лежит в слое base, чтобы классы размера были сильнее: вне слоя font:inherit делал 14 px почти все поля.
@@ -226,7 +228,7 @@ button,a,input,select,textarea,[role=button],summary{touch-action:manipulation;-
 })();
 </script>
 <script src="/vendor.js"></script>
-<script>window.__LOCALE_URL={de:"/de.ea10e5e4a8.json"};</script><script src="/app.ee4547a07a.js"></script>
+<script>window.__LOCALE_URL={de:"/de.8f0a63dcc4.json"};</script><script src="/app.ecc967abce.js"></script>
 
 <script>
 /* Статистика посещений Vercel: только счётчик открытий, без записей дневника. Грузится после запуска приложения, чтобы ничему не мешать */

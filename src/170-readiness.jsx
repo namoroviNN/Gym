@@ -5,8 +5,8 @@ function readinessSignals(st, T) {
   if (rd && rd.sleep === 'bad') out.push({ id: 'sleep', strong: true, text: i18t("You marked poor sleep today") });
   if (rd && rd.energy === 'low') out.push({ id: 'energy', strong: true, text: i18t("You marked high fatigue today") });
   (st.notes || []).filter(n => n && (n.date === T || n.date === y)).forEach(n => {
-    const v = firstNum(n.amount || n.text);
-    if (n.tag === 'sleep' && v != null && v > 0 && v < 6 && !out.some(o => o.id === 'sleepNote')) out.push({ id: 'sleepNote', strong: v < 5, text: i18t("Short sleep in Off-gym: {{h}} h", { h: fmtN(v) }) });
+    const v = n.tag === 'sleep' ? noteSleep(n) : firstNum(n.amount || n.text);
+    if (n.tag === 'sleep' && v != null && v > 0 && v < 6 && !out.some(o => o.id === 'sleepNote')) out.push({ id: 'sleepNote', strong: v < 5, text: i18t("Short sleep in Off-gym: {{h}} h", { h: fmtN(Math.round(v * 10) / 10) }) });
     if (n.tag === 'feel' && v != null && v >= 1 && v <= 4 && !out.some(o => o.id === 'feelNote')) out.push({ id: 'feelNote', strong: v <= 3, text: i18t("Low well-being in Off-gym: {{v}}/10", { v: fmtN(v) }) });
   });
   const ck = Object.values(st.checkins || {}).filter(c => c && c.date && c.date >= addDays(T, -2) && c.date <= T && typeof c.wellbeing === 'number').sort((a, b) => (a.date < b.date ? 1 : -1))[0];

@@ -1,14 +1,13 @@
-/* Сброс всех данных — в «Прочем», рядом с резервной копией (раньше был в «Программе») */
+/* Сброс всех данных — в самом низу «Прочего» и свёрнут, чтобы не нажать случайно */
 function DataReset({ setSt }) {
   const [confirm, setConfirm] = useState(false);
   useEffect(() => { if (!confirm) return; const t = setTimeout(() => setConfirm(false), 5000); return () => clearTimeout(t); }, [confirm]);
   return (
-    <section className={cardCls + " p-4"}>
-        <div className="text-[15px] font-semibold">{RQ('Сброс данных', 'Reset data')}</div>
-        <p className="text-[14px] t-sec mt-1">{i18t("Everything is stored in this browser. Reset will delete workouts, notes and settings with no way back.")}</p>
+    <FoldCard id="reset-body" icon="trash" title={RQ('Сброс данных', 'Reset data')} sub={RQ('Удалить всё и начать заново', 'Delete everything and start over')}>
+        <p className="text-[14px] t-sec">{i18t("Everything is stored in this browser. Reset will delete workouts, notes and settings with no way back.")}</p>
         <button onClick={() => { if (!confirm) { setConfirm(true); return; } dropUndo(); setSt(defaultState()); setConfirm(false); notify(i18t("Data reset")); }} className="mt-3 w-full h-12 rounded-[var(--radius-control)] font-semibold" style={confirm ? { background: 'var(--danger)', color: 'var(--on-accent)', transition: 'background-color var(--dur) var(--ease), color var(--dur) var(--ease)' } : { background: 'var(--danger-soft)', color: 'var(--danger)', transition: 'background-color var(--dur) var(--ease), color var(--dur) var(--ease)' }}>{confirm ? i18t("Tap again: delete everything") : i18t("Reset all data")}</button>
         {confirm && <button onClick={() => setConfirm(false)} className="mt-2 w-full h-10 text-[14px] font-medium t-sec">{i18t("Cancel")}</button>}
-    </section>
+    </FoldCard>
   );
 }
 

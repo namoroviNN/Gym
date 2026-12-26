@@ -58,7 +58,7 @@ function planHints(state, c) {
   ses.forEach(x => { (byDate[x.date] = byDate[x.date] || []).push(x); });
   const dates = Object.keys(byDate).sort();
   const taken = new Set(dates);
-  const lab = x => x.name + ' · ' + i18t("W{{w}}", { w: x.w });
+  const lab = x => x.name + ' · ' + tpl(RQ('неделя {w}', 'week {w}'), { w: x.w });
   // 1. две тренировки в один день
   dates.forEach(d => { if (byDate[d].length > 1) { const mv = byDate[d].filter(x => !x.done).pop(); const to = mv && freeDateNear(taken, d); H.push({ id: 'same' + d, lvl: 'warn', title: i18t("Two workouts on {{d}}", { d: shortDate(d) }), why: i18t("A second full session the same day mostly adds fatigue: the weights in it are usually 10–15% lower and technique gets worse."), alt: [i18t("Move one of them to another day."), i18t("If you really want two sessions, split them by at least 6 hours and keep the second one light.")], move: mv && to ? { key: mv.key, to, label: lab(mv) } : null }); } });
   // 2. три и больше дней подряд
@@ -89,7 +89,7 @@ function planHints(state, c) {
   // 5. длинный перерыв
   for (let i = 1; i < dates.length; i++) { const g = dayDiff(dates[i - 1], dates[i]); if (g >= 5) H.push({ id: 'gap' + dates[i], lvl: 'info', title: i18t("{{n}} days without training: {{a}} – {{b}}", { n: g - 1, a: shortDate(addDays(dates[i - 1], 1)), b: shortDate(addDays(dates[i], -1)) }), why: i18t("You won't lose strength in that time, but progress per week slows down. If it's a holiday or a busy week, that's fine."), alt: [i18t("If you can, move one workout into the gap.")], move: null }); }
   // 6. порядок недель
-  for (const x of ses) { const prev = ses.find(y => y.w === x.w - 1 && !y.done && y.date && y.date > x.date); if (prev && !x.done) { H.push({ id: 'order', lvl: 'info', title: i18t("Weeks overlap"), why: i18t("{{a}} is planned after {{b}}. Progression goes light → medium → hard, so the weights may feel off.", { a: prev.name + ' · ' + i18t("W{{w}}", { w: prev.w }), b: x.name + ' · ' + i18t("W{{w}}", { w: x.w }) }), alt: [i18t("Swap the dates or finish the previous week first.")], move: null }); break; } }
+  for (const x of ses) { const prev = ses.find(y => y.w === x.w - 1 && !y.done && y.date && y.date > x.date); if (prev && !x.done) { H.push({ id: 'order', lvl: 'info', title: i18t("Weeks overlap"), why: i18t("{{a}} is planned after {{b}}. Progression goes light → medium → hard, so the weights may feel off.", { a: prev.name + ' · ' + tpl(RQ('неделя {w}', 'week {w}'), { w: prev.w }), b: x.name + ' · ' + tpl(RQ('неделя {w}', 'week {w}'), { w: x.w }) }), alt: [i18t("Swap the dates or finish the previous week first.")], move: null }); break; } }
   if (!H.length && ses.length >= 3) H.push({ id: 'ok', lvl: 'ok', title: i18t("Looks well balanced"), why: i18t("There is at least one day between workouts and the weeks go in order. That's an even load for recovery."), alt: [], move: null });
   return H;
 }

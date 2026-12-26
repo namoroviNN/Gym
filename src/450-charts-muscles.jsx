@@ -1,6 +1,8 @@
 function BarsChart({ cur, prev, hasPrev }) {
   const max = Math.max(1, ...cur, ...(hasPrev ? prev : [0]));
-  const H = 96, base = 116, n = Math.max(3, WEEKS.length), gw = 320 / n, bw = Math.min(34, (gw - (n > 5 ? 12 : 22)) / 2 - 3), two = hasPrev, fs = n > 4 ? 9 : 11, lab = v => (n > 5 && v >= 1000 ? Math.round(v / 1000) + 'k' : shortK(v));
+  const H = 96, base = 116, n = Math.max(3, WEEKS.length), gw = 320 / n, bw = Math.min(34, (gw - (n > 5 ? 12 : 22)) / 2 - 3), two = hasPrev, fs = n > 4 ? 9 : n > 3 ? 10 : 11, im = UNIT.sys === 'imperial';
+  /* единица одна на весь график: тонны, а если всё меньше тонны, то кг; в фунтах привычное «k» */
+  const big = max * (im ? KG_LBS : 1) >= 1000, lab = v => { const x = im ? v * KG_LBS : v; return big ? fmtN(n > 5 ? Math.round(x / 1000) : Math.round(x / 100) / 10) + (im ? 'k' : RQ(' т', ' t')) : fmtN(Math.round(x)); };
   return (
     <svg viewBox="0 0 320 140" className="w-full" role="img" aria-label={i18t("Weekly volume: current and previous cycle")}>
       <line x1="0" y1={base} x2="320" y2={base} strokeWidth="1" style={{ stroke: 'var(--border-subtle)' }} />
@@ -17,30 +19,6 @@ function BarsChart({ cur, prev, hasPrev }) {
           </g>
         );
       })}
-    </svg>
-  );
-}
-
-function LineChart({ pts }) {
-  if (!pts.length) return <div className="text-center text-[14px] t-sec py-8">{i18t("No completed sets for this exercise yet.")}</div>;
-  const W = 320, H = 150, L = 20, R = 20, T = 24, B = 34;
-  const vals = pts.map(p => p.v), mn = Math.min(...vals), mx = Math.max(...vals);
-  const lo = mn - (mx - mn || 5) * 0.3, hi = mx + (mx - mn || 5) * 0.3;
-  const X = i => pts.length === 1 ? W / 2 : L + (W - L - R) * i / (pts.length - 1);
-  const Y = v => T + (H - T - B) * (1 - (v - lo) / (hi - lo));
-  const path = pts.map((p, i) => (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(p.v).toFixed(1)).join(' ');
-  const showAll = pts.length <= 8;
-  return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label={i18t("e1RM trend")}>
-      {[0, 1, 2].map(i => <line key={i} x1={L} x2={W - R} y1={T + (H - T - B) * i / 2} y2={T + (H - T - B) * i / 2} style={{ stroke: 'var(--border-subtle)' }} />)}
-      {pts.length > 1 && <path d={path} fill="none" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ stroke: 'var(--accent)' }} />}
-      {pts.map((p, i) => (
-        <g key={i}>
-          <circle cx={X(i)} cy={Y(p.v)} r={i === pts.length - 1 ? 6 : 4.5} strokeWidth="2" style={{ fill: 'var(--accent)', stroke: 'var(--bg-card)' }} />
-          {(showAll || i === pts.length - 1) && <text x={X(i)} y={Y(p.v) - 11} textAnchor="middle" fontSize="11" fontWeight="600" style={{ fill: 'var(--text-primary)' }}>{Math.round(p.v * 10) / 10}</text>}
-          {(showAll || i === 0 || i === pts.length - 1) && <text x={X(i)} y={H - 10} textAnchor="middle" fontSize="11" style={{ fill: 'var(--text-secondary)' }}>{i18t("C")}{p.c}{i18t("·W")}{p.w}</text>}
-        </g>
-      ))}
     </svg>
   );
 }

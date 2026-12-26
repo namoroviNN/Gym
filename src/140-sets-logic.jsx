@@ -72,7 +72,7 @@ function planStart(state, c, w) {
   if (c === 1 && w === 1) return mondayOf(today());
   return addDays(w > 1 ? planStart(state, c, w - 1) : planStart(state, c - 1, NW()), 7);
 }
-const shortDate = ds => { const [y, m, d] = ds.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString(LOC(), { day: 'numeric', month: 'short' }); };
+const shortDate = ds => fmtD(ds);
 
 /* CSV: UTF-8 с BOM, разделитель «;» и десятичная запятая (так открывают Excel и Numbers в русской и немецкой локали) */
 function buildCsv(state) {
@@ -148,7 +148,7 @@ function exHistory(st, e, curName, curSub, grip = '') {
   return out.slice(0, 5);
 }
 function HistPanel({ items, open, onClose, name, extra }) {
-  const dt = d => { if (!d) return ''; const [y, m, dd] = d.split('-').map(Number); return new Date(y, m - 1, dd).toLocaleDateString(LOC(), { day: 'numeric', month: 'short' }); };
+  const dt = d => (d ? fmtD(d) : '');
   return (
     <div className={'hist' + (open ? ' open' : '')} aria-hidden={!open}>
       <div className="hist-in">
@@ -160,10 +160,10 @@ function HistPanel({ items, open, onClose, name, extra }) {
           {items.length === 0 ? <div className="text-[13px] t-mut pb-1.5">{i18t("No past workouts with this exercise yet")}</div> : (
             <div>
               {items.map((it, i) => (
-                <div key={it.key} className="grid items-baseline gap-3 py-2" style={{ gridTemplateColumns: '64px minmax(0,1fr) auto', borderTop: i ? '1px solid var(--border-subtle)' : 'none' }}>
-                  <div className="leading-tight"><div className="text-[13px] t-sec num">{dt(it.date) || '—'}</div><div className="text-[13px] t-mut num">{it.imp ? i18t("import") : i18t("C") + it.c + i18t("·W") + it.w}</div></div>
+                <div key={it.key} className="grid items-baseline gap-3 py-2" style={{ gridTemplateColumns: '68px minmax(0,1fr) auto', borderTop: i ? '1px solid var(--border-subtle)' : 'none' }}>
+                  <div className="leading-tight"><div className="text-[13px] t-sec num">{dt(it.date) || '—'}</div><div className="text-[13px] t-mut num">{it.imp ? i18t("import") : tpl(RQ('Цикл {c}, неделя {w}', 'Cycle {c}, week {w}'), it)}</div></div>
                   <div className="text-[13px] t-pri num min-w-0" style={{ fontVariantNumeric: 'tabular-nums' }}>{it.txt}{it.rir && <span className="t-mut"> · {it.rir}</span>}</div>
-                  <div className="num text-[14px] font-semibold text-end" style={{ color: 'var(--accent)', fontVariantNumeric: 'tabular-nums' }}>{it.e1 != null ? <>{fW(it.e1)}<span className="u">{wLab()}</span></> : <span className="t-mut">—</span>}</div>
+                  <div className="num text-[14px] font-semibold text-end" style={{ color: 'var(--accent)', fontVariantNumeric: 'tabular-nums' }}>{it.e1 != null ? <>{fE(it.e1)}<span className="u">{wLab()}</span></> : <span className="t-mut">—</span>}</div>
                   {it.disc && <div className="text-[13px] t-mut flex items-center gap-1.5" style={{ gridColumn: '1 / -1' }}><Icon n="warn" size={12} />{it.disc}</div>}
                 </div>
               ))}

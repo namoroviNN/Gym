@@ -129,7 +129,7 @@ function WeeksChart({ weeks, goal }) {
           <g key={w.mon}>
             <rect x={cx - 13} y={base - Math.max(h, w.min > 0 ? 3 : 0)} width="26" height={Math.max(h, w.min > 0 ? 3 : 0)} rx="6" style={{ fill: w.hit ? 'var(--accent)' : 'var(--accent-mid)', opacity: i === n - 1 ? 1 : 0.85 }} />
             {w.min > 0 && <text x={cx} y={Y(w.min) - 5} textAnchor="middle" fontSize="11" fontWeight="600" style={{ fill: 'var(--text-primary)' }}>{w.min}</text>}
-            <text x={cx} y={H - 8} textAnchor="middle" fontSize="11" style={{ fill: 'var(--text-secondary)' }}>{Number(w.mon.slice(8)) + '.' + w.mon.slice(5, 7)}</text>
+            {fmtDM(w.mon).split(' ').map((t, k) => <text key={k} x={cx} y={H - 16 + k * 12} textAnchor="middle" fontSize="11" style={{ fill: 'var(--text-secondary)' }}>{t}</text>)}
           </g>
         );
       })}

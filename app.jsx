@@ -243,7 +243,7 @@ const SET_FS = 'max(var(--fld),clamp(16px,4.6vw,17px))', SET_FS_F = 'max(var(--f
 /* Колонки строки подхода. Вес не уже, чем нужно числу «102,5» при этом размере цифр: место отдают повторы */
 const setCols = (n, fs, rir, ok) => n + ' minmax(calc(' + fs + '*2.95 + 6px),1fr) minmax(0,1fr) ' + rir + ' ' + ok;
 const SET_COLS = setCols('clamp(26px,8vw,32px)', SET_FS, 'clamp(42px,13vw,56px)', '48px'), SET_COLS_F = setCols('clamp(28px,8vw,36px)', SET_FS_F, 'clamp(44px,14vw,64px)', 'clamp(48px,15vw,56px)');
-const APP = { version: '1.78.4', dev: 'DgrD otrYAd', email: 'borys.horlynskyi@gmail.com', tg: 'namorovin' };
+const APP = { version: '1.80.0', dev: 'DgrD otrYAd', email: 'borys.horlynskyi@gmail.com', tg: 'namorovin' };
 const hostedPages = () => { try { return !!document.querySelector('link[rel="manifest"]') && /^https?:$/.test(window.location.protocol); } catch (e) { return false; } };
 const copyText = async t => { try { await navigator.clipboard.writeText(t); return true; } catch (e) { return false; } };
 /* ---------- Журнал ошибок: только на устройстве, без записей о тренировках. Пишет window.__logErr из index.html (работает и до запуска приложения) ---------- */
@@ -975,7 +975,10 @@ const decSep = () => { const l = LOC(); return _decMemo[l] || (_decMemo[l] = (1.
 const csvSep = () => (decSep() === ',' ? ';' : ',');
 const csvDec = t => String(t).replace('.', decSep());
 const repDate = s => (CUR.res === 'ru' ? ruDate(s) : (s || '—'));
-const fmtD = s => { if (!s) return '—'; try { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString(LOC(), { day: '2-digit', month: '2-digit', year: 'numeric' }); } catch (e) { return s; } };
+/* Дата везде одна: «26 дек.», а год добавляется, только если он не нынешний */
+const fmtD = s => { if (!s) return '—'; try { const [y, m, d] = s.split('-').map(Number), o = { day: 'numeric', month: 'short' }; if (y !== new Date().getFullYear()) o.year = 'numeric'; return new Date(y, m - 1, d).toLocaleDateString(LOC(), o).replace(/\s*г\.$/, ''); } catch (e) { return s; } };
+/* то же без года: для осей и календарей, где соседние даты и так понятны */
+const fmtDM = s => new Date(s + 'T00:00').toLocaleDateString(LOC(), { day: 'numeric', month: 'short' });
 const num = v => { const n = parseFloat(String(v).replace(',', '.')); return isFinite(n) ? n : 0; };
 const fmtN = n => (Math.round(n * 100) / 100).toLocaleString(LOC());
 /* Единицы: всё хранится в кг и мл, меняется только показ и ввод. UNIT.sys выставляется в App при каждом рендере. */
@@ -998,6 +1001,8 @@ function parseWeightInput(value, unit) {
   return unit === 'lbs' ? r3(Math.round(v * 2) / 2 / KG_LBS) : v;
 }
 const fW = kg => formatWeight(kg, wUnit());
+/* рассчитанный вес (расч. максимум): десятых достаточно, «66,67» выглядит точнее, чем есть. Вписанный вес показывает fW, без округления */
+const fE = kg => { const v = Number(kg); return !isFinite(v) ? '—' : wUnit() === 'lbs' ? formatWeight(v, 'lbs') : fmtN(Math.round(v * 10) / 10); };
 const kgStr = kg => String(r3(kg)).replace('.', ',');
 /* шаг для lbs: ближайшее кратное 2,5 lbs, не меньше 2,5 */
 const lbsStep = stepKg => Math.max(2.5, Math.round(stepKg * KG_LBS / 2.5) * 2.5);
@@ -1781,7 +1786,7 @@ function SummarySheet({ d, ci, onClose, onCopy, onSave, onSkip }) {
             {d.prs.map(r => (
               <div key={r.name} className="py-2.5 flex items-center justify-between gap-3 text-[14px]">
                 <span className="min-w-0 leading-snug break-words">{r.name}</span>
-                <span className="num shrink-0 font-semibold" style={{ color: 'var(--accent)' }}>{fW(r.e1)}<span className="u">{wLab()}</span><span className="t-sec text-[13px] font-normal"> {' '}{i18t("was")}{' '}{fW(r.prev)}</span></span>
+                <span className="num shrink-0 font-semibold" style={{ color: 'var(--accent)' }}>{fE(r.e1)}<span className="u">{wLab()}</span><span className="t-sec text-[13px] font-normal"> {' '}{i18t("was")}{' '}{fE(r.prev)}</span></span>
               </div>
             ))}
             <div className="py-2 text-[13px] t-mut leading-snug">{RQ('Расчётный максимум на одно повторение', 'Estimated one-rep max')}</div>
@@ -2166,7 +2171,7 @@ function planStart(state, c, w) {
   if (c === 1 && w === 1) return mondayOf(today());
   return addDays(w > 1 ? planStart(state, c, w - 1) : planStart(state, c - 1, NW()), 7);
 }
-const shortDate = ds => { const [y, m, d] = ds.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString(LOC(), { day: 'numeric', month: 'short' }); };
+const shortDate = ds => fmtD(ds);
 
 /* CSV: UTF-8 с BOM, разделитель «;» и десятичная запятая (так открывают Excel и Numbers в русской и немецкой локали) */
 function buildCsv(state) {
@@ -2242,7 +2247,7 @@ function exHistory(st, e, curName, curSub, grip = '') {
   return out.slice(0, 5);
 }
 function HistPanel({ items, open, onClose, name, extra }) {
-  const dt = d => { if (!d) return ''; const [y, m, dd] = d.split('-').map(Number); return new Date(y, m - 1, dd).toLocaleDateString(LOC(), { day: 'numeric', month: 'short' }); };
+  const dt = d => (d ? fmtD(d) : '');
   return (
     <div className={'hist' + (open ? ' open' : '')} aria-hidden={!open}>
       <div className="hist-in">
@@ -2254,10 +2259,10 @@ function HistPanel({ items, open, onClose, name, extra }) {
           {items.length === 0 ? <div className="text-[13px] t-mut pb-1.5">{i18t("No past workouts with this exercise yet")}</div> : (
             <div>
               {items.map((it, i) => (
-                <div key={it.key} className="grid items-baseline gap-3 py-2" style={{ gridTemplateColumns: '64px minmax(0,1fr) auto', borderTop: i ? '1px solid var(--border-subtle)' : 'none' }}>
-                  <div className="leading-tight"><div className="text-[13px] t-sec num">{dt(it.date) || '—'}</div><div className="text-[13px] t-mut num">{it.imp ? i18t("import") : i18t("C") + it.c + i18t("·W") + it.w}</div></div>
+                <div key={it.key} className="grid items-baseline gap-3 py-2" style={{ gridTemplateColumns: '68px minmax(0,1fr) auto', borderTop: i ? '1px solid var(--border-subtle)' : 'none' }}>
+                  <div className="leading-tight"><div className="text-[13px] t-sec num">{dt(it.date) || '—'}</div><div className="text-[13px] t-mut num">{it.imp ? i18t("import") : tpl(RQ('Цикл {c}, неделя {w}', 'Cycle {c}, week {w}'), it)}</div></div>
                   <div className="text-[13px] t-pri num min-w-0" style={{ fontVariantNumeric: 'tabular-nums' }}>{it.txt}{it.rir && <span className="t-mut"> · {it.rir}</span>}</div>
-                  <div className="num text-[14px] font-semibold text-end" style={{ color: 'var(--accent)', fontVariantNumeric: 'tabular-nums' }}>{it.e1 != null ? <>{fW(it.e1)}<span className="u">{wLab()}</span></> : <span className="t-mut">—</span>}</div>
+                  <div className="num text-[14px] font-semibold text-end" style={{ color: 'var(--accent)', fontVariantNumeric: 'tabular-nums' }}>{it.e1 != null ? <>{fE(it.e1)}<span className="u">{wLab()}</span></> : <span className="t-mut">—</span>}</div>
                   {it.disc && <div className="text-[13px] t-mut flex items-center gap-1.5" style={{ gridColumn: '1 / -1' }}><Icon n="warn" size={12} />{it.disc}</div>}
                 </div>
               ))}
@@ -2529,6 +2534,48 @@ function StartWeight({ now, step, eq, onFill, onSkip, initial }) {
 
 /* ---------- Готовность к тренировке и облегчённый режим ---------- */
 const firstNum = t => { const m = String(t || '').replace(',', '.').match(/\d+(?:\.\d+)?/); return m ? parseFloat(m[0]) : null; };
+/* ---------- Сон из заметок «Вне зала» ----------
+   Длительность вписывают как угодно: «7 ч 30 мин», «7:30», «7,5», «450 мин», «23:00–7:00», «7–8».
+   Возвращает часы или null, если это не похоже на длительность сна. */
+function sleepHours(text, free) {
+  const s = String(text == null ? '' : text).toLowerCase().replace(/(\d),(\d)/g, '$1.$2').replace(/(\d)\s*½/g, '$1.5').replace(/(\d+)\s+с половиной/g, '$1.5');
+  const ok = h => (h > 0 && h <= 16 ? h : null), n = parseFloat;
+  let m = s.match(/(\d+(?:\.\d+)?)\s*(?:ч|h|std|stund)[а-яёa-z]*\.?\s*(?:(?:и|and|und)\s+)?(?:(\d{1,2})\s*(?:м|m|$))?/);
+  if (m && !/\d\s*[-–—]\s*$/.test(s.slice(0, m.index))) return ok(n(m[1]) + (m[2] ? n(m[2]) / 60 : 0));
+  if (free) return null; /* в комментарии верим только числу с «ч»: там бывает и «проснулся 3 раза» */
+  m = s.match(/(\d{1,2}):(\d{2})\s*(?:[-–—]|до|to|bis)\s*(\d{1,2}):(\d{2})/);
+  if (m) return ok(((n(m[3]) * 60 + n(m[4]) - n(m[1]) * 60 - n(m[2]) + 1440) % 1440) / 60);
+  m = s.match(/(\d+(?:\.\d+)?)\s*[-–—]\s*(\d+(?:\.\d+)?)/);
+  if (m) { const a = n(m[1]), b = n(m[2]); return a < b ? ok((a + b) / 2) : a >= 18 && a <= 24 && b <= 12 ? ok(b + 24 - a) : null; }
+  m = s.match(/(\d{1,2}):(\d{2})/);
+  if (m) return ok(n(m[1]) + n(m[2]) / 60);
+  m = s.match(/(\d+)\s*(?:м|m)/);
+  if (m) return ok(n(m[1]) / 60);
+  m = s.match(/^\s*[~≈]?\s*(\d+(?:\.\d+)?)\s*(?:$|[.;,(])/) || s.match(/^\D*\s(\d+(?:\.\d+)?)\s*$/);
+  return m ? ok(n(m[1])) : null;
+}
+const noteSleep = n => (n.amount ? sleepHours(n.amount) : sleepHours(n.text, true));
+/* Среднее за дни from…to: несколько записей одного дня складываются (ночь и дневной сон). null, если часов нигде нет */
+function sleepAvg(notes, from, to) {
+  const by = {};
+  (notes || []).forEach(n => {
+    if (!n || n.tag !== 'sleep' || !(n.date >= from && n.date <= to)) return;
+    const h = noteSleep(n);
+    if (h != null) by[n.date] = Math.min(24, (by[n.date] || 0) + h);
+  });
+  const v = Object.values(by);
+  return v.length ? { h: v.reduce((t, x) => t + x, 0) / v.length, n: v.length } : null;
+}
+function fmtHours(h) {
+  const t = Math.round(h * 60), H = Math.floor(t / 60), M = t % 60;
+  return (H ? tpl(RQ('{h} ч', '{h} h'), { h: H }) : '') + (H && M ? ' ' : '') + (M || !H ? tpl(RQ('{m} мин', '{m} min'), { m: M }) : '');
+}
+/* Подпись к виду заметки в разборе недели: у сна часы, у остального число записей */
+const noteSum = (r, t) => {
+  const tg = TAGS.find(x => x.id === t), name = tg ? tg.name : t;
+  if (t === 'sleep' && r.sleep) return name + ': ' + (r.sleep.n > 1 ? RQ('в среднем ', 'average ') : '') + fmtHours(r.sleep.h);
+  return name + ': ' + tpl(RQ('записей {n}', 'entries {n}'), { n: r.notes[t] });
+};
 function readinessSignals(st, T) {
   const out = [];
   const y = addDays(T, -1);
@@ -2536,8 +2583,8 @@ function readinessSignals(st, T) {
   if (rd && rd.sleep === 'bad') out.push({ id: 'sleep', strong: true, text: i18t("You marked poor sleep today") });
   if (rd && rd.energy === 'low') out.push({ id: 'energy', strong: true, text: i18t("You marked high fatigue today") });
   (st.notes || []).filter(n => n && (n.date === T || n.date === y)).forEach(n => {
-    const v = firstNum(n.amount || n.text);
-    if (n.tag === 'sleep' && v != null && v > 0 && v < 6 && !out.some(o => o.id === 'sleepNote')) out.push({ id: 'sleepNote', strong: v < 5, text: i18t("Short sleep in Off-gym: {{h}} h", { h: fmtN(v) }) });
+    const v = n.tag === 'sleep' ? noteSleep(n) : firstNum(n.amount || n.text);
+    if (n.tag === 'sleep' && v != null && v > 0 && v < 6 && !out.some(o => o.id === 'sleepNote')) out.push({ id: 'sleepNote', strong: v < 5, text: i18t("Short sleep in Off-gym: {{h}} h", { h: fmtN(Math.round(v * 10) / 10) }) });
     if (n.tag === 'feel' && v != null && v >= 1 && v <= 4 && !out.some(o => o.id === 'feelNote')) out.push({ id: 'feelNote', strong: v <= 3, text: i18t("Low well-being in Off-gym: {{v}}/10", { v: fmtN(v) }) });
   });
   const ck = Object.values(st.checkins || {}).filter(c => c && c.date && c.date >= addDays(T, -2) && c.date <= T && typeof c.wellbeing === 'number').sort((a, b) => (a.date < b.date ? 1 : -1))[0];
@@ -3834,7 +3881,7 @@ function LogTab({ st, setSt, sw, cyc, last, setLast, moveSets }) {
       if (ci.wellbeing) parts.push(RQ('самочувствие: ', 'well-being: ') + ci.wellbeing + '/5 (' + WELL[ci.wellbeing - 1] + ')');
       if (parts.length) L.push(RQ('Опрос после тренировки: ', 'Post-workout survey: ') + parts.join(', '));
     }
-    L.push(d.prs.length ? RQ('Новые рекорды (расч. максимум): ', 'New e1RM records: ') + d.prs.map(r => r.name + ' ' + fW(r.e1) + ' ' + wLab() + RQ(' (было ', ' (was ') + fW(r.prev) + ')').join('; ') : RQ('Новых рекордов нет', 'No new e1RM records'));
+    L.push(d.prs.length ? RQ('Новые рекорды (расч. максимум): ', 'New e1RM records: ') + d.prs.map(r => r.name + ' ' + fE(r.e1) + ' ' + wLab() + RQ(' (было ', ' (was ') + fE(r.prev) + ')').join('; ') : RQ('Новых рекордов нет', 'No new e1RM records'));
     const text = L.join('\n');
     try { navigator.clipboard.writeText(text).then(() => notify(i18t("Summary copied")), () => notify(i18t("Couldn't copy the summary"))); } catch (err) { notify(i18t("Couldn't copy the summary")); }
   };
@@ -3978,7 +4025,7 @@ function LogTab({ st, setSt, sw, cyc, last, setLast, moveSets }) {
       {mk && (
         <div className={cardCls + " px-4 py-3 flex items-center gap-3"} style={{ border: '1px solid var(--border-accent)' }}>
           <div className="min-w-0 flex-1">
-            <div className="text-[13px] t-sec">{i18t("Make-up · C")}{mk.c}{i18t("·W")}{mk.w}</div>
+            <div className="text-[13px] t-sec">{i18t("Make-up") + ' · ' + i18t("Cycle {{c}}, week {{w}}", { c: mk.c, w: mk.w })}</div>
             <div className="text-[15px] font-semibold leading-snug break-words">{dayFull.name}: {i18p("plural.exercises", mk.items.length)}</div>
           </div>
           <button onClick={() => setSt(p => ({ ...p, mkActive: null }))} className="shrink-0 h-9 px-3 rounded-[var(--radius-control)] bg-[var(--bg-control)] t-sec text-[13px] font-semibold">{i18t("Exit")}</button>
@@ -4249,17 +4296,16 @@ function ProgramEditor({ st, setSt, onCatalog, onBuild, onMode, onPlan, pid, onB
 }
 
 
-/* Сброс всех данных — в «Прочем», рядом с резервной копией (раньше был в «Программе») */
+/* Сброс всех данных — в самом низу «Прочего» и свёрнут, чтобы не нажать случайно */
 function DataReset({ setSt }) {
   const [confirm, setConfirm] = useState(false);
   useEffect(() => { if (!confirm) return; const t = setTimeout(() => setConfirm(false), 5000); return () => clearTimeout(t); }, [confirm]);
   return (
-    <section className={cardCls + " p-4"}>
-        <div className="text-[15px] font-semibold">{RQ('Сброс данных', 'Reset data')}</div>
-        <p className="text-[14px] t-sec mt-1">{i18t("Everything is stored in this browser. Reset will delete workouts, notes and settings with no way back.")}</p>
+    <FoldCard id="reset-body" icon="trash" title={RQ('Сброс данных', 'Reset data')} sub={RQ('Удалить всё и начать заново', 'Delete everything and start over')}>
+        <p className="text-[14px] t-sec">{i18t("Everything is stored in this browser. Reset will delete workouts, notes and settings with no way back.")}</p>
         <button onClick={() => { if (!confirm) { setConfirm(true); return; } dropUndo(); setSt(defaultState()); setConfirm(false); notify(i18t("Data reset")); }} className="mt-3 w-full h-12 rounded-[var(--radius-control)] font-semibold" style={confirm ? { background: 'var(--danger)', color: 'var(--on-accent)', transition: 'background-color var(--dur) var(--ease), color var(--dur) var(--ease)' } : { background: 'var(--danger-soft)', color: 'var(--danger)', transition: 'background-color var(--dur) var(--ease), color var(--dur) var(--ease)' }}>{confirm ? i18t("Tap again: delete everything") : i18t("Reset all data")}</button>
         {confirm && <button onClick={() => setConfirm(false)} className="mt-2 w-full h-10 text-[14px] font-medium t-sec">{i18t("Cancel")}</button>}
-    </section>
+    </FoldCard>
   );
 }
 
@@ -4503,7 +4549,7 @@ function planHints(state, c) {
   ses.forEach(x => { (byDate[x.date] = byDate[x.date] || []).push(x); });
   const dates = Object.keys(byDate).sort();
   const taken = new Set(dates);
-  const lab = x => x.name + ' · ' + i18t("W{{w}}", { w: x.w });
+  const lab = x => x.name + ' · ' + tpl(RQ('неделя {w}', 'week {w}'), { w: x.w });
   // 1. две тренировки в один день
   dates.forEach(d => { if (byDate[d].length > 1) { const mv = byDate[d].filter(x => !x.done).pop(); const to = mv && freeDateNear(taken, d); H.push({ id: 'same' + d, lvl: 'warn', title: i18t("Two workouts on {{d}}", { d: shortDate(d) }), why: i18t("A second full session the same day mostly adds fatigue: the weights in it are usually 10–15% lower and technique gets worse."), alt: [i18t("Move one of them to another day."), i18t("If you really want two sessions, split them by at least 6 hours and keep the second one light.")], move: mv && to ? { key: mv.key, to, label: lab(mv) } : null }); } });
   // 2. три и больше дней подряд
@@ -4534,7 +4580,7 @@ function planHints(state, c) {
   // 5. длинный перерыв
   for (let i = 1; i < dates.length; i++) { const g = dayDiff(dates[i - 1], dates[i]); if (g >= 5) H.push({ id: 'gap' + dates[i], lvl: 'info', title: i18t("{{n}} days without training: {{a}} – {{b}}", { n: g - 1, a: shortDate(addDays(dates[i - 1], 1)), b: shortDate(addDays(dates[i], -1)) }), why: i18t("You won't lose strength in that time, but progress per week slows down. If it's a holiday or a busy week, that's fine."), alt: [i18t("If you can, move one workout into the gap.")], move: null }); }
   // 6. порядок недель
-  for (const x of ses) { const prev = ses.find(y => y.w === x.w - 1 && !y.done && y.date && y.date > x.date); if (prev && !x.done) { H.push({ id: 'order', lvl: 'info', title: i18t("Weeks overlap"), why: i18t("{{a}} is planned after {{b}}. Progression goes light → medium → hard, so the weights may feel off.", { a: prev.name + ' · ' + i18t("W{{w}}", { w: prev.w }), b: x.name + ' · ' + i18t("W{{w}}", { w: x.w }) }), alt: [i18t("Swap the dates or finish the previous week first.")], move: null }); break; } }
+  for (const x of ses) { const prev = ses.find(y => y.w === x.w - 1 && !y.done && y.date && y.date > x.date); if (prev && !x.done) { H.push({ id: 'order', lvl: 'info', title: i18t("Weeks overlap"), why: i18t("{{a}} is planned after {{b}}. Progression goes light → medium → hard, so the weights may feel off.", { a: prev.name + ' · ' + tpl(RQ('неделя {w}', 'week {w}'), { w: prev.w }), b: x.name + ' · ' + tpl(RQ('неделя {w}', 'week {w}'), { w: x.w }) }), alt: [i18t("Swap the dates or finish the previous week first.")], move: null }); break; } }
   if (!H.length && ses.length >= 3) H.push({ id: 'ok', lvl: 'ok', title: i18t("Looks well balanced"), why: i18t("There is at least one day between workouts and the weeks go in order. That's an even load for recovery."), alt: [], move: null });
   return H;
 }
@@ -5370,7 +5416,7 @@ function BuilderView({ st, setSt, onBack, onCreated }) {
 
 
 /* ---------- Кардио: интерфейс ---------- */
-const shortDay = s => { try { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString(LOC(), { day: 'numeric', month: 'short' }); } catch (e) { return s; } };
+const shortDay = s => fmtD(s);
 const dayLbl = s => { const t = today(); if (s === t) return i18t("Today"); if (s === addDays(t, -1)) return i18t("Yesterday"); try { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString(LOC(), { weekday: 'short', day: 'numeric', month: 'short' }); } catch (e) { return s; } };
 const tapStyle = { touchAction: 'manipulation', WebkitTapHighlightColor: 'transparent' };
 
@@ -6001,7 +6047,7 @@ function WeeksChart({ weeks, goal }) {
           <g key={w.mon}>
             <rect x={cx - 13} y={base - Math.max(h, w.min > 0 ? 3 : 0)} width="26" height={Math.max(h, w.min > 0 ? 3 : 0)} rx="6" style={{ fill: w.hit ? 'var(--accent)' : 'var(--accent-mid)', opacity: i === n - 1 ? 1 : 0.85 }} />
             {w.min > 0 && <text x={cx} y={Y(w.min) - 5} textAnchor="middle" fontSize="11" fontWeight="600" style={{ fill: 'var(--text-primary)' }}>{w.min}</text>}
-            <text x={cx} y={H - 8} textAnchor="middle" fontSize="11" style={{ fill: 'var(--text-secondary)' }}>{Number(w.mon.slice(8)) + '.' + w.mon.slice(5, 7)}</text>
+            {fmtDM(w.mon).split(' ').map((t, k) => <text key={k} x={cx} y={H - 16 + k * 12} textAnchor="middle" fontSize="11" style={{ fill: 'var(--text-secondary)' }}>{t}</text>)}
           </g>
         );
       })}
@@ -6048,6 +6094,8 @@ function GoalsTab({ st, setSt, onMode }) {
   );
 }
 
+/* Для чего схема: оценка «10/10» стояла у четырёх из пяти и выбрать не помогала */
+const PER_FOR = { wave: () => RQ('Сила и рост мышц', 'Strength and size'), wave4: () => RQ('То же и неделя отдыха', 'Same, plus a rest week'), hyper: () => RQ('Рост мышц', 'Muscle growth'), strength: () => RQ('Сила', 'Strength'), flat: () => RQ('Проще всего', 'Simplest') };
 /* Настройка периодизации активной программы: схема, свои недели и оценка */
 function PeriodCard({ st, setSt }) {
   const p = normPer(st.per);
@@ -6062,15 +6110,16 @@ function PeriodCard({ st, setSt }) {
   const rv = perReview(p);
   const typeName = t => weekTypeName(t);
   const stepBtn = (lab, on, dis, ic) => <button onClick={on} disabled={dis} aria-label={lab} className="w-8 h-8 rounded-full bg-[var(--bg-card)] flex items-center justify-center t-sec disabled:opacity-40" style={tapStyle}><Icon n={ic} size={14} /></button>;
-  const badge = sc => <span className="shrink-0 h-6 min-w-[30px] px-1.5 rounded-full text-[13px] font-bold num inline-flex items-center justify-center" style={sc >= 7 ? { background: 'var(--accent-soft)', color: 'var(--accent)' } : { background: 'var(--bg-card)', color: 'var(--text-secondary)', border: '1px solid var(--border-subtle)' }}>{sc}/10</span>;
+  const badge = txt => <span className="shrink-0 h-6 min-w-[30px] px-1.5 rounded-full text-[13px] font-bold num inline-flex items-center justify-center" style={rv.score >= 7 ? { background: 'var(--accent-soft)', color: 'var(--accent)' } : { background: 'var(--bg-card)', color: 'var(--text-secondary)', border: '1px solid var(--border-subtle)' }}>{txt}</span>;
   return (
-    <FoldCard tile tileSub={i18p("plural.weeks", p.w.length) + ' · ' + rv.score + '/10'} id="per-body" icon="trend" title={i18t("Periodization")} sub={perName(p) + ' · ' + i18p("plural.weeks", p.w.length) + ' · ' + rv.score + '/10'}>
+    <FoldCard tile tileSub={i18p("plural.weeks", p.w.length) + ' · ' + rv.verdict.toLowerCase()} id="per-body" icon="trend" title={i18t("Periodization")} sub={perName(p) + ' · ' + i18p("plural.weeks", p.w.length) + ' · ' + rv.verdict.toLowerCase()}>
       <p className="text-[14px] t-sec leading-snug">{i18t("Rep ranges for each week of a cycle. Weight suggestions and progression use them. Saved for this program only.")}</p>
       <p className="text-[14px] t-mut leading-snug mt-1">{i18t("Picking a week type fills in a typical range: light 10–12, medium 7–9, hard 4–6, deload 10–12 with lighter weights.")}</p>
       <div className="grid grid-cols-2 gap-2 mt-3" role="radiogroup" aria-label={i18t("Periodization")}>
         {PER_PRESETS.map(x => <button key={x.id} role="radio" aria-checked={p.preset === x.id} onClick={() => set({ preset: x.id })} className={'min-h-[56px] px-3 py-2 rounded-[var(--radius-control)] text-start ' + (p.preset === x.id ? 'seg-on' : 'bg-[var(--bg-control)]')} style={tapStyle}>
           <span className="block text-[14px] font-semibold leading-tight">{i18t(x.name)}</span>
-          <span className="mt-1 flex items-end justify-between gap-1"><span className="min-w-0 text-[14px] t-sec num leading-snug">{x.w.map((r, k) => <React.Fragment key={k}>{k > 0 ? ' / ' : ''}<span className="whitespace-nowrap">{r[0]}–{r[1]}</span></React.Fragment>)}</span>{badge(perReview({ preset: x.id }).score)}</span>
+          <span className="mt-1 flex items-end justify-between gap-1"><span className="min-w-0 text-[14px] t-sec num leading-snug">{x.w.map((r, k) => <React.Fragment key={k}>{k > 0 ? ' / ' : ''}<span className="whitespace-nowrap">{r[0]}–{r[1]}</span></React.Fragment>)}</span></span>
+          <span className="block mt-0.5 text-[13px] t-sec">{PER_FOR[x.id]()}</span>
         </button>)}
       </div>
       {cur && <p className="text-[14px] t-sec leading-snug mt-2">{i18t(cur.about)}</p>}
@@ -6094,7 +6143,7 @@ function PeriodCard({ st, setSt }) {
       </div>
       {p.w.length < PER_MAXW && <button onClick={addWeek} className="mt-2 w-full h-10 rounded-[var(--radius-control)] text-[14px] font-semibold flex items-center justify-center gap-1.5" style={btnSoft}><Icon n="plus" size={15} />{i18t("Add week")}</button>}
       <div className="mt-3 rounded-[var(--radius-control)] p-3" style={{ background: 'var(--bg-control)' }}>
-        <div className="flex items-center justify-between gap-2"><span className="text-[14px] font-semibold">{i18t("Cycle review")}</span><span className="flex items-center gap-2"><span className="text-[13px] t-sec">{rv.verdict}</span>{badge(rv.score)}</span></div>
+        <div className="flex items-center justify-between gap-2"><span className="text-[14px] font-semibold">{i18t("Cycle review")}</span><span className="flex items-center gap-2">{badge(rv.verdict)}</span></div>
         <div className="mt-2 space-y-1.5">
           {rv.hints.map((h, k) => (
             <div key={k} className="rounded-[10px] overflow-hidden" style={{ background: 'var(--bg-card)', borderLeft: '3px solid ' + (h.lvl === 'warn' ? 'var(--accent)' : h.lvl === 'ok' ? 'var(--accent-mid)' : 'var(--border-subtle)') }}>
@@ -6556,7 +6605,7 @@ function CardioData({ st, setSt }) {
   const n = total();
   const days = bk ? Math.max(0, Math.floor((Date.now() - bk.at) / 86400000)) : null;
   const due = bk ? (days >= 14 || n - bk.count >= 5) : n >= 5;
-  const line = !bk ? i18t("No backup saved yet") : i18t("Last backup: {{d}} · {{ago}}", { d: new Date(bk.at).toLocaleDateString(LOC(), { day: 'numeric', month: 'short', year: 'numeric' }), ago: days === 0 ? i18t("today") : i18p("plural.daysAgo", days) });
+  const line = !bk ? i18t("No backup saved yet") : i18t("Last backup: {{d}} · {{ago}}", { d: fmtD(toStr(new Date(bk.at))), ago: days === 0 ? i18t("today") : i18p("plural.daysAgo", days) });
   const hint = !due || !bk ? '' : days >= 14 ? i18t("More than two weeks have passed: update your backup.") : i18t("New entries since the last backup: {{n}}.", { n: n - bk.count });
   const exportBackup = async () => {
     const text = JSON.stringify({ app: 'smart-training-diary', version: 1, exportedAt: new Date().toISOString(), data: st }, null, 2);
@@ -6830,11 +6879,12 @@ function ThemeEditor({ ui, setUi }) {
 
 /* ---------- Напоминания: календарный файл .ics ---------- */
 const ICS_DAYS = ['MO', 'TU', 'WE', 'TH', 'FR', 'SA', 'SU'];
+/* ics: '' — настроено, но файл для календаря ещё не сохранён; дата — когда сохранён; undefined — запись до 1.79, неизвестно */
 function normRem(r) {
   const o = r && typeof r === 'object' ? r : {};
   const tm = v => (typeof v === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(v) ? v : null);
   const days = Array.isArray(o.days) ? o.days.filter(d => Number.isInteger(d) && d >= 0 && d <= 6) : [0, 2, 4];
-  return { days: [...new Set(days)].sort(), time: tm(o.time) || '18:30', mins: [30, 45, 60, 75, 90, 120].includes(o.mins) ? o.mins : 60, weigh: o.weigh !== false, wDay: Number.isInteger(o.wDay) && o.wDay >= 0 && o.wDay <= 6 ? o.wDay : 0, wTime: tm(o.wTime) || '07:30' };
+  return { days: [...new Set(days)].sort(), time: tm(o.time) || '18:30', mins: [30, 45, 60, 75, 90, 120].includes(o.mins) ? o.mins : 60, weigh: o.weigh !== false, wDay: Number.isInteger(o.wDay) && o.wDay >= 0 && o.wDay <= 6 ? o.wDay : 0, wTime: tm(o.wTime) || '07:30', ics: typeof o.ics === 'string' ? o.ics : undefined };
 }
 function buildIcs(rem, title, weighTitle, alarmText, fromDate) {
   const r = normRem(rem);
@@ -7031,7 +7081,8 @@ function ImportCard({ st, setSt, inline }) {
 
 function RemindersCard({ st, setSt }) {
   const r = normRem(st.rem);
-  const set = patch => setSt(p => ({ ...p, rem: normRem({ ...normRem(p.rem), ...patch }) }));
+  const set = patch => setSt(p => ({ ...p, rem: normRem({ ...normRem(p.rem), ics: '', ...patch }) }));
+  const saved = () => { set({ ics: today() }); setMsg(i18t("Calendar file saved. Open it to add the reminders to your calendar.")); };
   const [dl, setDl] = useState(null);
   const [msg, setMsg] = useState('');
   useEffect(() => {
@@ -7044,20 +7095,20 @@ function RemindersCard({ st, setSt }) {
     const text = buildIcs(r, i18t("Workout · GymOtrYAd"), i18t("Weigh-in · GymOtrYAd"), i18t("Time to train"), today());
     const name = 'training-reminders.ics';
     if (dl) {
-      try { await dl.save({ filename: name, data: text }); setMsg(i18t("Calendar file saved. Open it to add the reminders to your calendar.")); return; }
+      try { await dl.save({ filename: name, data: text }); saved(); return; }
       catch (e) { if (e && e.code === 'declined') { setMsg(i18t("Save cancelled")); return; } }
     }
     try {
       const url = URL.createObjectURL(new Blob([text], { type: 'text/calendar' }));
       const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 4000);
-      setMsg(i18t("Calendar file saved. Open it to add the reminders to your calendar."));
+      saved();
     } catch (e) { setMsg(i18t("Couldn't save the file here")); }
   };
   const [open, setOpen] = useState(false);
   const timeFix = { WebkitAppearance: 'none', appearance: 'none', display: 'block', width: '100%', minWidth: 0, maxWidth: '100%', boxSizing: 'border-box' };
   const daysTxt = r.days.length ? [...r.days].sort((x, y) => x - y).map(d => weekdayShort(d)).join(' ') + ' · ' + r.time : i18t("no workout days");
-  const summary = daysTxt + (r.weigh ? ' · ' + i18t("weigh-in {{d}} {{t}}", { d: weekdayShort(r.wDay), t: r.wTime }).replace(/ (?=\S*$)/, '\u00a0') : '');
+  const summary = !st.rem || (!r.days.length && !r.weigh) ? RQ('Не настроены', 'Not set up') : r.ics === '' ? RQ('Осталось добавить в календарь', 'Not added to the calendar yet') : daysTxt + (r.weigh ? ' · ' + i18t("weigh-in {{d}} {{t}}", { d: weekdayShort(r.wDay), t: r.wTime }).replace(/ (?=\S*$)/, '\u00a0') : '');
   const dayBtn = (on, label, onClick, key) => <button key={key} role="checkbox" aria-checked={on} onClick={onClick} className={'h-10 rounded-full text-[13px] font-semibold ' + (on ? 'seg-on' : 'bg-[var(--bg-control)] t-sec')} style={tapStyle}>{label}</button>;
   return (
     <section className={cardCls + " overflow-hidden"}>
@@ -7214,9 +7265,9 @@ function OtherTab({ st, setSt, onMode, onArrange }) {
       <RemindersCard st={st} setSt={setSt} />
       <h2 className="text-[13px] font-semibold t-sec uppercase tracking-[0.06em] px-1 pt-2">{RQ('Данные', 'Data')}</h2>
       <CardioData st={st} setSt={setSt} />
-      <DataReset setSt={setSt} />
       <FeedbackCard st={st} />
       <AboutCard />
+      <DataReset setSt={setSt} />
     </div>
   );
 }
@@ -7440,7 +7491,7 @@ function GoalRow({ st, setSt, g, c, onEdit }) {
             <div className="num text-[13px] t-sec">{kindLab(g.kind)}{' · '}{g.due ? i18t("until {{d}}", { d: gDate(g.due) }) : i18t("no deadline")}</div>
           </div>
           <div className="flex items-center gap-2.5 shrink-0"><Spark v={c.hist} />
-            <div className="text-end"><div className="num text-[20px] font-bold leading-none">{fW(c.cur)}</div><div className="num text-[12px] t-sec mt-1">{i18t("of {{v}} {{u}}", { v: fW(g.target), u: wLab() })}</div></div>
+            <div className="text-end"><div className="num text-[20px] font-bold leading-none">{gW(g, c.cur)}</div><div className="num text-[12px] t-sec mt-1">{i18t("of {{v}} {{u}}", { v: fW(g.target), u: wLab() })}</div></div>
           </div>
         </div>
         <div className="mt-2.5"><GoalBar p={c.progress} /></div>
@@ -7455,7 +7506,7 @@ function GoalRow({ st, setSt, g, c, onEdit }) {
           <div className="num text-[13px] t-sec">{c.hasPace ? i18t("Pace: +{{v}} {{u}}/wk", { v: paceStr(c.slopeWk), u: wLab() }) : i18t("At least 3 sessions over 3 weeks are needed for a forecast")}</div>
           {c.needWk != null && <div className="num text-[13px] t-sec">{i18t("Needs +{{v}} {{u}}/wk to make the deadline", { v: paceStr(c.needWk), u: wLab() })}</div>}
           {c.daysLeft != null && c.daysLeft > 0 && <div className="num text-[13px] t-sec">{i18t("{{n}} d left", { n: c.daysLeft })}</div>}
-          <div className="num text-[13px] t-mut">{i18t("Started at {{v}} {{u}}", { v: fW(c.base), u: wLab() })}{' · '}{i18t("created {{d}}", { d: gDate(g.created) })}</div>
+          <div className="num text-[13px] t-mut">{i18t("Started at {{v}} {{u}}", { v: gW(g, c.base), u: wLab() })}{' · '}{i18t("created {{d}}", { d: gDate(g.created) })}</div>
         </div>
         <div className="flex gap-2 mt-2">
           <button onClick={onEdit} className="flex-1 h-11 rounded-[var(--radius-control)] bg-[var(--bg-control)] text-[14px] font-semibold" style={goalTapStyle}>{i18t("Edit goal")}</button>
@@ -7534,7 +7585,7 @@ function GoalLine({ st, name }) {
         return (
           <div key={g.id} className="rounded-[var(--radius-control)] px-3 py-2" style={{ background: 'var(--bg-control)', border: '1px solid var(--border-subtle)' }}>
             <div className="flex items-center justify-between gap-2">
-              <span className="num text-[13px] t-sec flex items-center gap-1.5 min-w-0"><span style={{ color: 'var(--accent)', display: 'flex' }}><Icon n="trend" size={13} /></span><span className="truncate">{i18t("Goal: {{k}} {{v}} / {{t}} {{u}}", { k: kindLab(g.kind), v: fW(c.cur), t: fW(g.target), u: wLab() })}</span></span>
+              <span className="num text-[13px] t-sec flex items-center gap-1.5 min-w-0"><span style={{ color: 'var(--accent)', display: 'flex' }}><Icon n="trend" size={13} /></span><span className="truncate">{i18t("Goal: {{k}} {{v}} / {{t}} {{u}}", { k: kindLab(g.kind), v: gW(g, c.cur), t: fW(g.target), u: wLab() })}</span></span>
               <span className="num text-[13px] font-semibold shrink-0" style={{ color: 'var(--accent)' }}>{Math.round(c.progress * 100)}%</span>
             </div>
             <div className="mt-1.5"><GoalBar p={c.progress} /></div>
@@ -7769,12 +7820,12 @@ function HomeCalendar({ h, setH }) {
   return (
     <div className="mt-4">
       <div className="text-[13px] t-sec mb-1.5">{RQ('Последние 4 недели', 'Last 4 weeks')}</div>
-      <div className="grid gap-1" style={{ gridTemplateColumns: '40px repeat(7, minmax(0, 1fr))' }} role="group" aria-label={RQ('Выполнение за последние 4 недели', 'Completion over the last 4 weeks')}>
+      <div className="grid gap-1" style={{ gridTemplateColumns: '48px repeat(7, minmax(0, 1fr))' }} role="group" aria-label={RQ('Выполнение за последние 4 недели', 'Completion over the last 4 weeks')}>
         <span />
         {Array.from({ length: 7 }, (_, i) => { let w = ''; try { w = new Intl.DateTimeFormat(LOC(), { weekday: 'short' }).format(new Date(2024, 0, 1 + i)).replace('.', ''); } catch (e) { quiet(e); } return <span key={'w' + i} aria-hidden="true" className={'text-center text-[12px] font-medium mb-0.5 ' + (i >= 5 ? 't-mut' : 't-sec')}>{w}</span>; })}
         {[0, 1, 2, 3].map(r => (
           <React.Fragment key={r}>
-            <span className="num text-[12px] t-sec self-center" aria-hidden="true">{cells[r * 7].d.slice(8) + '.' + cells[r * 7].d.slice(5, 7)}</span>
+            <span className="num text-[11px] t-sec self-center whitespace-nowrap" aria-hidden="true">{fmtDM(cells[r * 7].d)}</span>
             {cells.slice(r * 7, r * 7 + 7).map(c => c.fut
               ? <span key={c.d} aria-hidden="true" className="h-8 rounded-[8px]" style={{ border: '1px dashed var(--border-subtle)' }} />
               : <button key={c.d} onClick={() => setSel(v => v === c.d ? null : c.d)} aria-expanded={sel === c.d} aria-controls="home-day" aria-label={full(c.d) + ': ' + (c.x ? of(c.x) : RQ('нет записей', 'no records'))} className="relative h-8 rounded-[8px] flex items-center justify-center" style={{ ...tapStyle, background: 'var(--bg-control)', boxShadow: sel === c.d ? '0 0 0 2px var(--bg-card), 0 0 0 4px var(--text-primary)' : c.d === T ? 'inset 0 0 0 1.5px var(--accent)' : 'none' }}>
@@ -8349,7 +8400,7 @@ function NoteFields({ v, set, pre, keep }) {
 const noteWhen = (ms, date) => {
   if (!(ms > 0)) return '';
   const d = new Date(ms), t = d.toLocaleTimeString(LOC(), { hour: '2-digit', minute: '2-digit' });
-  return toStr(d) === date ? t : d.toLocaleDateString(LOC(), { day: '2-digit', month: '2-digit', ...(d.getFullYear() !== Number(date.slice(0, 4)) ? { year: 'numeric' } : {}) }) + ', ' + t;
+  return toStr(d) === date ? t : fmtD(toStr(d)) + ', ' + t;
 };
 function NoteTimes({ n }) {
   const a = noteWhen(n.at, n.date), b = noteWhen(n.ed, n.date);
@@ -8398,6 +8449,7 @@ function NoteCard({ dirty, n, open, onOpen, onClose, onSave, onDelete }) {
   );
 }
 
+const NOTES_TOP = 5; /* столько последних заметок видно сразу */
 function OutTab({ st, setSt }) {
   const [v, setV] = useState({ tag: 'sauna', date: today(), amount: '', text: '' });
   const [ed, setEd] = useState(null);
@@ -8409,12 +8461,17 @@ function OutTab({ st, setSt }) {
   useBack(closeForm, form);
   const dirty = useRef(false);
   const openNote = id => { if (dirty.current) notify(RQ('Сначала сохраните или отмените правку открытой заметки', 'Save or cancel the open note first')); else setEd(id); };
+  const [all, setAll] = useState(false);
+  const flipAll = () => { if (all && dirty.current) { openNote(ed); return; } if (all) setEd(null); setAll(!all); };
+  /* заметка с давней датой оказалась бы под «Показать все»: раскрываем список, чтобы она не пропала из виду */
+  const keepSeen = (date, id) => { if (st.notes.filter(n => n.id !== id && n.date > date).length >= NOTES_TOP) setAll(true); };
   const add = () => {
     if (!typed) return;
+    keepSeen(v.date || today());
     setSt(p => ({ ...p, notes: [{ id: uid(), tag: v.tag, date: v.date || today(), amount: v.amount.trim(), text: v.text.trim(), at: Date.now() }, ...p.notes] }));
     setV(p => ({ ...p, amount: '', text: '' })); closeForm(); notify(RQ('Заметка сохранена', 'Note saved'));
   };
-  const sorted = [...st.notes].sort((a, b) => b.date.localeCompare(a.date));
+  const sorted = [...st.notes].sort((a, b) => b.date.localeCompare(a.date)), T = today(), slp = sleepAvg(st.notes, addDays(T, -6), T);
   return (
     <div className="space-y-3">
       <div className="pt-2">
@@ -8435,24 +8492,31 @@ function OutTab({ st, setSt }) {
           </div>
         </section>
       </Reveal>
+      {slp && <div data-sleep="1" className={cardCls + " px-4 py-3 flex items-center gap-3"}>
+        <span className="shrink-0 w-9 h-9 rounded-full flex items-center justify-center" style={{ background: 'var(--accent-soft)', color: 'var(--accent)' }}><Icon n="moon" size={17} /></span>
+        <span className="flex-1 min-w-0"><span className="block text-[15px] font-semibold leading-tight">{RQ('Средний сон', 'Average sleep')}</span><span className="num block text-[13px] t-sec leading-snug mt-0.5">{tpl(RQ('За 7 дней, записано {n}', 'Last 7 days, {n} logged'), { n: slp.n })}</span></span>
+        <b className="num shrink-0 text-[17px]">{fmtHours(slp.h)}</b>
+      </div>}
       <div className="space-y-2">
-        {sorted.map(n => (
+        {(all ? sorted : sorted.slice(0, NOTES_TOP)).map(n => (
           <NoteCard key={n.id} dirty={dirty} n={n} open={ed === n.id} onOpen={() => openNote(n.id)} onClose={() => setEd(null)}
-            onSave={x => { undoable(RQ('Заметка изменена', 'Note updated')); setSt(p => ({ ...p, notes: p.notes.map(y => y.id === n.id ? { ...y, ...x, ed: Date.now() } : y) })); }}
+            onSave={x => { keepSeen(x.date, n.id); undoable(RQ('Заметка изменена', 'Note updated')); setSt(p => ({ ...p, notes: p.notes.map(y => y.id === n.id ? { ...y, ...x, ed: Date.now() } : y) })); }}
             onDelete={() => { undoable(i18t("Note deleted")); setSt(p => ({ ...p, notes: p.notes.filter(y => y.id !== n.id) })); setEd(null); }} />
         ))}
       </div>
+      {sorted.length > NOTES_TOP && <button data-notes-all="1" aria-expanded={all} onClick={flipAll} className="w-full h-11 rounded-[var(--radius-control)] bg-[var(--bg-control)] font-semibold text-[14px]" style={tapStyle}>{all ? i18t("Show less") : i18t("Show all ({{n}})", { n: sorted.length })}</button>}
     </div>
   );
 }
 
 /* ---------- Вкладка «Аналитика» ---------- */
 const PERIODS = [L10('day', "Day"), L10('week', "Week"), L10('month', "Month"), L10('cycle', "Cycle")];
-const shortK = n => n >= 1000 ? csvDec((n / 1000).toFixed(1)) + 'k' : String(Math.round(n));
 
 function BarsChart({ cur, prev, hasPrev }) {
   const max = Math.max(1, ...cur, ...(hasPrev ? prev : [0]));
-  const H = 96, base = 116, n = Math.max(3, WEEKS.length), gw = 320 / n, bw = Math.min(34, (gw - (n > 5 ? 12 : 22)) / 2 - 3), two = hasPrev, fs = n > 4 ? 9 : 11, lab = v => (n > 5 && v >= 1000 ? Math.round(v / 1000) + 'k' : shortK(v));
+  const H = 96, base = 116, n = Math.max(3, WEEKS.length), gw = 320 / n, bw = Math.min(34, (gw - (n > 5 ? 12 : 22)) / 2 - 3), two = hasPrev, fs = n > 4 ? 9 : n > 3 ? 10 : 11, im = UNIT.sys === 'imperial';
+  /* единица одна на весь график: тонны, а если всё меньше тонны, то кг; в фунтах привычное «k» */
+  const big = max * (im ? KG_LBS : 1) >= 1000, lab = v => { const x = im ? v * KG_LBS : v; return big ? fmtN(n > 5 ? Math.round(x / 1000) : Math.round(x / 100) / 10) + (im ? 'k' : RQ(' т', ' t')) : fmtN(Math.round(x)); };
   return (
     <svg viewBox="0 0 320 140" className="w-full" role="img" aria-label={i18t("Weekly volume: current and previous cycle")}>
       <line x1="0" y1={base} x2="320" y2={base} strokeWidth="1" style={{ stroke: 'var(--border-subtle)' }} />
@@ -8469,30 +8533,6 @@ function BarsChart({ cur, prev, hasPrev }) {
           </g>
         );
       })}
-    </svg>
-  );
-}
-
-function LineChart({ pts }) {
-  if (!pts.length) return <div className="text-center text-[14px] t-sec py-8">{i18t("No completed sets for this exercise yet.")}</div>;
-  const W = 320, H = 150, L = 20, R = 20, T = 24, B = 34;
-  const vals = pts.map(p => p.v), mn = Math.min(...vals), mx = Math.max(...vals);
-  const lo = mn - (mx - mn || 5) * 0.3, hi = mx + (mx - mn || 5) * 0.3;
-  const X = i => pts.length === 1 ? W / 2 : L + (W - L - R) * i / (pts.length - 1);
-  const Y = v => T + (H - T - B) * (1 - (v - lo) / (hi - lo));
-  const path = pts.map((p, i) => (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(p.v).toFixed(1)).join(' ');
-  const showAll = pts.length <= 8;
-  return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label={i18t("e1RM trend")}>
-      {[0, 1, 2].map(i => <line key={i} x1={L} x2={W - R} y1={T + (H - T - B) * i / 2} y2={T + (H - T - B) * i / 2} style={{ stroke: 'var(--border-subtle)' }} />)}
-      {pts.length > 1 && <path d={path} fill="none" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ stroke: 'var(--accent)' }} />}
-      {pts.map((p, i) => (
-        <g key={i}>
-          <circle cx={X(i)} cy={Y(p.v)} r={i === pts.length - 1 ? 6 : 4.5} strokeWidth="2" style={{ fill: 'var(--accent)', stroke: 'var(--bg-card)' }} />
-          {(showAll || i === pts.length - 1) && <text x={X(i)} y={Y(p.v) - 11} textAnchor="middle" fontSize="11" fontWeight="600" style={{ fill: 'var(--text-primary)' }}>{Math.round(p.v * 10) / 10}</text>}
-          {(showAll || i === 0 || i === pts.length - 1) && <text x={X(i)} y={H - 10} textAnchor="middle" fontSize="11" style={{ fill: 'var(--text-secondary)' }}>{i18t("C")}{p.c}{i18t("·W")}{p.w}</text>}
-        </g>
-      ))}
     </svg>
   );
 }
@@ -8998,7 +9038,9 @@ function goalExercises(st) {
   Object.keys(st.logs).forEach(k => { const lg = st.logs[k], g = logGrip(lg), n = nmOf[k.split('|')[2]]; if (lg && lg.sub && lg.sub.name) add(lg.sub.name); else if (g && n) add(gripName(n, g)); });
   return out;
 }
-const gDate = s => { if (!s) return ''; try { const [y, m, d] = s.split('-').map(Number); const o = { day: 'numeric', month: 'short' }; if (y !== new Date().getFullYear()) o.year = 'numeric'; return new Date(y, m - 1, d).toLocaleDateString(LOC(), o); } catch (e) { return s; } };
+const gDate = s => (s ? fmtD(s) : '');
+/* вес в цели: расч. максимум до десятых, рабочий вес как записан */
+const gW = (g, v) => (g.kind === 'e1rm' ? fE(v) : fW(v));
 const paceStr = kgWk => fmtN(Math.round((UNIT.sys === 'imperial' ? kgWk * KG_LBS : kgWk) * 10) / 10);
 const kindLab = k => k === 'weight' ? i18t("Working weight") : E1();
 function statusLab(s) {
@@ -10255,7 +10297,7 @@ const onSide = (view, m) => m === 'chest' ? view === 'front' : !!SHAPES[view][m]
 /* val — подходы по мышцам, по ним выбирается цвет; mini — уменьшенная картинка другой стороны, без нажатий */
 function BodyMap({ mini, view, val, sel, onSel }) {
   const [foc, setFoc] = useState(null); /* рамка фокуса только при обходе с клавиатуры, от касания её нет */
-  const both = (d, p) => <><path d={d} {...p} /><path d={d} {...p} transform={FLIP} /></>;
+  const both = (d, p) => <><path d={d} {...p} /><g transform={FLIP}><path d={d} {...p} /></g></>;
   return (
     <svg viewBox="12 4 176 392" className="block w-full" {...(mini ? { 'aria-hidden': true, style: { pointerEvents: 'none' } } : { role: 'group', 'aria-label': view === 'front' ? i18t("Front view") : i18t("Back view") })} onClick={mini ? undefined : e => { const g = e.target.closest && e.target.closest('[data-mus]'), m = g ? g.getAttribute('data-mus') : nearMuscle(e.clientX, e.clientY); if (m) onSel(m); }}>
       <g style={{ fill: 'var(--sil-fill)' }} opacity="0.5">
@@ -10271,7 +10313,7 @@ function BodyMap({ mini, view, val, sel, onSel }) {
         const v = val(id), on = sel === id || (sel === 'chest' && CHEST_PARTS.includes(id)), near = on || (CHEST_PARTS.includes(sel) && CHEST_PARTS.includes(id)), line = on || foc === id, [, c, o] = LOAD_STEPS[loadStep(v)];
         return (
           <g key={id} {...(mini ? {} : { 'data-mus': id, role: 'button', tabIndex: 0 })} aria-label={mini ? undefined : mapName(id) + ': ' + i18t("{{n}} sets", { n: fmtN(v) })} aria-pressed={mini ? undefined : on} onKeyUp={e => { if (e.key === 'Tab') setFoc(id); }} onBlur={() => setFoc(null)} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSel(id); } }} style={{ cursor: 'pointer', outline: 'none', opacity: sel && !near && !line ? 0.45 : 1, transition: 'opacity var(--dur) var(--ease)' }}>
-            {both(SHAPES[view][id], { style: { fill: c, fillOpacity: o, stroke: line ? 'var(--text-primary)' : 'none' }, strokeWidth: 1.8, strokeLinejoin: 'round' })}
+            {both(SHAPES[view][id], { className: mini ? undefined : 'mus', style: { fill: c, fillOpacity: o, stroke: line ? 'var(--text-primary)' : 'none' }, strokeWidth: 1.8, strokeLinejoin: 'round' })}
           </g>
         );
       })}
@@ -10736,7 +10778,7 @@ function weekReview(st, mon, T) {
   const wsN = lastIn((st.girth || []).filter(x => x.waist > 0)), wsP = (st.girth || []).filter(x => x.waist > 0 && x.date < mon).pop() || null;
   const rec = T >= mon && T <= addDays(end, 7) ? deloadCheck(st, T) : null;
   return { mon, end, ended: T > end, isCur: T >= mon && T <= end, plan, wo, wpN: wp.length, cur, prev, same: fairWeek(st, mon, end), records, rating: avgOf(x => x.workoutRating), well: avgOf(x => x.wellbeing), disc, g, cs, cp,
-    cardioHit: goalHit(g, cs), notes, kg: kgN ? { now: kgN.kg, was: kgP ? kgP.kg : null } : null, waist: wsN ? { now: wsN.waist, was: wsP ? wsP.waist : null } : null, rec: rec && rec.enough ? rec : null };
+    cardioHit: goalHit(g, cs), notes, sleep: sleepAvg(st.notes, mon, end), kg: kgN ? { now: kgN.kg, was: kgP ? kgP.kg : null } : null, waist: wsN ? { now: wsN.waist, was: wsP ? wsP.waist : null } : null, rec: rec && rec.enough ? rec : null };
 }
 const reviewHas = r => r.wo.length > 0 || r.cur.sets > 0 || r.cs.n > 0 || !!r.kg || !!r.waist || Object.keys(r.notes).length > 0;
 const pctD = (a, b) => b > 0 ? Math.round((a / b - 1) * 100) : null, pctS = p => (p > 0 ? '+' : p < 0 ? '−' : '') + Math.abs(p) + '%';
@@ -10767,7 +10809,7 @@ function reviewLines(r) {
     L.push(i18t("Sets") + ': ' + r.cur.sets + ' · ' + i18t("Volume") + ': ' + fmtKg(r.cur.ton) + ' ' + wLab() + (volNote(r) ? ' (' + volNote(r, true) + ')' : ''));
     if (r.cur.rir != null) L.push(i18t("Average RIR") + ': ' + fmtN(Math.round(r.cur.rir * 10) / 10));
   }
-  if (r.records.length) L.push(i18t("New e1RM records") + ': ' + r.records.map(x => x.name + ' ' + fW(x.was) + ' → ' + fW(x.e1) + ' ' + wLab()).join('; '));
+  if (r.records.length) L.push(i18t("New e1RM records") + ': ' + r.records.map(x => x.name + ' ' + fE(x.was) + ' → ' + fE(x.e1) + ' ' + wLab()).join('; '));
   if (r.cs.n > 0 || r.cp.n > 0) L.push(i18t("Cardio") + ': ' + i18t("{{n}} min", { n: r.cs.min }) + ', ' + i18t("sessions: {{n}}", { n: r.cs.n }) + (r.cs.km > 0 ? ', ' + fDist(r.cs.km) + ' ' + dLab() : '') + (r.cs.kcal > 0 ? ', ' + fmtN(r.cs.kcal) + ' ' + i18t("kcal") : '') + ((r.g.min > 0 || r.g.sessions > 0) ? ' · ' + (r.cardioHit ? i18t("goal met") : r.ended ? i18t("goal not met") : RQ('цель пока не выполнена', 'goal not met yet')) : ''));
   if (r.rating) L.push(i18t("Workout rating") + ': ' + fmtN(Math.round(r.rating.a * 10) / 10) + '/5');
   if (r.well) L.push(i18t("Well-being") + ': ' + fmtN(Math.round(r.well.a * 10) / 10) + '/5');
@@ -10775,7 +10817,7 @@ function reviewLines(r) {
   if (r.kg) L.push(i18t("Weight") + ': ' + fW(r.kg.now) + ' ' + wLab() + (r.kg.was ? ' (' + sgn(Math.round((r.kg.now - r.kg.was) * (UNIT.sys === 'imperial' ? KG_LBS : 1) * 10) / 10) + ')' : ''));
   if (r.waist) L.push(i18t("Waist") + ': ' + fmtN(r1(cvId('waist', r.waist.now))) + ' ' + lenLab() + (r.waist.was ? ' (' + sgn(r1(cvId('waist', r.waist.now) - cvId('waist', r.waist.was))) + ')' : ''));
   const nt = Object.keys(r.notes);
-  if (nt.length) L.push(i18t("Off-gym") + ': ' + nt.map(t => { const tg = TAGS.find(x => x.id === t); return (tg ? tg.name : t) + ' ×' + r.notes[t]; }).join(', '));
+  if (nt.length) L.push(i18t("Off-gym") + ': ' + nt.map(t => noteSum(r, t)).join(', '));
   if (r.rec) L.push(i18t("Recovery") + ': ' + levelLab(r.rec.level));
   if (reviewHas(r)) L.push(i18t("For next week") + ': ' + weekFocus(r).join(' '));
   else L.push(i18t("No entries for this week."));
@@ -10836,7 +10878,7 @@ function WeeklyReview({ st }) {
           ))}
           {(nt.length > 0 || r.rec) && sec(i18t("Recovery"), (
             <div className="flex flex-wrap gap-1.5">
-              {nt.map(t => { const tg = TAGS.find(x => x.id === t); return <span key={t} className="num text-[13px] font-semibold px-2.5 py-1 rounded-full bg-[var(--bg-control)] t-sec">{(tg ? tg.name : t) + ' ×' + r.notes[t]}</span>; })}
+              {nt.map(t => <span key={t} className="num text-[13px] font-semibold px-2.5 py-1 rounded-full bg-[var(--bg-control)] t-sec">{noteSum(r, t)}</span>)}
               {r.rec && <span className="text-[13px] font-semibold px-2.5 py-1 rounded-full" style={{ background: 'var(--accent-soft)', color: 'var(--accent)' }}>{levelLab(r.rec.level)}</span>}
             </div>
           ))}
@@ -11194,7 +11236,7 @@ function PeriodExercisesBlock({ exName, exRows, maxExTon }) {
                     <span className="num text-[14px] t-pri shrink-0">{fmtKg(r.ton)}<span className="u">{wLab()}</span></span>
                   </div>
                   <div className="h-1.5 rounded-full bg-[var(--border-subtle)] mt-1.5 overflow-hidden"><div className="h-full rounded-full" style={{ width: (r.ton / maxExTon * 100) + '%', background: ACCENT }} /></div>
-                  <div className="num text-[13px] t-sec mt-1">{r.top ? i18t("Best set ") + fW(r.top.wt) + '×' + r.top.r + ' · ' + E1() + ' ' + fW(r.top.e1) + ' ' + wLab() + ' · ' + i18t("{{n}} sets", { n: r.n }) : r.n > 0 ? r.n + i18t(" sets without weight: enter weight to calculate e1RM") : i18t("Warm-up only")}{r.wuN > 0 ? i18t(" · warm-up: ") + r.wuN : ''}</div>
+                  <div className="num text-[13px] t-sec mt-1">{r.top ? i18t("Best set ") + fW(r.top.wt) + '×' + r.top.r + ' · ' + E1() + ' ' + fE(r.top.e1) + ' ' + wLab() + ' · ' + i18t("{{n}} sets", { n: r.n }) : r.n > 0 ? r.n + i18t(" sets without weight: enter weight to calculate e1RM") : i18t("Warm-up only")}{r.wuN > 0 ? i18t(" · warm-up: ") + r.wuN : ''}</div>
                 </div>
               ))}
             </div>
@@ -11290,7 +11332,7 @@ function MuscleCard({ avg, day, exName, onClose, onSel, sel, st, val, vols }) {
                 <span className="text-[12px] font-semibold px-2 py-0.5 rounded-full shrink-0" style={it.pct >= 100 ? { background: 'var(--accent-soft)', color: 'var(--accent)' } : { background: 'var(--bg-control)', color: 'var(--text-secondary)' }}>{it.pct >= 100 ? i18t("Primary") : i18t("Supporting")}</span>
               </div>
               <div className="num text-[13px] t-sec mt-0.5">{it.sets} × {it.pct}% = {fmtN(it.v)} {' '}{i18t("sets · volume")}{' '}{fmtKg(it.ton)}<span className="u">{wLab()}</span></div>
-              {it.bw && <div className="num text-[13px] t-sec">{i18t("Best:")}{' '}{fW(it.bw.wt)}<span className="u">{wLab()}</span> × {it.bw.r} · {E1()} {fW(it.bw.e1)}<span className="u">{wLab()}</span></div>}
+              {it.bw && <div className="num text-[13px] t-sec">{i18t("Best:")}{' '}{fW(it.bw.wt)}<span className="u">{wLab()}</span> × {it.bw.r} · {E1()} {fE(it.bw.e1)}<span className="u">{wLab()}</span></div>}
               {id === 'chest' && <div className="text-[13px]" style={{ color: part && accent(it) === part ? 'var(--accent)' : 'var(--text-secondary)' }}>{RQ('Акцент: ', 'Focus: ')}{mapName(accent(it))}</div>}
             </div>
           ))}
@@ -11319,7 +11361,8 @@ function LoadMapBlock({ day: oneDay, going, exName, scope, selM, setSelM, st, un
       <h2 className="text-[17px] font-semibold">{i18t("Load map")}</h2>
       <div className="text-[13px] t-sec">{avg ? RQ('Рабочие подходы на мышцу, в среднем за неделю. Помогающие мышцы считаются частично.', 'Working sets per muscle, weekly average. Supporting muscles count partially.') : RQ('Рабочие подходы на мышцу. Помогающие мышцы считаются частично.', 'Working sets per muscle. Supporting muscles count partially.')}</div>
       <div data-keep="1">
-        <div className="mt-3 flex justify-center items-start gap-2">
+        {/* data-nodrag: долгое нажатие на фигуру выбирает мышцу, а не поднимает всю карточку */}
+        <div data-nodrag="1" className="mt-3 flex justify-center items-start gap-2">
           <div key={view} className="enter flex-1 min-w-0 max-w-[260px]"><BodyMap view={view} val={val} sel={selM} onSel={pick} /></div>
           <div className="shrink-0 w-[78px]">
             <button data-flip={other} onClick={flip} aria-label={view === 'front' ? RQ('Показать вид сзади', 'Show back view') : RQ('Показать вид спереди', 'Show front view')} className="w-full px-1.5 pt-2 pb-1.5 rounded-[var(--radius-control)] bg-[var(--bg-control)] text-[13px] t-sec" style={{ border: '1px solid var(--border-subtle)' }}>
@@ -11375,7 +11418,7 @@ function PrWall({ noPrCount, prOpen, prRows, setPrOpen }) {
                 const row = r => (
                 <div key={r.id} data-best={r.id} className={"py-3 border-t border-[color:var(--border-subtle)]" + (r.none ? "" : " first:border-t-0")}>
                   <div className="flex items-baseline justify-between gap-3"><span className="min-w-0 text-[15px] font-medium leading-snug break-words" style={HYPH()} lang={LOC()}>{r.name}</span>{!r.none && <span className="num shrink-0 text-[15px] font-semibold">{fW(r.bw.wt) + '\u00a0' + wLab() + ' × ' + r.bw.r}</span>}</div>
-                  {r.none ? <div className="text-[13px] t-mut">{i18t("No completed sets yet")}</div> : <div className="mt-0.5 flex items-center justify-between gap-3 num text-[13px] t-sec"><span>{r.bw.d ? fmtD(r.bw.d) : ''}</span><span className="flex items-center gap-2"><span className="wide-only"><Spark v={r.hist} /></span><span>{E1() + ' ' + fW(r.be.e1)}</span></span></div>}
+                  {r.none ? <div className="text-[13px] t-mut">{i18t("No completed sets yet")}</div> : <div className="mt-0.5 flex items-center justify-between gap-3 num text-[13px] t-sec"><span>{r.bw.d ? fmtD(r.bw.d) : ''}</span><span className="flex items-center gap-2"><span className="wide-only"><Spark v={r.hist} /></span><span>{E1() + ' ' + fE(r.be.e1)}</span></span></div>}
                 </div>
                 );
                 return (<>
@@ -11408,7 +11451,7 @@ function HistoryBlock({ histAll, histK, setHistAll, setHistK, wlist }) {
                       <button aria-expanded={open} onClick={() => setHistK(open ? null : w.key)} className="w-full text-start py-3 flex items-center gap-3 min-h-[44px]">
                         <div className="min-w-0 flex-1">
                           <div className="text-[15px] font-medium leading-snug break-words">{w.name}</div>
-                          <div className="text-[13px] t-sec num">{w.date ? fmtD(w.date) : '—'} {' '}{i18t("· C")}{w.c}{i18t("·W")}{w.w}{w.partial ? i18t(" · early") : ''}</div>
+                          <div className="text-[13px] t-sec num">{(w.date ? fmtD(w.date) : '—') + ' · ' + i18t("Cycle {{c}}, week {{w}}", { c: w.c, w: w.w })}{w.partial ? i18t(" · early") : ''}</div>
                         </div>
                         <div className="shrink-0 flex items-center gap-2 num text-[13px] t-sec">
                           {has && c.workoutRating ? <span className="flex items-center gap-0.5" style={{ color: 'var(--accent)' }}><StarGlyph on size={13} />{c.workoutRating}</span> : null}
@@ -11457,12 +11500,12 @@ function ActivityBlock({ T, cardCount, cardSet, hmWeeks, outCount, outMap, st, t
     <section className={cardCls + " p-4"}>
             <h2 className="text-[17px] font-semibold">{i18t("Activity calendar")}</h2>
             <div className="text-[13px] t-sec mb-3">{RQ('Последние 8 недель, слева — дата понедельника', 'Last 8 weeks, Monday date on the left')}</div>
-            <div className="grid gap-1" style={{ gridTemplateColumns: '40px repeat(7, minmax(0, 1fr))' }}>
+            <div className="grid gap-1" style={{ gridTemplateColumns: '48px repeat(7, minmax(0, 1fr))' }}>
               <span />
               {[0, 1, 2, 3, 4, 5, 6].map(d => <span key={d} className={'text-center text-[11px] font-medium mb-0.5 ' + (d >= 5 ? 't-mut' : 't-sec')}>{weekdayShort(d)}</span>)}
               {hmWeeks.map((wk, w) => (
                 <React.Fragment key={w}>
-                  <span className="num text-[12px] t-sec self-center">{wk[0].slice(8) + '.' + wk[0].slice(5, 7)}</span>
+                  <span className="num text-[11px] t-sec self-center whitespace-nowrap">{fmtDM(wk[0])}</span>
                   {[0, 1, 2, 3, 4, 5, 6].map(d => {
                     const ds = wk[d], fut = ds > T, tr = !!trainSet[ds], ot = outMap[ds], cd = !!cardSet[ds];
                     const bg = fut ? 'transparent' : (tr && ot) ? 'var(--accent)' : tr ? 'var(--accent-mid)' : ot ? 'transparent' : 'var(--bg-control)';
@@ -11537,7 +11580,7 @@ function buildAiReport({ T, avgRest, avgRir, best, cur, cycC, exMap, exName, fai
     const wuN = scope.length - work.length;
     L.push(RQ('- Выполнено подходов: ' + work.length + ' рабочих' + (wuN ? ' и ' + wuN + ' разминочных (в тоннаж, e1RM и прогрессию разминка не входит)' : ''), '- Sets done: ' + work.length + ' working' + (wuN ? ' and ' + wuN + ' warm-up (warm-ups are not counted in volume, e1RM or progression)' : '')));
     L.push(RQ('- Тоннаж: ', '- Volume: ') + fmtKg(tonnage) + ' ' + wLab());
-    L.push(RQ('- Лучший e1RM: ', '- Best e1RM: ') + (best ? fW(best) + ' ' + wLab() : '—'));
+    L.push(RQ('- Лучший e1RM: ', '- Best e1RM: ') + (best ? fE(best) + ' ' + wLab() : '—'));
     L.push(RQ('- Средний RIR: ', '- Average RIR: ') + (avgRir != null ? csvDec(avgRir.toFixed(1)) : '—'));
     L.push(RQ('- Средний отдых между подходами: ', '- Average rest between sets: ') + (avgRest != null ? fmtTime(avgRest) : '—'));
     L.push('');
@@ -11551,7 +11594,7 @@ function buildAiReport({ T, avgRest, avgRir, best, cur, cycC, exMap, exName, fai
       L.push('### ' + (d === ND ? RQ('без даты', 'no date') : repDate(d)) + RQ(', цикл ' + c + ', неделя ' + w, ', cycle ' + c + ', week ' + w) + ' (' + i18t(WEEKS[w - 1].name) + ')');
       Object.keys(byDate[k]).forEach(id => {
         const a = byDate[k][id];
-        L.push('- ' + exName(id) + (exMap[baseId(id)] ? ' [' + exMap[baseId(id)].day + (exMap[baseId(id)].note ? RQ('; настройка: ', '; setup: ') + exMap[baseId(id)].note : '') + (exMap[baseId(id)].ss ? RQ('; суперсет с ', '; superset with ') + exMap[baseId(id)].ss : '') + ']' : '') + ': ' + a.map(s => (s.wu ? 'W: ' : '') + fW(s.wt) + ' ' + wLab() + ' × ' + s.r + ' (' + (s.wu ? RQ('разминка', 'warm-up') : (typeof s.rir === 'number' ? 'RIR ' + s.rir : RQ('RIR не указан', 'no RIR'))) + (s.wd > 0 ? RQ(', время подхода ', ', set time ') + fmtTime(s.wd) : '') + (s.rest > 0 ? RQ(', отдых перед подходом ', ', rest before set ') + fmtTime(s.rest) : '') + (s.tr > 0 ? RQ(', переход в суперсете ', ', superset transition ') + fmtTime(s.tr) : '') + ')').join('; ') + RQ('. Тоннаж ', '. Volume ') + fmtKg(ton(a)) + ' ' + wLab() + RQ(', лучший e1RM ', ', best e1RM ') + (a.some(s => !s.wu) ? fmtN(Math.max(...a.filter(s => !s.wu).map(s => s.e1))) + ' ' + wLab() : '—'));
+        L.push('- ' + exName(id) + (exMap[baseId(id)] ? ' [' + exMap[baseId(id)].day + (exMap[baseId(id)].note ? RQ('; настройка: ', '; setup: ') + exMap[baseId(id)].note : '') + (exMap[baseId(id)].ss ? RQ('; суперсет с ', '; superset with ') + exMap[baseId(id)].ss : '') + ']' : '') + ': ' + a.map(s => (s.wu ? 'W: ' : '') + fW(s.wt) + ' ' + wLab() + ' × ' + s.r + ' (' + (s.wu ? RQ('разминка', 'warm-up') : (typeof s.rir === 'number' ? 'RIR ' + s.rir : RQ('RIR не указан', 'no RIR'))) + (s.wd > 0 ? RQ(', время подхода ', ', set time ') + fmtTime(s.wd) : '') + (s.rest > 0 ? RQ(', отдых перед подходом ', ', rest before set ') + fmtTime(s.rest) : '') + (s.tr > 0 ? RQ(', переход в суперсете ', ', superset transition ') + fmtTime(s.tr) : '') + ')').join('; ') + RQ('. Тоннаж ', '. Volume ') + fmtKg(ton(a)) + ' ' + wLab() + RQ(', лучший e1RM ', ', best e1RM ') + (a.some(s => !s.wu) ? fE(Math.max(...a.filter(s => !s.wu).map(s => s.e1))) + ' ' + wLab() : '—'));
       });
     });
     L.push('');
@@ -11565,7 +11608,7 @@ function buildAiReport({ T, avgRest, avgRir, best, cur, cycC, exMap, exName, fai
       if (fair.was > 0) L.push(RQ('Изменение тоннажа за одни и те же тренировки обоих циклов: ', 'Volume change for the same workouts of both cycles: ') + fmtPct(pct(fair.now, fair.was)));
       else L.push(RQ('Одинаковых тренировок для сравнения пока нет.', 'No matching workouts to compare yet.'));
       fair.weeks.forEach((x, i) => { if (x.was > 0) L.push(tpl(RQ('- Неделя {n} к такой же неделе прошлого цикла: ', '- Week {n} vs the same week of the previous cycle: '), { n: i + 1 }) + fmtPct(pct(x.now, x.was)) + (x.n < x.days ? tpl(RQ(' (сравнили тренировок: {n} из {m})', ' (workouts compared: {n} of {m})'), { n: x.n, m: x.days }) : '')); });
-      if (fair.e1.length) { L.push(RQ('Изменение лучшего e1RM в тех же тренировках:', 'Best e1RM change in the same workouts:')); fair.e1.forEach(x => L.push('- ' + exName(x.id) + ': ' + fW(x.was) + ' → ' + fW(x.now) + ' ' + wLab() + ' (' + fmtPct(x.p) + ')')); }
+      if (fair.e1.length) { L.push(RQ('Изменение лучшего e1RM в тех же тренировках:', 'Best e1RM change in the same workouts:')); fair.e1.forEach(x => L.push('- ' + exName(x.id) + ': ' + fE(x.was) + ' → ' + fE(x.now) + ' ' + wLab() + ' (' + fmtPct(x.p) + ')')); }
     } else L.push(RQ('Данных прошлого цикла для сравнения пока нет.', 'No previous cycle data to compare yet.'));
     L.push('');
     L.push(RQ('## Восстановление и разгрузка', '## Recovery and deload'));
@@ -11581,7 +11624,7 @@ function buildAiReport({ T, avgRest, avgRir, best, cur, cycC, exMap, exName, fai
     const gl0 = (st.sGoals || []).filter(g => !g.done);
     if (!gl0.length) L.push(RQ('Активных целей нет.', 'No active goals.'));
     const GST = RQ({ ontrack: 'на курсе', close: 'почти успевает', behind: 'нужен темп выше', stalled: 'рост остановился', overdue: 'срок прошёл', pace: 'есть прогноз', nodata: 'мало данных для прогноза', done: 'достигнута' }, { ontrack: 'on track', close: 'almost on track', behind: 'needs a faster pace', stalled: 'progress stalled', overdue: 'past the deadline', pace: 'forecast available', nodata: 'not enough data for a forecast', done: 'reached' });
-    gl0.forEach(g => { const c = goalCalc(st, g, T); L.push('- ' + g.name + ' (' + (g.kind === 'weight' ? RQ('рабочий вес', 'working weight') : 'e1RM') + '): ' + fW(c.cur) + ' → ' + fW(g.target) + ' ' + wLab() + ', ' + Math.round(c.progress * 100) + '%' + (g.due ? RQ(', срок ', ', due ') + repDate(g.due) : RQ(', без срока', ', no deadline')) + '; ' + GST[c.status] + (c.hasPace ? RQ(', темп +', ', pace +') + paceStr(c.slopeWk) + ' ' + wLab() + RQ('/нед.', '/wk') : '') + (c.forecast ? RQ(', прогноз ', ', forecast ') + repDate(c.forecast) : '') + (c.needWk != null ? RQ(', для срока нужно +', ', needed for the deadline +') + paceStr(c.needWk) + ' ' + wLab() + RQ('/нед.', '/wk') : '')); });
+    gl0.forEach(g => { const c = goalCalc(st, g, T); L.push('- ' + g.name + ' (' + (g.kind === 'weight' ? RQ('рабочий вес', 'working weight') : 'e1RM') + '): ' + gW(g, c.cur) + ' → ' + fW(g.target) + ' ' + wLab() + ', ' + Math.round(c.progress * 100) + '%' + (g.due ? RQ(', срок ', ', due ') + repDate(g.due) : RQ(', без срока', ', no deadline')) + '; ' + GST[c.status] + (c.hasPace ? RQ(', темп +', ', pace +') + paceStr(c.slopeWk) + ' ' + wLab() + RQ('/нед.', '/wk') : '') + (c.forecast ? RQ(', прогноз ', ', forecast ') + repDate(c.forecast) : '') + (c.needWk != null ? RQ(', для срока нужно +', ', needed for the deadline +') + paceStr(c.needWk) + ' ' + wLab() + RQ('/нед.', '/wk') : '')); });
     const gd0 = (st.sGoals || []).filter(g => g.done);
     if (gd0.length) L.push(RQ('Достигнуто целей: ', 'Goals reached: ') + gd0.length + ' (' + gd0.slice(-3).map(g => g.name + ' ' + fW(g.target) + ' ' + wLab()).join('; ') + ')');
     L.push('');
@@ -11666,7 +11709,7 @@ function StatsTab({ st, setSt }) {
   const bkDue = bk ? (bkDays >= 14 || bkAdded >= 5) : workoutsDone >= 3;
   const plural = (n, a, b, c) => { const m = n % 100, k = n % 10; return (m > 10 && m < 15) ? c : k === 1 ? a : (k >= 2 && k <= 4) ? b : c; };
   const bkLine = !bk ? i18t("No backup saved yet")
-    : i18t("Last backup: {{d}} · {{ago}}", { d: new Date(bk.at).toLocaleDateString(LOC(), { day: 'numeric', month: 'short', year: 'numeric' }), ago: bkDays === 0 ? i18t("today") : i18p("plural.daysAgo", bkDays) });
+    : i18t("Last backup: {{d}} · {{ago}}", { d: fmtD(toStr(new Date(bk.at))), ago: bkDays === 0 ? i18t("today") : i18p("plural.daysAgo", bkDays) });
   const bkHint = !bkDue ? '' : !bk ? i18p("plural.hintDone", workoutsDone)
     : bkDays >= 14 ? i18t("More than two weeks have passed: update your backup.") : i18p("plural.hintAdded", bkAdded);
   const [selM, setSelM] = useState(null);
@@ -11869,7 +11912,7 @@ function StatsTab({ st, setSt }) {
   const tiles = [
     [i18t("Volume"), fmtKg(tonnage), wLab(), wuTon > 0 ? i18t("warm-up separately: ") + fmtKg(wuTon) + ' ' + wLab() : ''],
     [i18t("Sets"), String(work.length), ''],
-    [i18t("Best e1RM"), best ? fW(best) : '—', best ? wLab() : ''],
+    [i18t("Best e1RM"), best ? fE(best) : '—', best ? wLab() : ''],
     [i18t("Average RIR"), avgRir != null ? avgRir.toFixed(1).replace('.', ',') : '—', ''],
   ];
   const wkColor = ACCENT;
