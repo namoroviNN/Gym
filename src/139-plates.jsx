@@ -140,7 +140,10 @@ function PlatesBody({ st, setSt, k, e, c, setField }) {
     </div></Reveal>
   </>);
 }
-/* Панель в карточке упражнения, открывается из меню «⋯» */
+/* Кнопка и панель в карточке упражнения */
+function PlatesPill({ open, onToggle }) {
+  return <button data-plates="1" onClick={onToggle} aria-expanded={open} className="tap h-10 flex items-center gap-1 text-[13px] font-semibold px-2.5 rounded-full t-sec" style={{ ...tapStyle, background: open ? 'var(--accent-soft)' : 'var(--bg-control)', color: open ? 'var(--accent)' : undefined }}><Icon n="dumbbell" size={13} />{RQ('Блины', 'Plates')}</button>;
+}
 function PlatesPanel({ st, setSt, k, e, c, setField, open, onClose }) {
   useBack(onClose, open);
   return <Reveal open={open}><div className="mt-3 p-3 rounded-[var(--radius-control)] bg-[var(--bg-control)]" onClick={ev => tapClose(ev, onClose)}><PlatesBody st={st} setSt={setSt} k={k} e={e} c={c} setField={setField} /></div></Reveal>;

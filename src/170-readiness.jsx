@@ -43,7 +43,6 @@ function clearLight(p) {
   return { ...p, logs, lightDay: ld };
 }
 function ReadinessCard({ st, setSt, started }) {
-  const [open, setOpen] = useState(false);
   const T = today();
   const rd = (st.ready && st.ready[T]) || null;
   const light = lightOf(st);
@@ -80,16 +79,9 @@ function ReadinessCard({ st, setSt, started }) {
   );
   if (rd && rd.sleep && rd.energy) return null;
   return (
-    <section className={cardCls} onClick={open ? ev => tapClose(ev, () => setOpen(false)) : undefined}>
-      <h2><button onClick={() => setOpen(o => !o)} aria-expanded={open} className="w-full min-h-12 px-4 py-2 flex items-center gap-3 text-start" style={tapStyle}>
-        <span className="shrink-0 flex" style={{ color: 'var(--accent)' }}><Icon n="moon" size={18} /></span>
-        <span className="flex-1 min-w-0 text-[15px] font-semibold">{i18t("How are you today?")}</span>
-        {!open && <span className="wide-only text-[13px] t-sec">{RQ('Сон и энергия', 'Sleep and energy')}</span>}
-        <span className="shrink-0 flex t-mut" style={{ transform: open ? 'rotate(180deg)' : 'none', transition: 'transform var(--t-open) var(--ease)' }}><Icon n="chevd" size={16} /></span>
-      </button></h2>
-      <Reveal open={open}><div className="px-4 pb-4">
+    <section className={cardCls + " p-4"}>
       <div className="flex items-start justify-between gap-3">
-        <div className="text-[13px] t-sec">{i18t("Two taps. If you're tired, the app will offer a lighter session.")}</div>
+        <div><h2 className="text-[16px] font-semibold">{i18t("How are you today?")}</h2><div className="text-[13px] t-sec mt-0.5">{i18t("Two taps. If you're tired, the app will offer a lighter session.")}</div></div>
         <button onClick={() => setRd({ sleep: (rd && rd.sleep) || 'ok', energy: (rd && rd.energy) || 'ok' })} aria-label={i18t("Skip")} className="shrink-0 w-8 h-8 rounded-full bg-[var(--bg-control)] t-sec flex items-center justify-center" style={tapStyle}><Icon n="x" size={14} /></button>
       </div>
       <div className="mt-3 text-[13px] font-medium t-sec mb-1">{i18t("Sleep")}</div>
@@ -100,7 +92,6 @@ function ReadinessCard({ st, setSt, started }) {
       <div className="seg p-1 flex gap-1" role="radiogroup" aria-label={i18t("Energy")}>
         {chip(rd && rd.energy === 'low', i18t("Tired"), () => setRd({ energy: 'low' }))}{chip(rd && rd.energy === 'ok', i18t("Normal"), () => setRd({ energy: 'ok' }))}{chip(rd && rd.energy === 'high', i18t("Fresh"), () => setRd({ energy: 'high' }))}
       </div>
-      </div></Reveal>
     </section>
   );
 }

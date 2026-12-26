@@ -2097,7 +2097,10 @@ function PlatesBody({ st, setSt, k, e, c, setField }) {
     </div></Reveal>
   </>);
 }
-/* Панель в карточке упражнения, открывается из меню «⋯» */
+/* Кнопка и панель в карточке упражнения */
+function PlatesPill({ open, onToggle }) {
+  return <button data-plates="1" onClick={onToggle} aria-expanded={open} className="tap h-10 flex items-center gap-1 text-[13px] font-semibold px-2.5 rounded-full t-sec" style={{ ...tapStyle, background: open ? 'var(--accent-soft)' : 'var(--bg-control)', color: open ? 'var(--accent)' : undefined }}><Icon n="dumbbell" size={13} />{RQ('Блины', 'Plates')}</button>;
+}
 function PlatesPanel({ st, setSt, k, e, c, setField, open, onClose }) {
   useBack(onClose, open);
   return <Reveal open={open}><div className="mt-3 p-3 rounded-[var(--radius-control)] bg-[var(--bg-control)]" onClick={ev => tapClose(ev, onClose)}><PlatesBody st={st} setSt={setSt} k={k} e={e} c={c} setField={setField} /></div></Reveal>;
@@ -2631,7 +2634,6 @@ function clearLight(p) {
   return { ...p, logs, lightDay: ld };
 }
 function ReadinessCard({ st, setSt, started }) {
-  const [open, setOpen] = useState(false);
   const T = today();
   const rd = (st.ready && st.ready[T]) || null;
   const light = lightOf(st);
@@ -2668,16 +2670,9 @@ function ReadinessCard({ st, setSt, started }) {
   );
   if (rd && rd.sleep && rd.energy) return null;
   return (
-    <section className={cardCls} onClick={open ? ev => tapClose(ev, () => setOpen(false)) : undefined}>
-      <h2><button onClick={() => setOpen(o => !o)} aria-expanded={open} className="w-full min-h-12 px-4 py-2 flex items-center gap-3 text-start" style={tapStyle}>
-        <span className="shrink-0 flex" style={{ color: 'var(--accent)' }}><Icon n="moon" size={18} /></span>
-        <span className="flex-1 min-w-0 text-[15px] font-semibold">{i18t("How are you today?")}</span>
-        {!open && <span className="wide-only text-[13px] t-sec">{RQ('Сон и энергия', 'Sleep and energy')}</span>}
-        <span className="shrink-0 flex t-mut" style={{ transform: open ? 'rotate(180deg)' : 'none', transition: 'transform var(--t-open) var(--ease)' }}><Icon n="chevd" size={16} /></span>
-      </button></h2>
-      <Reveal open={open}><div className="px-4 pb-4">
+    <section className={cardCls + " p-4"}>
       <div className="flex items-start justify-between gap-3">
-        <div className="text-[13px] t-sec">{i18t("Two taps. If you're tired, the app will offer a lighter session.")}</div>
+        <div><h2 className="text-[16px] font-semibold">{i18t("How are you today?")}</h2><div className="text-[13px] t-sec mt-0.5">{i18t("Two taps. If you're tired, the app will offer a lighter session.")}</div></div>
         <button onClick={() => setRd({ sleep: (rd && rd.sleep) || 'ok', energy: (rd && rd.energy) || 'ok' })} aria-label={i18t("Skip")} className="shrink-0 w-8 h-8 rounded-full bg-[var(--bg-control)] t-sec flex items-center justify-center" style={tapStyle}><Icon n="x" size={14} /></button>
       </div>
       <div className="mt-3 text-[13px] font-medium t-sec mb-1">{i18t("Sleep")}</div>
@@ -2688,7 +2683,6 @@ function ReadinessCard({ st, setSt, started }) {
       <div className="seg p-1 flex gap-1" role="radiogroup" aria-label={i18t("Energy")}>
         {chip(rd && rd.energy === 'low', i18t("Tired"), () => setRd({ energy: 'low' }))}{chip(rd && rd.energy === 'ok', i18t("Normal"), () => setRd({ energy: 'ok' }))}{chip(rd && rd.energy === 'high', i18t("Fresh"), () => setRd({ energy: 'high' }))}
       </div>
-      </div></Reveal>
     </section>
   );
 }
@@ -3022,7 +3016,7 @@ function SetLine({ e, c, s, i, big, isNow, delSetAt, swipeBusy, setField, lockPr
   const inp = 'rounded-[var(--radius-control)] w-full px-0.5 text-center font-semibold num ' + H + ' ' + c.fld(s, i), fs = big ? SET_FS_F : SET_FS;
   return (<>
     <SwipeRow onDelete={() => delSetAt(e.id, i)} disabled={s.done || (swipeBusy(e.id) && !s.was)} className={'grid gap-2 items-center' + (isFresh(e.id, i) ? ' enter' : '') + (now ? ' set-now' : '')} style={{ gridTemplateColumns: big ? SET_COLS_F : SET_COLS }}>
-      <span aria-label={s.wu ? i18t("Warm-up set ") + (c.wuIdx(i) + 1) : i18t("Working set ") + (c.wIdx(i) + 1)} aria-current={now ? 'step' : undefined} className={'num font-bold text-center ' + (big ? 'text-[15px]' : 'text-[14px]')} style={{ color: now ? 'var(--accent)' : s.wu ? 'var(--text-muted)' : 'var(--text-primary)', opacity: dim }}>{(s.wu ? (big ? i18t("W") : '') + (c.wuIdx(i) + 1) : c.wIdx(i) + 1)}</span>
+      <span aria-label={s.wu ? i18t("Warm-up set ") + (c.wuIdx(i) + 1) : i18t("Working set ") + (c.wIdx(i) + 1)} aria-current={now ? 'step' : undefined} className={'num font-bold text-center ' + (big ? 'text-[15px]' : 'text-[14px]')} style={{ color: now ? 'var(--accent)' : s.wu ? 'var(--text-muted)' : 'var(--text-primary)', opacity: dim }}>{s.wu ? i18t("W") + (c.wuIdx(i) + 1) : c.wIdx(i) + 1}</span>
       <WInput aria-label={i18t("Weight, set {{n}}", { n: i + 1 })} id={ID[0]} className={inp} style={{ opacity: dim, fontSize: fs }} placeholder={c.phW(s, i)} kg={s.w} onKg={v => setField(e.id, i, { w: v })} onLeave={() => odd.check(e, i, 'w')} {...lockProps(s)} />
       <input aria-label={i18t("Reps, set {{n}}", { n: i + 1 })} id={ID[1]} inputMode="numeric" className={inp} style={{ opacity: dim, fontSize: fs }} placeholder={c.phR(s, i)} value={s.r} onFocus={ev => { r0.current = s.r; selAll(ev); }} onBlur={() => { if (s.r !== r0.current) odd.check(e, i, 'r'); }} onChange={ev => setField(e.id, i, { r: ev.target.value.replace(/[^0-9]/g, '') })} {...lockProps(s)} />
       {s.wu
@@ -3073,6 +3067,7 @@ const busyAlts = (e, exs, n = 2) => {
 };
 /* Замена на сегодня: набранные заранее веса несделанных подходов убираем, у другого упражнения они свои */
 const subToday = (p, id, name, mus) => { const k = lk(p.cycle, p.week, id), cur = p.logs[k] || {}; return { ...p, logs: { ...p.logs, [k]: { ...cur, sets: getSets(p.logs, p.cycle, p.week, id).map(x => (x.done || x.was ? x : { ...x, w: '', r: '' })), sub: { name, mus: mus || null } } } }; };
+const BusyPill = ({ open, onToggle }) => <button data-busy="1" onClick={onToggle} aria-expanded={open} className="tap h-10 flex items-center gap-1 text-[13px] font-semibold px-2.5 rounded-full t-sec" style={{ ...tapStyle, background: open ? 'var(--accent-soft)' : 'var(--bg-control)', color: open ? 'var(--accent)' : undefined }}><Icon n="hourglass" size={13} />{RQ('Занято', 'In use')}</button>;
 function BusyPanel({ e, exs, open, next, onLater, onSub }) {
   const [lib, setLib] = useState(false), alts = useMemo(() => (open ? busyAlts(e, exs) : []), [open, e, exs]);
   const row = 'w-full py-2.5 flex items-center gap-3 text-start min-h-12';
@@ -3274,7 +3269,7 @@ function GuideView({ odd, busyFor, restoreSub, st, setSt, day, wk, ci, last, set
 function CycleHeader({ closeMenu, menu, setMenu, setSt, st, wk }) {
   return (
     <div className="relative z-30">
-        <button onClick={() => (menu ? closeMenu() : setMenu(true))} aria-haspopup="true" aria-expanded={menu} className="w-full h-11 rounded-[var(--radius-control)] px-2 flex items-center gap-2.5 text-start">
+        <button onClick={() => (menu ? closeMenu() : setMenu(true))} aria-haspopup="true" aria-expanded={menu} className="w-full h-12 rounded-[var(--radius-control)] bg-[var(--bg-card)] ps-3.5 pe-3 flex items-center gap-2.5 text-start">
           <LoadBars type={wk.type} />
           <span className="min-w-0 truncate text-[16px] font-semibold">{i18t("Cycle")}{' '}{st.cycle} {' '}{i18t("· Week")}{' '}{st.week}</span>
           <span className="text-[14px] font-medium shrink-0" style={{ color: 'var(--accent)' }}>{wk.name}</span>
@@ -3314,9 +3309,9 @@ function CycleHeader({ closeMenu, menu, setMenu, setSt, st, wk }) {
 function DayTabs({ day, setSt, st }) {
   return (
     <div className="seg p-1 flex gap-1">
-        {(() => { const lab = daySplit(st.program.map(d => d.name)), line = st.program.length <= 3 && window.innerWidth >= 375 && st.program.every(d => d.name.length <= 12); return st.program.map((d, k) => (
+        {(() => { const lab = daySplit(st.program.map(d => d.name)); return st.program.map((d, k) => (
           <button key={d.id} title={d.name} aria-label={d.name} aria-pressed={d.id === day.id} onClick={() => setSt(p => ({ ...p, day: d.id, mkActive: null }))} className={'flex-1 min-w-0 h-10 rounded-[var(--radius-control)] font-semibold px-1 flex flex-col items-center justify-center leading-tight ' + (d.id === day.id ? 'seg-on' : 'seg-off')}>
-            {lab && !line ? <><span className="block max-w-full truncate text-[12px] font-medium t-sec">{lab.pre}</span><span className="block max-w-full truncate text-[14px]">{lab.suf[k]}</span></> : <span className="block max-w-full truncate text-[14px]">{d.name}</span>}
+            {lab ? <><span className="block max-w-full truncate text-[12px] font-medium t-sec">{lab.pre}</span><span className="block max-w-full truncate text-[14px]">{lab.suf[k]}</span></> : <span className="block max-w-full truncate text-[14px]">{d.name}</span>}
           </button>
         )); })()}
       </div>
@@ -3337,71 +3332,59 @@ function DockInfo({ name, w, r, wu, n, of, working, onClick }) {
   );
 }
 /* Прогресс дня */
-function DayProgress({ ci, done, mk, on, pctDone, setSummary, st, total, wk, time }) {
-  const sk = weekStreak(st), streak = sk.n >= 2 && !(on && !ci);
+function DayProgress({ ci, dateLabel, done, mk, on, pctDone, setSummary, st, total, wk, time }) {
   return (
-    <div className="px-2 pt-1 pb-1">
-        {/* слева счёт подходов, под ним серия (до тренировки) или цель недели; справа время, ниже полоса */}
+    <div className={cardCls + " px-4 py-3"}>
+        {/* две строки: слева цель и серия (во время тренировки серия не нужна, место занимает «ещё ~40 мин»), справа время; ниже полоса и счёт подходов */}
         <div className="flex items-center justify-between gap-3">
           <div className="min-w-0">
-            <div className="num text-[15px] leading-snug"><span className="font-bold">{tpl(RQ('{a} из {b}', '{a} of {b}'), { a: done, b: total })}</span><span className="t-sec">{' ' + RQ('подходов', 'sets')}</span></div>
-            {!streak && <div className="mt-0.5 text-[13px] t-sec num leading-snug">{i18t("Goal")}{' '}{wk.lo}–{wk.hi} {' '}{i18t("reps")}{(() => { const pd = st.sched && st.sched[schedKey(st.cycle, st.week, st.day)]; if (!pd || mk || isSimple(st)) return null; return ' · ' + (pd === today() ? i18t("planned for today") : i18t("planned: {{d}}", { d: shortDate(pd) })); })()}</div>}
-            {streak && <div className="mt-0.5 flex items-center gap-1 text-[13px] leading-snug font-semibold" style={{ color: 'var(--accent)' }}><span className="shrink-0 flex"><Icon n="flame" size={14} /></span><span className="min-w-0">{i18t("{{n}} weeks in a row", { n: sk.n })}</span></div>}
+            <div className="text-[13px] t-sec num leading-snug">{dateLabel}{' · '}{i18t("Goal")}{' '}{wk.lo}–{wk.hi} {' '}{i18t("reps")}{(() => { const pd = st.sched && st.sched[schedKey(st.cycle, st.week, st.day)]; if (!pd || mk || isSimple(st)) return null; return ' · ' + (pd === today() ? i18t("planned for today") : i18t("planned: {{d}}", { d: shortDate(pd) })); })()}</div>
+            {(() => { const sk = weekStreak(st); return sk.n >= 2 && !(on && !ci) ? <div className="mt-0.5 flex items-center gap-1 text-[13px] leading-snug font-semibold" style={{ color: 'var(--accent)' }}><span className="shrink-0 flex"><Icon n="flame" size={14} /></span><span className="min-w-0">{i18t("{{n}} weeks in a row", { n: sk.n })}</span></div> : null; })()}
           </div>
           {time && <div className="shrink-0">{time}</div>}
         </div>
-        <div className="mt-2.5">
-          <div className="h-1.5 min-w-0 rounded-full bg-[var(--border-subtle)] overflow-hidden" role="progressbar" aria-valuemin={0} aria-valuemax={total} aria-valuenow={done} aria-label={i18t("Working sets completed")}>
+        <div className="mt-2 flex items-center gap-3">
+          <div className="h-2 flex-1 min-w-0 rounded-full bg-[var(--border-subtle)] overflow-hidden" role="progressbar" aria-valuemin={0} aria-valuemax={total} aria-valuenow={done} aria-label={i18t("Working sets completed")}>
             <div className="h-full rounded-full" style={{ width: pctDone + '%', background: ACCENT, transition: 'width var(--t-data) var(--ease)' }} />
           </div>
+          <div className="num shrink-0 leading-none"><span className="text-[18px] font-bold">{done}</span><span className="t-mut text-[14px]"> / {total}</span></div>
         </div>
         {ci && <button onClick={() => setSummary(true)} className="mt-3 w-full h-11 rounded-[var(--radius-control)] text-[14px] font-semibold flex items-center justify-center gap-1.5" style={{ ...tapStyle, background: 'var(--accent-soft)', color: 'var(--accent)', border: '1px solid var(--border-accent)' }}><Icon n="check" size={15} sw={2.6} />{i18t("Summary")}</button>}
       </div>
   );
 }
 /* ---------- Карточка упражнения в «Дневнике» ---------- */
-const SetsLabel = ({ children }) => <div className="flex items-center gap-2 py-0.5"><div className="h-px flex-1 bg-[var(--border-subtle)]" /><span className="text-[13px] font-medium t-sec">{children}</span><div className="h-px flex-1 bg-[var(--border-subtle)]" /></div>;
-/* Упражнение, до которого ещё не дошли, одной строкой: схема, название, план или сколько уже сделано. Нажатие разворачивает */
-function PlanRow({ c, lib, name, onOpen }) {
-  const ws = c.sets.map((s, i) => ({ s, i })).filter(x => !x.s.wu), dn = ws.filter(x => x.s.done).length, f = ws[0];
-  const w = f ? num(f.s.w) || num(c.phWkg(f.s, f.i)) : 0, r = f ? num(f.s.r) || num(c.phR(f.s, f.i)) : 0;
-  const txt = dn > 0 ? tpl(RQ('Сделано {a} из {b}', '{a} of {b} done'), { a: dn, b: ws.length }) : i18p("plural.sets", ws.length) + (r > 0 ? ' × ' + fmtN(r) : '') + (w > 0 ? ', ' + fW(w) + '\u00a0' + wLab() : '');
-  return <h2><button onClick={onOpen} aria-expanded={false} aria-label={i18t("Expand exercise") + ': ' + name + ', ' + txt} className="w-full flex items-center gap-3 p-3 text-start" style={{ ...tapStyle, minHeight: 72 }}>
-    {lib && <span className="shrink-0 rounded-[14px] bg-[var(--bg-control)] flex items-center justify-center" style={{ width: 52, height: 52 }} aria-hidden="true"><ExPose lib={lib} size={48} /></span>}
-    <span className="flex-1 min-w-0"><span className="block text-[16px] font-semibold leading-snug break-words" lang={LOC()}>{name}</span><span className="num block text-[14px] t-sec leading-snug mt-0.5">{txt}</span></span>
-    <span className="shrink-0 flex t-mut pe-1"><Icon n="chevd" size={18} /></span>
-  </button></h2>;
-}
-function ExerciseCard({ askNow, busy, grip, gName, gripOpen, noLast, toggleGrip, addSet, allDone, applySub, cardRefs, cyc, day, delSet, dispName, dsX, canFold, e, ec, editNote, fillStart, forgetSub, histOpen, isCol, last, metaOf, moreOpen, moveX, noteOpen, planOpen, restoreSub, saveSub, setAct, setCol, setFocus, setMeta, setMoreOpen, setNoteOpen, setPlanOpen, setSt, setStartSkip, setSubOpen, setTechOpen, sets, ssEditable, ssHasNext, ssLinkHere, ssPos, ssRun, ssTrans, ssUnlinkHere, st, startSkip, sub, subOpen, sug, sw, techOpen, toggleDisc, toggleHist }) {
+function ExerciseCard({ askNow, busy, grip, gName, gripOpen, noLast, toggleGrip, addSet, allDone, applySub, cardRefs, cyc, day, delSet, dispName, dsX, e, ec, editNote, fillStart, forgetSub, histOpen, isCol, last, metaOf, moreOpen, moveX, noteOpen, planOpen, restoreSub, saveSub, setAct, setCol, setFocus, setMeta, setMoreOpen, setNoteOpen, setPlanOpen, setSt, setStartSkip, setSubOpen, setTechOpen, sets, ssEditable, ssHasNext, ssLinkHere, ssPos, ssRun, ssTrans, ssUnlinkHere, st, startSkip, sub, subOpen, sug, sw, techOpen, toggleDisc, toggleHist }) {
   useBack(() => setMoreOpen(o => ({ ...o, [e.id]: false })), !!moreOpen[e.id]);
   /* подсказка о застое нужна до первого рабочего подхода; в переносе и у законченного её нет */
   const fold = () => { setCol(c => ({ ...c, [e.id]: true })); setMoreOpen(o => ({ ...o, [e.id]: false })); glideTo(() => cardRefs.current[e.id], Math.max(84, cardRefs.current[e.id] ? cardRefs.current[e.id].getBoundingClientRect().top : 84)); };
   const canStall = !sub && ssEditable && !sets.some(x => !x.wu && (x.done || x.was));
   const bk = barKey(e, ec), [plOpen, setPlOpen] = useState(false);
   const light = !!ec.light, lone = day.exercises.length > 1 ? dsX.press(e.id) : {};
-  const lb0 = sub ? null : libFor(e), pose = !!(lb0 && POSE_OF[lb0.name]), unfold = () => setCol(c => ({ ...c, [e.id]: false }));
+  /* схема над названием, нажатие показывает технику; у замены на сегодня своей схемы нет */
+  const lb0 = sub ? null : libFor(e), pose = !!(lb0 && POSE_OF[lb0.name]);
   if (isCol) return (
-    <section key={e.id} data-donerow={e.id} data-sec={day.exercises[0] && day.exercises[0].id === e.id ? 'workout' : undefined} ref={el => { cardRefs.current[e.id] = el; dsX.itemRef(e.id)(el); }} {...lone} className={cardCls + " relative overflow-hidden"} style={{ ...dsX.pressStyle, ...(allDone ? { borderColor: 'var(--border-accent)' } : {}), ...(ssRun ? { boxShadow: 'inset 3px 0 0 var(--accent)' } : {}), ...(dsX.drag ? dsX.itemStyle(e.id) : {}) }}>
-      {allDone ? <DoneRow sets={sets} sug={sub || light ? null : sug} name={gName || dispName} next={e.next} onOpen={unfold} /> : <PlanRow c={ec} lib={pose ? lb0 : null} name={gName || dispName} onOpen={unfold} />}
+    <section key={e.id} data-donerow={e.id} data-sec={day.exercises[0] && day.exercises[0].id === e.id ? 'workout' : undefined} ref={el => { cardRefs.current[e.id] = el; dsX.itemRef(e.id)(el); }} {...lone} className={cardCls + " relative overflow-hidden"} style={{ ...dsX.pressStyle, borderColor: 'var(--border-accent)', ...(ssRun ? { boxShadow: 'inset 3px 0 0 var(--accent)' } : {}), ...(dsX.drag ? dsX.itemStyle(e.id) : {}) }}>
+      <DoneRow sets={sets} sug={sub || light ? null : sug} name={gName || dispName} next={e.next} onOpen={() => setCol(c => ({ ...c, [e.id]: false }))} />
     </section>
   );
   return (
-    <section key={e.id} onClick={canFold ? ev => tapClose(ev, fold) : undefined} data-sec={day.exercises[0] && day.exercises[0].id === e.id ? 'workout' : undefined} ref={el => { cardRefs.current[e.id] = el; dsX.itemRef(e.id)(el); }} {...lone} className={cardCls + " p-4 relative"} style={{ ...dsX.pressStyle, ...(allDone ? { borderColor: 'var(--border-accent)', backgroundImage: 'linear-gradient(180deg, var(--accent-soft), transparent 140px)' } : {}), ...(ssRun ? { boxShadow: 'inset 3px 0 0 var(--accent)' } : {}), transition: 'border-color var(--dur) var(--ease)', ...(dsX.drag ? dsX.itemStyle(e.id) : {}) }}>
-            {/* слева схема (нажатие — техника), справа «⋯»; у готового и у раскрытого наперёд упражнения рядом кнопка «свернуть» */}
-            <div className="flex items-center gap-3">
-              {pose && <button onClick={() => setTechOpen(o => ({ ...o, [e.id]: !o[e.id] }))} aria-expanded={!!techOpen[e.id]} aria-label={i18t("How to perform") + ': ' + dispName} className="shrink-0 rounded-[18px] flex items-center justify-center" style={{ ...tapStyle, width: 72, height: 72, background: 'radial-gradient(circle at 50% 35%, var(--accent-soft), var(--bg-control))' }}><ExPose lib={lb0} size={66} /></button>}
+    <section key={e.id} onClick={allDone ? ev => tapClose(ev, fold) : undefined} data-sec={day.exercises[0] && day.exercises[0].id === e.id ? 'workout' : undefined} ref={el => { cardRefs.current[e.id] = el; dsX.itemRef(e.id)(el); }} {...lone} className={cardCls + " p-4 relative"} style={{ ...dsX.pressStyle, ...(allDone ? { borderColor: 'var(--border-accent)', backgroundImage: 'linear-gradient(180deg, var(--accent-soft), transparent 140px)' } : {}), ...(ssRun ? { boxShadow: 'inset 3px 0 0 var(--accent)' } : {}), transition: 'border-color var(--dur) var(--ease)', ...(dsX.drag ? dsX.itemStyle(e.id) : {}) }}>
+            {/* края симметричны (по 40px): слева — история, а у готового упражнения — свернуть, справа — «⋯»; название ровно по центру карточки */}
+            <div className={'flex gap-2 ' + (pose ? 'items-start' : 'items-center')}>
+              {allDone ? <button aria-label={i18t("Collapse exercise")} aria-expanded={true} onClick={fold} className="shrink-0 w-10 h-10 rounded-full bg-[var(--bg-control)] t-sec flex items-center justify-center" style={tapStyle}><span style={{ display: 'flex', transform: 'rotate(180deg)' }}><Icon n="chevd" size={18} /></span></button> : <button data-hist="1" onClick={() => toggleHist(e.id)} aria-hidden="true" tabIndex={-1} className="tap shrink-0 w-10 h-10 rounded-full t-sec flex items-center justify-center" style={{ ...tapStyle, background: histOpen[e.id] ? 'var(--accent-soft)' : 'var(--bg-control)', color: histOpen[e.id] ? 'var(--accent)' : undefined }}><Icon n="history" size={18} /></button>}
               <div className="flex-1 min-w-0">
-                <h2 className="text-[18px] font-semibold leading-snug"><button role="button" aria-expanded={!!histOpen[e.id]} aria-label={i18t("Exercise history: ") + dispName} onClick={() => toggleHist(e.id)} className="w-full" style={{ ...histBtnStyle, textAlign: 'start' }}><span className="block min-w-0" lang={LOC()} style={{ display: '-webkit-box', WebkitLineClamp: String(dispName).length > 26 ? 4 : 3, WebkitBoxOrient: 'vertical', overflow: 'hidden', overflowWrap: 'break-word', hyphens: /^de/.test(LOC()) ? 'auto' : 'manual', textWrap: 'balance', fontSize: String(dispName).length > 26 ? 16 : undefined }}>{String(dispName).replace(/из-за/g, 'из-\u2060за')}</span></button></h2>
+                {pose && <button data-pose="1" onClick={() => setTechOpen(o => ({ ...o, [e.id]: !o[e.id] }))} aria-expanded={!!techOpen[e.id]} aria-label={i18t("How to perform") + ': ' + dispName} className="block mx-auto mb-1.5" style={tapStyle}><ExPose lib={lb0} size={96} /></button>}
+                <h2 className="text-[17px] font-semibold leading-snug text-center"><button role="button" aria-expanded={!!histOpen[e.id]} aria-label={i18t("Exercise history: ") + dispName} onClick={() => toggleHist(e.id)} className="w-full flex items-center justify-center" style={{ ...histBtnStyle, textAlign: 'center' }}><span className="block min-w-0" lang={LOC()} style={{ display: '-webkit-box', WebkitLineClamp: String(dispName).length > 26 ? 4 : 3, WebkitBoxOrient: 'vertical', overflow: 'hidden', overflowWrap: 'break-word', hyphens: /^de/.test(LOC()) ? 'auto' : 'manual', textWrap: 'balance', fontSize: String(dispName).length > 26 ? 15 : undefined }}>{dispName}</span></button></h2>
               </div>
-              <div className="shrink-0 flex items-center gap-1.5 self-start">
-              {canFold && <button aria-label={i18t("Collapse exercise")} aria-expanded={true} onClick={fold} className="shrink-0 w-10 h-10 rounded-full bg-[var(--bg-control)] t-sec flex items-center justify-center" style={tapStyle}><span style={{ display: 'flex', transform: 'rotate(180deg)' }}><Icon n="chevd" size={18} /></span></button>}
-              <button aria-label={i18t("Exercise options")} aria-haspopup="menu" aria-expanded={!!moreOpen[e.id]} onClick={() => setMoreOpen(o => ({ ...o, [e.id]: !o[e.id] }))} className="shrink-0 w-10 h-10 rounded-full t-sec flex items-center justify-center" style={{ background: moreOpen[e.id] ? 'var(--accent-soft)' : 'var(--bg-control)', color: moreOpen[e.id] ? 'var(--accent)' : undefined, touchAction: 'manipulation', WebkitTapHighlightColor: 'transparent' }}><Icon n="dots" size={19} sw={2.6} /></button>
-              </div>
+              {<button aria-label={i18t("Exercise options")} aria-haspopup="menu" aria-expanded={!!moreOpen[e.id]} onClick={() => setMoreOpen(o => ({ ...o, [e.id]: !o[e.id] }))} className="shrink-0 w-10 h-10 rounded-full t-sec flex items-center justify-center" style={{ background: moreOpen[e.id] ? 'var(--accent-soft)' : 'var(--bg-control)', color: moreOpen[e.id] ? 'var(--accent)' : undefined, touchAction: 'manipulation', WebkitTapHighlightColor: 'transparent' }}><Icon n="dots" size={19} sw={2.6} /></button>}
             </div>
-            <div className="flex items-center gap-1.5 mt-2.5 flex-wrap">
+            <div className="flex items-center justify-center gap-1.5 mt-2 flex-wrap">
               {allDone && <span className="pop h-7 flex items-center gap-1.5 text-[13px] font-bold ps-1 pe-3 rounded-full" role="status" style={{ background: 'var(--accent)', color: 'var(--on-accent)', boxShadow: '0 4px 14px var(--glow-accent)' }}><span className="w-5 h-5 rounded-full flex items-center justify-center" style={{ background: 'rgba(0,0,0,.18)' }}><Icon n="check" size={12} sw={3.2} /></span>{i18t("Completed")}</span>}
-              {<button data-hist="1" onClick={() => toggleHist(e.id)} aria-hidden="true" tabIndex={-1} className="tap h-10 flex items-center gap-1.5 text-[13px] font-semibold px-3 rounded-full t-sec" style={{ ...tapStyle, background: histOpen[e.id] ? 'var(--accent-soft)' : 'var(--bg-control)', color: histOpen[e.id] ? 'var(--accent)' : undefined }}><Icon n="history" size={13} />{i18t("History")}</button>}
+              {allDone && <button onClick={() => toggleHist(e.id)} aria-hidden="true" tabIndex={-1} className="tap h-10 flex items-center gap-1 text-[13px] font-semibold px-2.5 rounded-full t-sec" style={{ ...tapStyle, background: histOpen[e.id] ? 'var(--accent-soft)' : 'var(--bg-control)', color: histOpen[e.id] ? 'var(--accent)' : undefined }}><Icon n="history" size={13} />{i18t("History")}</button>}
               {!sub && <GripPill st={st} e={e} open={!!gripOpen[e.id]} onToggle={() => toggleGrip(e.id)} />}
+              {bk && <PlatesPill open={plOpen} onToggle={() => setPlOpen(o => !o)} />}
+              {busy && <BusyPill open={busy.open} onToggle={busy.toggle} />}
               {sug && <PlanChip st={st} sug={sug} light={light} open={!!planOpen[e.id]} onToggle={() => setPlanOpen(o => ({ ...o, [e.id]: !o[e.id] }))} />}
             </div>
             {sug && <PlanInfo e={e} sug={sug} light={light} open={!!planOpen[e.id]} onClose={() => setPlanOpen(o => ({ ...o, [e.id]: false }))} />}
@@ -3423,8 +3406,6 @@ function ExerciseCard({ askNow, busy, grip, gName, gripOpen, noLast, toggleGrip,
             <Reveal open={!!moreOpen[e.id]}>{(
               <div role="menu" aria-label={i18t("Exercise options")} onKeyDown={ev => { if (ev.key === 'Escape') setMoreOpen(o => ({ ...o, [e.id]: false })); }} className="mt-3 overflow-hidden rounded-[var(--radius-control)] bg-[var(--bg-control)] divide-y divide-[color:var(--border-subtle)]">
                 {libFor(e) && <button role="menuitem" onClick={() => { setTechOpen(o => ({ ...o, [e.id]: !o[e.id] })); setMoreOpen(o => ({ ...o, [e.id]: false })); }} className="w-full h-12 px-4 text-start text-[15px] font-medium flex items-center gap-3 t-pri" style={{ touchAction: 'manipulation', WebkitTapHighlightColor: 'transparent' }}><span className="flex t-sec"><Icon n="eye" size={18} /></span>{i18t("How to perform")}</button>}
-                {busy && <button role="menuitem" onClick={() => { busy.toggle(); setMoreOpen(o => ({ ...o, [e.id]: false })); }} className="w-full h-12 px-4 text-start text-[15px] font-medium flex items-center gap-3 t-pri" style={tapStyle}><span className="flex t-sec"><Icon n="hourglass" size={18} /></span>{RQ('Тренажёр занят', 'Machine is taken')}</button>}
-                {bk && <button role="menuitem" onClick={() => { setPlOpen(true); setMoreOpen(o => ({ ...o, [e.id]: false })); }} className="w-full h-12 px-4 text-start text-[15px] font-medium flex items-center gap-3 t-pri" style={tapStyle}><span className="flex t-sec"><Icon n="dumbbell" size={18} /></span>{RQ('Блины на гриф', 'Plates on the bar')}</button>}
                 <button role="menuitem" onClick={() => { setFocus(e.id); setMoreOpen(o => ({ ...o, [e.id]: false })); }} className="w-full h-12 px-4 text-start text-[15px] font-medium flex items-center gap-3 t-pri" style={{ touchAction: 'manipulation', WebkitTapHighlightColor: 'transparent' }}><span className="flex t-sec"><Icon n="expand" size={18} /></span>{i18t("Single-exercise mode")}</button>
                 {!sub && <button role="menuitem" onClick={() => { setSubOpen(o => o === e.id ? null : e.id); setMoreOpen(o => ({ ...o, [e.id]: false })); }} className="w-full h-12 px-4 text-start text-[15px] font-medium flex items-center gap-3 t-pri" style={{ touchAction: 'manipulation', WebkitTapHighlightColor: 'transparent' }}><span className="flex t-sec"><Icon n="swap" size={18} /></span>{i18t("Swap for today")}</button>}
                 {!isSimple(st) && ssEditable && !ssRun && ssHasNext && <button role="menuitem" onClick={() => { ssLinkHere(e.id); setMoreOpen(o => ({ ...o, [e.id]: false })); }} className="w-full h-12 px-4 text-start text-[15px] font-medium flex items-center gap-3 t-pri" style={{ touchAction: 'manipulation', WebkitTapHighlightColor: 'transparent' }}><span className="flex t-sec"><Icon n="link" size={18} /></span>{i18t("Superset with next")}</button>}
@@ -3464,8 +3445,7 @@ function ExerciseCard({ askNow, busy, grip, gName, gripOpen, noLast, toggleGrip,
             <div className="sets space-y-2 mt-1">
               {sets.map((s, i) => (
                 <React.Fragment key={i}>
-                  {s.wu && i === 0 && <SetsLabel>{RQ('Разминка', 'Warm-up')}</SetsLabel>}
-                  {!s.wu && i > 0 && sets[i - 1].wu && <SetsLabel>{i18t("Working sets")}</SetsLabel>}
+                  {!s.wu && i > 0 && sets[i - 1].wu && <div className="flex items-center gap-2 py-0.5"><div className="h-px flex-1 bg-[var(--border-subtle)]" /><span className="text-[13px] font-medium t-sec">{i18t("Working sets")}</span><div className="h-px flex-1 bg-[var(--border-subtle)]" /></div>}
                   {i === 0 && (s.done ? s.rest : s.was && s.was.rest) > 0 && <RestChip sec={s.done ? s.rest : s.was.rest} label={i18t("Rest before exercise")} />}
                   <SetLine e={e} c={ec} s={s} i={i} {...setAct} />
                   {(() => {
@@ -3544,6 +3524,7 @@ function LogTab({ st, setSt, sw, cyc, last, setLast, moveSets }) {
   const mk = mkCand && mkCand.c === st.cycle && mkCand.w === st.week && mkCand.dayId === dayFull.id ? mkCand : null;
   const day = mk ? { ...dayFull, exercises: dayFull.exercises.filter(e => mk.items.some(it => it.id === e.id)), name: mk.title } : dayFull;
   const [menu, setMenu] = useState(false);
+  const [hintI, setHintI] = useState(0);
   const [nextInfo, setNextInfo] = useState(null);
   const [, setHintTick] = useState(0);
   const [noteOpen, setNoteOpen] = useState({});
@@ -3553,7 +3534,6 @@ function LogTab({ st, setSt, sw, cyc, last, setLast, moveSets }) {
   const fillStart = (e, kg, mute) => { let wi = 0; updateSets(e.id, a => a.map(x => { if (x.done || num(x.w) > 0) { if (x.wu) wi++; return x; } if (x.wu) { const f = wi++ === 0 ? 0.5 : 0.75; return { ...x, w: kgStr(Math.max(e.step || 2.5, roundStep(kg * f, e.step))) }; } return { ...x, w: kgStr(kg) }; })); if (!mute) notify(i18t("Weights filled in. Adjust any set if needed.")); };
   const memKey = [st.cycle, st.week, st.day, st.mkActive || ''].join('|'), mem0 = DIARY_MEM.key === memKey ? DIARY_MEM : null;
   const [col, setCol] = useState(() => (mem0 && mem0.col) || {});
-  const beenOpen = useRef({ key: '', ids: new Set() });
   const [planOpen, setPlanOpen] = useState({}), [gripOpen, setGripOpen] = useState({});
   const toggleGrip = id => setGripOpen(o => ({ ...o, [id]: !o[id] }));
   const odd = useOdd({ st, k0: memKey, ctxOf: e => ctxOf(e), setField: (...a) => setField(...a) });
@@ -3652,6 +3632,7 @@ function LogTab({ st, setSt, sw, cyc, last, setLast, moveSets }) {
   let total = 0, done = 0;
   day.exercises.forEach(e => { const s = getSets(st.logs, st.cycle, st.week, e.id); const wsets = s.filter(x => !x.wu); total += wsets.length; done += wsets.filter(x => x.done).length; });
   const pctDone = total ? Math.round(done / total * 100) : 0;
+  const dateLabel = new Date().toLocaleDateString(LOC(), { weekday: 'short', day: 'numeric', month: 'short' });
   const closeMenu = () => { setMenu(false); };
   useBack(closeMenu, menu, 2);
   useEffect(() => {
@@ -3690,35 +3671,30 @@ function LogTab({ st, setSt, sw, cyc, last, setLast, moveSets }) {
   const open = id => { const x = day.exercises.find(y => y.id === id); return !!x && ctxOf(x).curIdx >= 0; };
   activeId = (cyc.phase === 'work' && cyc.ex && open(cyc.ex)) ? cyc.ex : (last && open(last.id)) ? last.id : ((day.exercises.find(x => ctxOf(x).curIdx >= 0) || {}).id || null);
 
-  /* раскрыто то, что делают сейчас, остальное строкой. Начатое и брошенное само не сворачивается, иначе страница прыгнет под пальцем */
-  if (beenOpen.current.key !== memKey) beenOpen.current = { key: memKey, ids: new Set() };
-  if (activeId) beenOpen.current.ids.add(activeId);
-
   return (
     <div className="space-y-3">
-      {/* Шапка одной карточкой: цикл и неделя, выбор тренировки, сколько сделано */}
-      <section className={cardCls + ' p-2 space-y-2 relative z-30'}>
+      {/* Шапка: цикл и неделя в одной строке */}
       <CycleHeader closeMenu={closeMenu} menu={menu} setMenu={setMenu} setSt={setSt} st={st} wk={wk} />
 
+      {/* День */}
       <DayTabs day={day} setSt={setSt} st={st} />
 
-      <DayProgress ci={ci} done={done} mk={mk} on={on} pctDone={pctDone} setSummary={setSummary} st={st} total={total} wk={wk} time={!mk && !ci ? <TimePill st={st} setSt={setSt} busy={cyc.phase === 'work' ? { ex: cyc.ex, i: cyc.i } : null} /> : null} />
-      </section>
       <MakeupBlock mk={mk} dayFull={dayFull} pendingMk={pendingMk} setSt={setSt} openMk={openMk} removeMk={removeMk} />
-      <DiaryHints st={st} setSt={setSt} cyc={cyc} day={day} mk={mk} on={on} />
+
+      {/* Компактный прогресс */}
+      <DayProgress ci={ci} dateLabel={dateLabel} done={done} mk={mk} on={on} pctDone={pctDone} setSummary={setSummary} st={st} total={total} wk={wk} time={!mk && !ci ? <TimePill st={st} setSt={setSt} busy={cyc.phase === 'work' ? { ex: cyc.ex, i: cyc.i } : null} /> : null} />
+      <DiaryHints st={st} setSt={setSt} cyc={cyc} day={day} mk={mk} on={on} hintI={hintI} setHintI={setHintI} setHintTick={setHintTick} />
 
       {/* Упражнения */}
       {day.exercises.length === 0 && <div className={cardCls + " p-6 text-center t-sec"}>{i18t("No exercises in this day yet. Add them in the \"Program\" tab.")}</div>}
       {day.exercises.map(e => {
         const ec = ctxOf(e), { sets, sug, allDone, sub, dispName } = ec;
-        const ssRun = ssRunOf(day.exercises, e.id), live = (ssRun || [e]).some(x => x.id === activeId || (cyc.target && x.id === cyc.target.id));
-        const isCol = allDone ? col[e.id] !== false : !live && (col[e.id] === true || (col[e.id] !== false && !beenOpen.current.ids.has(e.id)));
-        const ssPos = ssRun ? ssRun.findIndex(x => x.id === e.id) : -1, ssHasNext = day.exercises.findIndex(x => x.id === e.id) < day.exercises.length - 1;
+        const isCol = allDone && col[e.id] !== false;
+        const ssRun = ssRunOf(day.exercises, e.id), ssPos = ssRun ? ssRun.findIndex(x => x.id === e.id) : -1, ssHasNext = day.exercises.findIndex(x => x.id === e.id) < day.exercises.length - 1;
         return (
-          <ExerciseCard key={e.id} askNow={e.id === activeId} grip={ec.grip} gName={ec.gName} noLast={ec.noLast} gripOpen={gripOpen} toggleGrip={toggleGrip} addSet={addSet} allDone={allDone} applySub={applySub} cardRefs={cardRefs} cyc={cyc} day={day} delSet={delSet} dispName={dispName} dsX={dsX} e={e} ec={ec} editNote={editNote} fillStart={fillStart} forgetSub={forgetSub} histOpen={histOpen} isCol={isCol} canFold={allDone || !live} last={last} busy={e.id === activeId && !allDone && canBusy(e) ? busyFor(e) : null} metaOf={metaOf} moreOpen={moreOpen} moveX={moveX} noteOpen={noteOpen} planOpen={planOpen} restoreSub={restoreSub} saveSub={saveSub} setAct={setAct} setCol={setCol} setFocus={setFocus} setMeta={setMeta} setMoreOpen={setMoreOpen} setNoteOpen={setNoteOpen} setPlanOpen={setPlanOpen} setSt={setSt} setStartSkip={setStartSkip} setSubOpen={setSubOpen} setTechOpen={setTechOpen} sets={sets} ssEditable={ssEditable} ssHasNext={ssHasNext} ssLinkHere={ssLinkHere} ssPos={ssPos} ssRun={ssRun} ssTrans={ssTrans} ssUnlinkHere={ssUnlinkHere} st={st} startSkip={startSkip} sub={sub} subOpen={subOpen} sug={sug} sw={sw} techOpen={techOpen} toggleDisc={toggleDisc} toggleHist={toggleHist} />
+          <ExerciseCard key={e.id} askNow={e.id === activeId} grip={ec.grip} gName={ec.gName} noLast={ec.noLast} gripOpen={gripOpen} toggleGrip={toggleGrip} addSet={addSet} allDone={allDone} applySub={applySub} cardRefs={cardRefs} cyc={cyc} day={day} delSet={delSet} dispName={dispName} dsX={dsX} e={e} ec={ec} editNote={editNote} fillStart={fillStart} forgetSub={forgetSub} histOpen={histOpen} isCol={isCol} last={last} busy={e.id === activeId && !allDone && canBusy(e) ? busyFor(e) : null} metaOf={metaOf} moreOpen={moreOpen} moveX={moveX} noteOpen={noteOpen} planOpen={planOpen} restoreSub={restoreSub} saveSub={saveSub} setAct={setAct} setCol={setCol} setFocus={setFocus} setMeta={setMeta} setMoreOpen={setMoreOpen} setNoteOpen={setNoteOpen} setPlanOpen={setPlanOpen} setSt={setSt} setStartSkip={setStartSkip} setSubOpen={setSubOpen} setTechOpen={setTechOpen} sets={sets} ssEditable={ssEditable} ssHasNext={ssHasNext} ssLinkHere={ssLinkHere} ssPos={ssPos} ssRun={ssRun} ssTrans={ssTrans} ssUnlinkHere={ssUnlinkHere} st={st} startSkip={startSkip} sub={sub} subOpen={subOpen} sug={sug} sw={sw} techOpen={techOpen} toggleDisc={toggleDisc} toggleHist={toggleHist} />
         );
       })}
-      {todayHints(st, { mk, started: done > 0, on }).includes('safety') && <SafetyCard st={st} onChange={() => setHintTick(t => t + 1)} />}
       {/* подсказка о жестах — под упражнениями, чтобы не отодвигать первый подход */}
       {day.exercises.length > 0 && countWorkouts(st) > 0 && <GestureTip hold={day.exercises.length > 1} swipe />}
       {day.exercises.length > 0 && !ci && <button onClick={finishPress} className="w-full h-12 rounded-[var(--radius-control)] font-semibold text-[15px] bg-[var(--bg-card)]" style={{ border: '1px solid var(--border-accent)', color: 'var(--accent)' }}>{i18t("End workout")}</button>}
@@ -4151,18 +4127,20 @@ function MakeupBlock({ mk, dayFull, pendingMk, setSt, openMk, removeMk }) {
     )}
   </>);
 }
-/* Подсказки над упражнениями. Напоминание о копии стоит под ними: до тренировки оно не срочное */
-function DiaryHints({ st, setSt, cyc, day, mk, on }) {
+/* Подсказки над упражнениями: одна за раз */
+function DiaryHints({ st, setSt, cyc, day, mk, on, hintI, setHintI, setHintTick }) {
   const started = day.exercises.some(e => getSets(st.logs, st.cycle, st.week, e.id).some(x => x.done));
   const hints = todayHints(st, { mk, started, on });
-  const has = x => hints.includes(x);
+  const cur = hints.length ? hints[hintI % hints.length] : null;
   const deloadNow = isDl(st, st.cycle, st.week);
   return (<>
     {!mk && lightOf(st) && <ReadinessCard st={st} setSt={setSt} started={started} />}
     {deloadNow && <DeloadBanner st={st} setSt={setSt} />}
-    {has('coach') && <FirstSetCoach st={st} setSt={setSt} working={cyc.phase === 'work'} />}
-    {!has('coach') && has('ready') && <ReadinessCard st={st} setSt={setSt} started={started} />}
-    {!has('coach') && has('deload') && <DeloadBanner st={st} setSt={setSt} />}
+    {cur === 'coach' && <FirstSetCoach st={st} setSt={setSt} working={cyc.phase === 'work'} />}
+    {cur === 'ready' && <ReadinessCard st={st} setSt={setSt} started={started} />}
+    {cur === 'deload' && <DeloadBanner st={st} setSt={setSt} />}
+    {cur === 'safety' && <SafetyCard st={st} onChange={() => setHintTick(t => t + 1)} />}
+    {hints.length > 1 && <button onClick={() => setHintI(i => i + 1)} className="tap -mt-1 self-start h-10 px-3 rounded-full text-[13px] font-semibold inline-flex items-center gap-1.5 t-sec bg-[var(--bg-control)]" style={tapStyle} aria-label={i18t("Show the next tip")}><span className="min-w-[18px] h-[18px] px-1 rounded-full text-[12px] font-bold num inline-flex items-center justify-center" style={{ background: 'var(--accent)', color: 'var(--on-accent)' }}>{hints.length - 1}</span>{i18p("plural.moreTips", hints.length - 1)}<Icon n="right" size={13} /></button>}
   </>);
 }
 /* Нижняя кнопка: текущий подход и «Старт» или «Готово» */

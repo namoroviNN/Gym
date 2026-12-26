@@ -479,6 +479,9 @@
   .h-\[6px\] {
     height: 6px;
   }
+  .h-\[18px\] {
+    height: 18px;
+  }
   .h-full {
     height: 100%;
   }
@@ -586,6 +589,9 @@
   }
   .min-w-11 {
     min-width: calc(var(--spacing) * 11);
+  }
+  .min-w-\[18px\] {
+    min-width: 18px;
   }
   .min-w-\[30px\] {
     min-width: 30px;
@@ -813,12 +819,6 @@
   }
   .rounded-\[12px\] {
     border-radius: 12px;
-  }
-  .rounded-\[14px\] {
-    border-radius: 14px;
-  }
-  .rounded-\[18px\] {
-    border-radius: 18px;
   }
   .rounded-\[var\(--radius-card\)\] {
     border-radius: var(--radius-card);
