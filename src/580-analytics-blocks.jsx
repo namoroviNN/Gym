@@ -155,7 +155,8 @@ function LoadMapBlock({ day: oneDay, going, exName, scope, selM, setSelM, st, un
       <h2 className="text-[17px] font-semibold">{i18t("Load map")}</h2>
       <div className="text-[13px] t-sec">{avg ? RQ('Рабочие подходы на мышцу, в среднем за неделю. Помогающие мышцы считаются частично.', 'Working sets per muscle, weekly average. Supporting muscles count partially.') : RQ('Рабочие подходы на мышцу. Помогающие мышцы считаются частично.', 'Working sets per muscle. Supporting muscles count partially.')}</div>
       <div data-keep="1">
-        <div className="mt-3 flex justify-center items-start gap-2">
+        {/* data-nodrag: долгое нажатие на фигуру выбирает мышцу, а не поднимает всю карточку */}
+        <div data-nodrag="1" className="mt-3 flex justify-center items-start gap-2">
           <div key={view} className="enter flex-1 min-w-0 max-w-[260px]"><BodyMap view={view} val={val} sel={selM} onSel={pick} /></div>
           <div className="shrink-0 w-[78px]">
             <button data-flip={other} onClick={flip} aria-label={view === 'front' ? RQ('Показать вид сзади', 'Show back view') : RQ('Показать вид спереди', 'Show front view')} className="w-full px-1.5 pt-2 pb-1.5 rounded-[var(--radius-control)] bg-[var(--bg-control)] text-[13px] t-sec" style={{ border: '1px solid var(--border-subtle)' }}>

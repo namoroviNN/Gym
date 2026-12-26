@@ -243,7 +243,7 @@ const SET_FS = 'max(var(--fld),clamp(16px,4.6vw,17px))', SET_FS_F = 'max(var(--f
 /* Колонки строки подхода. Вес не уже, чем нужно числу «102,5» при этом размере цифр: место отдают повторы */
 const setCols = (n, fs, rir, ok) => n + ' minmax(calc(' + fs + '*2.95 + 6px),1fr) minmax(0,1fr) ' + rir + ' ' + ok;
 const SET_COLS = setCols('clamp(26px,8vw,32px)', SET_FS, 'clamp(42px,13vw,56px)', '48px'), SET_COLS_F = setCols('clamp(28px,8vw,36px)', SET_FS_F, 'clamp(44px,14vw,64px)', 'clamp(48px,15vw,56px)');
-const APP = { version: '1.79.0', dev: 'DgrD otrYAd', email: 'borys.horlynskyi@gmail.com', tg: 'namorovin' };
+const APP = { version: '1.79.1', dev: 'DgrD otrYAd', email: 'borys.horlynskyi@gmail.com', tg: 'namorovin' };
 const hostedPages = () => { try { return !!document.querySelector('link[rel="manifest"]') && /^https?:$/.test(window.location.protocol); } catch (e) { return false; } };
 const copyText = async t => { try { await navigator.clipboard.writeText(t); return true; } catch (e) { return false; } };
 /* ---------- Журнал ошибок: только на устройстве, без записей о тренировках. Пишет window.__logErr из index.html (работает и до запуска приложения) ---------- */
@@ -10310,7 +10310,7 @@ const onSide = (view, m) => m === 'chest' ? view === 'front' : !!SHAPES[view][m]
 /* val — подходы по мышцам, по ним выбирается цвет; mini — уменьшенная картинка другой стороны, без нажатий */
 function BodyMap({ mini, view, val, sel, onSel }) {
   const [foc, setFoc] = useState(null); /* рамка фокуса только при обходе с клавиатуры, от касания её нет */
-  const both = (d, p) => <><path d={d} {...p} /><path d={d} {...p} transform={FLIP} /></>;
+  const both = (d, p) => <><path d={d} {...p} /><g transform={FLIP}><path d={d} {...p} /></g></>;
   return (
     <svg viewBox="12 4 176 392" className="block w-full" {...(mini ? { 'aria-hidden': true, style: { pointerEvents: 'none' } } : { role: 'group', 'aria-label': view === 'front' ? i18t("Front view") : i18t("Back view") })} onClick={mini ? undefined : e => { const g = e.target.closest && e.target.closest('[data-mus]'), m = g ? g.getAttribute('data-mus') : nearMuscle(e.clientX, e.clientY); if (m) onSel(m); }}>
       <g style={{ fill: 'var(--sil-fill)' }} opacity="0.5">
@@ -10326,7 +10326,7 @@ function BodyMap({ mini, view, val, sel, onSel }) {
         const v = val(id), on = sel === id || (sel === 'chest' && CHEST_PARTS.includes(id)), near = on || (CHEST_PARTS.includes(sel) && CHEST_PARTS.includes(id)), line = on || foc === id, [, c, o] = LOAD_STEPS[loadStep(v)];
         return (
           <g key={id} {...(mini ? {} : { 'data-mus': id, role: 'button', tabIndex: 0 })} aria-label={mini ? undefined : mapName(id) + ': ' + i18t("{{n}} sets", { n: fmtN(v) })} aria-pressed={mini ? undefined : on} onKeyUp={e => { if (e.key === 'Tab') setFoc(id); }} onBlur={() => setFoc(null)} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSel(id); } }} style={{ cursor: 'pointer', outline: 'none', opacity: sel && !near && !line ? 0.45 : 1, transition: 'opacity var(--dur) var(--ease)' }}>
-            {both(SHAPES[view][id], { style: { fill: c, fillOpacity: o, stroke: line ? 'var(--text-primary)' : 'none' }, strokeWidth: 1.8, strokeLinejoin: 'round' })}
+            {both(SHAPES[view][id], { className: mini ? undefined : 'mus', style: { fill: c, fillOpacity: o, stroke: line ? 'var(--text-primary)' : 'none' }, strokeWidth: 1.8, strokeLinejoin: 'round' })}
           </g>
         );
       })}
@@ -11374,7 +11374,8 @@ function LoadMapBlock({ day: oneDay, going, exName, scope, selM, setSelM, st, un
       <h2 className="text-[17px] font-semibold">{i18t("Load map")}</h2>
       <div className="text-[13px] t-sec">{avg ? RQ('Рабочие подходы на мышцу, в среднем за неделю. Помогающие мышцы считаются частично.', 'Working sets per muscle, weekly average. Supporting muscles count partially.') : RQ('Рабочие подходы на мышцу. Помогающие мышцы считаются частично.', 'Working sets per muscle. Supporting muscles count partially.')}</div>
       <div data-keep="1">
-        <div className="mt-3 flex justify-center items-start gap-2">
+        {/* data-nodrag: долгое нажатие на фигуру выбирает мышцу, а не поднимает всю карточку */}
+        <div data-nodrag="1" className="mt-3 flex justify-center items-start gap-2">
           <div key={view} className="enter flex-1 min-w-0 max-w-[260px]"><BodyMap view={view} val={val} sel={selM} onSel={pick} /></div>
           <div className="shrink-0 w-[78px]">
             <button data-flip={other} onClick={flip} aria-label={view === 'front' ? RQ('Показать вид сзади', 'Show back view') : RQ('Показать вид спереди', 'Show front view')} className="w-full px-1.5 pt-2 pb-1.5 rounded-[var(--radius-control)] bg-[var(--bg-control)] text-[13px] t-sec" style={{ border: '1px solid var(--border-subtle)' }}>
