@@ -1,6 +1,6 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { migrate } from './load-app.mjs';
+import { migrate, renameOld } from './load-app.mjs';
 
 const set = (w, r, more = {}) => ({ w, r, rir: 2, done: true, d: '2025-01-10', ...more });
 const EMPTY_WU = { w: '', r: '', rir: null, done: false, d: null, wu: true };
@@ -63,9 +63,21 @@ describe('migrate: новые данные', () => {
   });
 });
 
-describe('migrate: найденные ошибки', () => {
-  test('один повреждённый подход не должен ронять обновление', { todo: 'ОШИБКА 1: TypeError, после которого load() открывает пустой дневник' }, () => {
-    const out = migrate({ v: 1, logs: { bad: { sets: [null, set(60, 10)] }, ok: { sets: [set(50, 10)] } } });
-    assert.ok(out.logs.ok.sets.some(x => x.w === 50));
+describe('повреждённые записи не роняют загрузку дневника', () => {
+  test('пустой или нечитаемый подход пропускается, остальные подходы целы', () => {
+    const good = set(60, 10), other = set(50, 10);
+    const out = migrate({ v: 1, logs: { bad: { sets: [null, good, 'x'] }, ok: { sets: [other] } } });
+    assert.deepEqual(out.logs.bad.sets, [EMPTY_WU, EMPTY_WU, good, EMPTY_WORK, EMPTY_WORK, EMPTY_WORK]);
+    assert.equal(out.logs.ok.sets[2], other);
+  });
+
+  test('sets не списком', () => {
+    const logs = { a: { sets: 'x' }, b: { sets: { 0: 1, length: 1 } } };
+    assert.deepEqual(migrate({ v: 1, logs }).logs, logs);
+  });
+
+  test('повреждённые дни и упражнения в программе', () => {
+    const program = [null, { id: 'd1' }, { id: 'd2', exercises: [null, { id: 'e1', name: 'Bench' }] }];
+    assert.deepEqual(renameOld({ program }).program, program);
   });
 });
