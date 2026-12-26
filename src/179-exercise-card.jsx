@@ -33,7 +33,7 @@ function ExerciseCard({ askNow, busy, grip, gName, gripOpen, noLast, toggleGrip,
             {busy && <BusyPanel e={e} exs={day.exercises} open={busy.open} next={busy.next} onLater={busy.later} onSub={busy.sub} />}
             <HistPanel items={histOpen[e.id] !== undefined ? exHistory(st, e, dispName, !!sub, grip) : []} open={!!histOpen[e.id]} onClose={() => toggleHist(e.id)} name={gName} extra={histOpen[e.id] ? <GoalSlot st={st} setSt={setSt} name={gName} /> : null} />
             {!sub && <GripPanel st={st} setSt={setSt} e={e} open={!!gripOpen[e.id]} onClose={() => toggleGrip(e.id)} />}
-            {bk && <PlatesPanel st={st} setSt={setSt} k={bk} c={ec} open={plOpen} onClose={() => setPlOpen(false)} />}
+            {bk && <PlatesPanel st={st} setSt={setSt} k={bk} e={e} c={ec} setField={setAct.setField} open={plOpen} onClose={() => setPlOpen(false)} />}
             <GoalLine st={st} name={gName} />
             <Reveal open={!!(techOpen[e.id] && libFor(e))}>{libFor(e) && (() => { const lb = libFor(e); return (
               <div className="mt-3 p-3 rounded-[var(--radius-control)] bg-[var(--bg-control)] flex gap-3">

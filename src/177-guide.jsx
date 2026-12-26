@@ -109,7 +109,7 @@ function GuideView({ odd, busyFor, restoreSub, st, setSt, day, wk, ci, last, set
             <GuideStep label={i18t("Repetitions")} onMinus={() => adjust(e, i, 'r', -1)} onPlus={() => adjust(e, i, 'r', 1)} down={i18t("Minus one rep")} up={i18t("Plus one rep")}>
               <input id="g-r" aria-label={i18t("Repetitions")} inputMode="numeric" className={inp} style={inSt} placeholder={c.phR(s, i)} value={s.r} onFocus={selAll} onBlur={() => odd.check(e, i, 'r')} onChange={ev => setField(e.id, i, { r: ev.target.value.replace(/[^0-9]/g, '').slice(0, 3) })} /></GuideStep>
           </div>
-          {showW && <PlatesLine key={e.id} st={st} setSt={setSt} e={e} c={c} i={i} />}
+          {showW && <PlatesLine key={e.id} st={st} setSt={setSt} e={e} c={c} i={i} setField={setField} />}
           <div className={ask1 ? 'mt-3' : ''}><OddAsk q={ask1} onFix={odd.fix} onOk={odd.ok} /></div>
           {!showW && <button onClick={() => setAddW(o => ({ ...o, [e.id]: true }))} className="mx-auto mt-2 h-10 px-3 text-[14px] font-semibold flex items-center gap-1 t-sec" style={tapStyle}><Icon n="plus" size={14} />{RQ('Добавить вес', 'Add weight')}</button>}
           <button onClick={done} data-gdone="1" className="mt-4 w-full h-14 rounded-[var(--radius-control)] text-[17px] font-bold flex items-center justify-center gap-2" style={{ ...tapStyle, ...btnPri }}><Icon n="check" size={20} sw={2.8} />{edit ? RQ('Сохранить', 'Save') : s.wu ? RQ('Разминка сделана', 'Warm-up done') : RQ('Подход сделан', 'Set done')}</button>

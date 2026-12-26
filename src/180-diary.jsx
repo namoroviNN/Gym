@@ -520,7 +520,7 @@ function LogTab({ st, setSt, sw, cyc, last, setLast, moveSets }) {
             </div>
             {!cs && <div className="text-[13px] t-sec text-center mt-2">{i18t("All sets done")}</div>}
           </div>
-          {cs && <PlatesLine key={focusEx.id} st={st} setSt={setSt} e={focusEx} c={fc} i={curIdx} />}
+          {cs && <PlatesLine key={focusEx.id} st={st} setSt={setSt} e={focusEx} c={fc} i={curIdx} setField={setField} />}
         </section>
         <div className="flex gap-2">
           <button disabled={fi <= 0} onClick={() => setFocus(day.exercises[fi - 1].id)} className={nav}><Icon n="arrowl" size={18} />{i18t("Prev")}</button>
