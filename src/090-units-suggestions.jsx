@@ -110,7 +110,8 @@ function suggestion(logs, c, w, exercise, dl) {
   let peak = 0;
   let lastW = NW(); while (lastW > 1 && WEEKS[lastW - 1].type === 'deload') lastW--;
   if (w === 1 && c > 1 && !(dl && dl.has((c - 1) + '|' + lastW))) {
-    const e3 = ((logs[lk(c - 1, lastW, exercise.id)] || {}).sub ? [] : ((logs[lk(c - 1, lastW, exercise.id)] || {}).sets || [])).filter(x => x.done && !x.wu && num(x.w) > 0 && num(x.r) > 0);
+    /* замена и облегчённая тренировка — не пик, как и в prevInfo */
+    const l3 = logs[lk(c - 1, lastW, exercise.id)] || {}, e3 = (l3.sub || l3.light ? [] : (l3.sets || [])).filter(x => x.done && !x.wu && num(x.w) > 0 && num(x.r) > 0);
     if (e3.length) peak = Math.max(...e3.map(x => num(x.w)));
   }
   if (!p && !peak) return null;
