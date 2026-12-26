@@ -79,6 +79,10 @@ test('пошаговая тренировка: от знакомства до и
   await page.getByText('Эта неделя', { exact: true }).waitFor();
   await page.getByText(`1 из ${state.program.length}`).waitFor();
 
+  await page.getByRole('radio', { name: 'Месяц' }).click(); // сводка вверху считает выбранный период
+  await page.getByText('Последние 30 дней', { exact: true }).waitFor();
+  await page.getByText('дни в зале', { exact: true }).waitFor();
+
   await button(page, 'Включить продвинутый режим').click(); // остаёмся в «Аналитике», новое видно сразу
   await page.getByText('Карта нагрузки', { exact: true }).waitFor();
   await waitSaved(page, s => s.level === 'pro');

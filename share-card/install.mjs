@@ -21,9 +21,8 @@ const SHOTS = [
   { file: '01-workout.png', simple: true, h: 'Вся тренировка под\nодним пальцем', s: 'Старт, отдых и подсказка веса в нижней кнопке', go: async p => {
     await p.getByRole('button', { name: /Старт/ }).last().click(); await p.waitForTimeout(1500); await p.evaluate(() => window.scrollTo(0, 0)); await p.waitForTimeout(1500);
   } },
-  { file: '02-analytics.png', h: 'Неделя на\nодном экране', s: 'Тренировки, тоннаж, рекорды\nи совет на следующую неделю', go: async p => {
-    await tab(p, 'Аналитика'); await p.waitForTimeout(600);
-    const t = p.getByText('Недельный разбор', { exact: true }).last(); await t.click(); await p.waitForTimeout(900);
+  { file: '02-analytics.png', h: 'Неделя на\nодном экране', s: 'Тренировки, тоннаж, карта нагрузки\nи совет на следующую неделю', go: async p => {
+    await tab(p, 'Аналитика'); await p.waitForTimeout(900);
   } },
   { file: '03-program.png', h: 'Готовые программы\nили своя', s: 'Фулбади, Верх / Низ, PPL, PHUL и конструктор', go: async p => {
     await tab(p, 'Программа'); await p.waitForTimeout(600); await p.getByText('Каталог', { exact: true }).last().click(); await p.waitForTimeout(900);

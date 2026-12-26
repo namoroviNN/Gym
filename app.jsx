@@ -243,7 +243,7 @@ const SET_FS = 'max(var(--fld),clamp(16px,4.6vw,17px))', SET_FS_F = 'max(var(--f
 /* Колонки строки подхода. Вес не уже, чем нужно числу «102,5» при этом размере цифр: место отдают повторы */
 const setCols = (n, fs, rir, ok) => n + ' minmax(calc(' + fs + '*2.95 + 6px),1fr) minmax(0,1fr) ' + rir + ' ' + ok;
 const SET_COLS = setCols('clamp(26px,8vw,32px)', SET_FS, 'clamp(42px,13vw,56px)', '48px'), SET_COLS_F = setCols('clamp(28px,8vw,36px)', SET_FS_F, 'clamp(44px,14vw,64px)', 'clamp(48px,15vw,56px)');
-const APP = { version: '1.86.1', dev: 'DgrD otrYAd', email: 'borys.horlynskyi@gmail.com', tg: 'namorovin' };
+const APP = { version: '1.87.0', dev: 'DgrD otrYAd', email: 'borys.horlynskyi@gmail.com', tg: 'namorovin' };
 const hostedPages = () => { try { return !!document.querySelector('link[rel="manifest"]') && /^https?:$/.test(window.location.protocol); } catch (e) { return false; } };
 const copyText = async t => { try { await navigator.clipboard.writeText(t); return true; } catch (e) { return false; } };
 /* ---------- Журнал ошибок: только на устройстве, без записей о тренировках. Пишет window.__logErr из index.html (работает и до запуска приложения) ---------- */
@@ -11179,8 +11179,10 @@ function Acc({ id, tile, title, icon, sum, open, onToggle, children }) {
     <section ref={boxRef} className={cardCls + (touched.current ? ' enter' : '')} data-acc={id}>
       <h2><button ref={rowRef} onClick={tog} aria-expanded={false} className="w-full min-h-14 px-4 py-3 flex items-center gap-3 text-start" style={tapStyle}>
         {icon && <span className="shrink-0 w-9 h-9 rounded-full flex items-center justify-center" style={{ background: 'var(--accent-soft)', color: 'var(--accent)' }}><Icon n={icon} size={17} /></span>}
-        <span className="flex-1 min-w-0 text-[16px] font-semibold leading-tight">{title}</span>
-        {sum ? <span className="shrink-0 text-[13px] t-sec num truncate" style={{ maxWidth: '42%' }}>{sum}</span> : null}
+        <span className="flex-1 min-w-0 flex flex-wrap items-baseline justify-between gap-x-3">
+          <span className="text-[16px] font-semibold leading-tight" style={{ overflowWrap: 'anywhere' }}>{title}</span>
+          {sum ? <span className="text-[13px] t-sec num">{sum}</span> : null}
+        </span>
         <span className="shrink-0 flex t-mut"><Icon n="chevd" size={20} /></span>
       </button></h2>
     </section>
@@ -11465,23 +11467,6 @@ function EmptyState({ icon, ghost, title, text, action, onAction, card }) {
 }
 
 /* ---------- Блоки «Аналитики»: каждый получает готовые цифры из StatsTab ---------- */
-/* Итоги периода */
-function PeriodSummaryBlock({ tiles }) {
-  return (
-    <div className="space-y-3">
-            <h2 className="text-[17px] font-semibold px-1 pt-1">{i18t("Period summary")}</h2>
-            <div className="grid grid-cols-2 gap-2">
-              {tiles.map(([l, v, u, sub]) => (
-                <div key={l} className={cardCls + " p-4"}>
-                  <div className="text-[13px] t-sec">{l}</div>
-                  <div className="num text-[30px] font-bold leading-tight mt-1">{v}<span className="text-[15px] t-sec font-medium"> {u}</span></div>
-                  {sub && <div className="num text-[12px] t-mut mt-0.5">{sub}</div>}
-                </div>
-              ))}
-            </div>
-          </div>
-  );
-}
 /* Упражнения за период */
 function PeriodExercisesBlock({ exName, exRows, maxExTon }) {
   return (
@@ -12085,15 +12070,17 @@ function StatsTab({ st, setSt }) {
   };
   const dsA = useDragSort([], commitA);
   navBus.arrA = commitA;
-  const G = (name, els) => {
+  /* wide — ключи плиток, которым нужна вся ширина; строки (Acc без tile) всегда во всю ширину */
+  const G = (name, els, wides = []) => {
     const kOf = e => (e.key != null ? String(e.key) : String(e.props && e.props.key));
     const list = els.filter(Boolean), keys = list.map(kOf);
     const pref = Array.isArray(anOrder[name]) ? anOrder[name] : [];
     const ord = keys.slice().sort((a, b) => { const ia = pref.indexOf(a), ib = pref.indexOf(b); return (ia < 0 ? 999 + keys.indexOf(a) : ia) - (ib < 0 ? 999 + keys.indexOf(b) : ib); });
     ord.forEach(k => { grpOf.current[k] = name; });
     /* закрытые плитки идут парами; если их нечётное число, последняя занимает всю ширину, чтобы не было дыры */
-    const shut = ord.filter(k => !isOpenA(k)), wide = shut.length % 2 ? shut[shut.length - 1] : null, half = k => !isOpenA(k) && k !== wide;
-    return ord.map(k => <div key={k} data-wid={k} data-grp={name} data-w={isOpenA(k) ? 'open' : half(k) ? 'half' : 'full'} ref={dsA.itemRef(k)} {...(ord.length > 1 ? dsA.press(k, ord) : {})} className={'rounded-[var(--radius-card)]' + (half(k) ? ' tl' : '')} style={{ ...dsA.pressStyle, ...dsA.itemStyle(k) }}><SrMove ids={ord} id={k} onMove={dir => { const o = swapOrder(ord, k, dir); if (o) commitA(o, ord); }} />{(el => k === wide ? <Acc {...el.props} tile="wide" /> : el)(list.find(e => kOf(e) === k))}</div>);
+    const isRow = k => !list.find(e => kOf(e) === k).props.tile, shut = ord.filter(k => !isOpenA(k) && !isRow(k) && !wides.includes(k)), odd = shut.length % 2 ? shut[shut.length - 1] : null;
+    const wide = k => !isRow(k) && (k === odd || wides.includes(k)), half = k => !isOpenA(k) && !isRow(k) && !wide(k);
+    return ord.map(k => <div key={k} data-wid={k} data-grp={name} data-w={isOpenA(k) ? 'open' : half(k) ? 'half' : 'full'} ref={dsA.itemRef(k)} {...(ord.length > 1 ? dsA.press(k, ord) : {})} className={'rounded-[var(--radius-card)]' + (half(k) ? ' tl' : isRow(k) && !isOpenA(k) ? ' rw' : '')} style={{ ...dsA.pressStyle, ...dsA.itemStyle(k) }}><SrMove ids={ord} id={k} onMove={dir => { const o = swapOrder(ord, k, dir); if (o) commitA(o, ord); }} />{(el => wide(k) ? <Acc {...el.props} tile="wide" /> : el)(list.find(e => kOf(e) === k))}</div>);
   };
   const A = (k, title, icon, sum, node, row) => (isSimple(st) && PRO_A.includes(k)) ? null : <Acc tile={!row} key={k} id={k} title={title} icon={icon} sum={sum} open={isOpenA(k)} onToggle={() => togA(k)}>{node}</Acc>;
   const [histK, setHistK] = useState(null);
@@ -12330,23 +12317,29 @@ function StatsTab({ st, setSt }) {
   };
   const countSets = s => Object.keys(s.logs).reduce((t, k) => t + (((s.logs[k] && s.logs[k].sets) || []).filter(x => x.done).length), 0);
 
-  const tiles = [
-    [i18t("Volume"), fmtKg(tonnage), wLab(), wuTon > 0 ? i18t("warm-up separately: ") + fmtKg(wuTon) + ' ' + wLab() : ''],
-    [i18t("Sets"), String(work.length), ''],
-    [i18t("Best e1RM"), best ? fE(best) : '—', best ? wLab() : ''],
-    [i18t("Average RIR"), avgRir != null ? avgRir.toFixed(1).replace('.', ',') : '—', ''],
-  ];
+  const [wkNow, wkPrev] = useMemo(() => [weekReview(st, mondayOf(T), T), weekReview(st, addDays(mondayOf(T), -7), T)], [st.logs, st.cardio, st.body, st.girth, st.notes, st.checkins, st.makeups, st.program, st.programs, st.per, st.cGoals, st.deloads, st.lightDay, st.short, T]), wkShow = reviewHas(wkNow) ? wkNow : wkPrev;
+  /* сводка вверху экрана: три главные цифры выбранного периода и строка подробностей */
+  const heroNums = [
+    period === 'day' ? [String(exRows.length), RQ('упражнения', 'exercises')]
+      : period === 'week' ? [wkNow.plan > 0 && wkNow.wo.length <= wkNow.plan ? i18t("{{n}} of {{m}}", { n: wkNow.wo.length, m: wkNow.plan }) : String(wkNow.wo.length), RQ('тренировки', 'workouts')]
+      : [String(trainingDays), RQ('дни в зале', 'gym days')],
+    [String(work.length), RQ('подходы', 'sets')], [tonShort(tonnage), RQ('тоннаж', 'volume')]];
+  const heroMore = [
+    avgRest != null && [RQ('Средний отдых', 'Average rest'), fmtTime(avgRest)],
+    avgRir != null && [i18t("Average RIR"), fmtN(Math.round(avgRir * 10) / 10)],
+    best > 0 && [i18t("Best e1RM"), fE(best) + ' ' + wLab()],
+    wuTon > 0 && [RQ('Разминка', 'Warm-up'), tonShort(wuTon)],
+  ].filter(Boolean);
+  const [heroName, ...heroDates] = periodLabel.split(' · ');
   const wkColor = ACCENT;
   /* цифры на плитках */
-  const [wkNow, wkPrev] = useMemo(() => [weekReview(st, mondayOf(T), T), weekReview(st, addDays(mondayOf(T), -7), T)], [st.logs, st.cardio, st.body, st.girth, st.notes, st.checkins, st.makeups, st.program, st.programs, st.per, st.cGoals, st.deloads, st.lightDay, st.short, T]), wkShow = reviewHas(wkNow) ? wkNow : wkPrev;
   const cntOf = (ru, en, n) => tpl(RQ(ru, en), { n });
   const few = RQ('Мало данных', 'Not enough data');
   const tl = {
-    wr: wkShow.records.length ? cntOf('Рекордов: {n}', 'Records: {n}', wkShow.records.length) : cntOf('Тренировок: {n}', 'Workouts: {n}', wkShow.wo.length),
+    wr: reviewHas(wkShow) ? weekFocus(wkShow)[0] : RQ('Пока пусто', 'Nothing yet'), /* главный совет недели, остальное внутри */
     rec: (c => c.level === 'ok' && !c.enough ? few : levelLab(c.level))(deloadCheck(st, T)),
-    sum: tonShort(tonnage),
     ex: exRows.length ? i18p("plural.exercises", exRows.length) : RQ('Пока пусто', 'Nothing yet'),
-    map: (m => m ? MUSCLES[m] : RQ('Пока пусто', 'Nothing yet'))(Object.keys(vols).sort((a, b) => vols[b].v - vols[a].v)[0]),
+    map: (m => m ? tpl(RQ('Больше всего: {m}', 'Most: {m}'), { m: lowCase(MUSCLES[m]) }) : RQ('Пока пусто', 'Nothing yet'))(Object.keys(vols).sort((a, b) => vols[b].v - vols[a].v)[0]),
     bal: pushPct != null ? cntOf('Жим {n} %', 'Push {n} %', pushPct) : few,
     goals: (n => n ? cntOf('Активных: {n}', 'Active: {n}', n) : RQ('Нет целей', 'No goals'))((st.sGoals || []).filter(g => !g.done).length),
     pr: (n => n ? cntOf('За месяц: {n}', 'This month: {n}', n) : i18p("plural.exercises", prRows.filter(r => !r.none).length))(monthStats(st, T.slice(0, 7)).prs.length),
@@ -12361,7 +12354,7 @@ function StatsTab({ st, setSt }) {
             <button onClick={copyReport} className="mt-3 w-full h-12 rounded-[var(--radius-control)] font-semibold text-[16px] t-pri bg-[var(--bg-control)] ring-1 ring-[color:var(--border-accent)] flex items-center justify-center gap-2"><span style={{ color: ACCENT }} className="flex"><Icon n="copy" size={19} /></span>{i18t("Copy report for AI coach")}</button>
             {report && <textarea ref={taRef} id="report-text" readOnly aria-label={i18t("Report text")} className="mt-3 w-full h-56 bg-[var(--bg-control)] rounded-[var(--radius-control)] p-3 leading-relaxed t-pri resize-none" value={report} onFocus={e => e.target.select()} />}
           </section>
-      ));
+      ), true);
   return (
     <div className="space-y-3">
       <div className="pt-2">
@@ -12377,39 +12370,32 @@ function StatsTab({ st, setSt }) {
       {seg === 'str' && !anyDoneEver(st) && <EmptyState card ghost="bars" title={i18t("Your progress will show up here")} text={i18t("After the first workout: weekly review, volume, records, muscle load map and goals.")} action={<><Icon n="play" size={15} />{i18t("Start the first workout")}</>} onAction={() => navBus.go && navBus.go('log')} />}
       {seg === 'str' && anyDoneEver(st) && (<div className="tg" data-arr-in="1">
         <section className={cardCls + ' p-4'} style={{ border: '1px solid var(--border-accent)', background: 'linear-gradient(160deg, var(--accent-soft), transparent 70%), var(--bg-card)' }} data-hero="1">
-          <h2 className="text-[16px] font-semibold">{RQ('Эта неделя', 'This week')}</h2>
-          <div className="mt-2 flex justify-between gap-3" style={{ maxWidth: 420 }}>
-            {[[wkNow.plan > 0 && wkNow.wo.length <= wkNow.plan ? i18t("{{n}} of {{m}}", { n: wkNow.wo.length, m: wkNow.plan }) : String(wkNow.wo.length), RQ('тренировки', 'workouts')], [String(wkNow.cur.sets), RQ('подходы', 'sets')], [tonShort(wkNow.cur.ton), RQ('тоннаж', 'volume')]].map(([v, l]) => <div key={l} className="min-w-0"><div className="num text-[22px] font-bold leading-tight whitespace-nowrap" style={{ letterSpacing: '-.02em' }}>{v}</div><div className="text-[14px] t-sec">{l}</div></div>)}
+          <div className="seg p-1 flex gap-1" role="radiogroup" aria-label={RQ('Период', 'Period')}>
+            {PERIODS.map(([id, label]) => (
+              <button key={id} role="radio" aria-checked={period === id} onClick={() => setPeriod(id)} className={'flex-1 h-10 rounded-[var(--radius-control)] text-[14px] font-semibold ' + (period === id ? 'seg-on' : 'seg-off')}>{label}</button>
+            ))}
           </div>
+          <div className="mt-3 flex flex-wrap items-baseline justify-between gap-x-3">
+            <h2 className="text-[16px] font-semibold">{heroName}</h2>
+            {heroDates.length > 0 && <span className="num text-[13px] t-sec">{heroDates.join(' · ')}</span>}
+          </div>
+          <div className="mt-2 flex justify-between gap-3" style={{ maxWidth: 420 }}>
+            {heroNums.map(([v, l]) => <div key={l} className="min-w-0"><div className="num text-[22px] font-bold leading-tight whitespace-nowrap" style={{ letterSpacing: '-.02em' }}>{v}</div><div className="text-[14px] t-sec">{l}</div></div>)}
+          </div>
+          {heroMore.length > 0 && <dl className="mt-3 pt-3 border-t border-[color:var(--border-subtle)] space-y-1 text-[14px]">
+            {heroMore.map(([l, v]) => <div key={l} className="flex justify-between gap-3"><dt className="t-sec">{l}</dt><dd className="num font-semibold whitespace-nowrap">{v}</dd></div>)}
+          </dl>}
         </section>
         <CopiesCard st={st} setSt={setSt} T={T} nameOr={nameOr} />
-        {G('top', [
+        {G('main', [
           A('wr', i18t("Weekly review"), 'cal', tl.wr, (<WeeklyReview st={st} />)),
-          A('rec', i18t("Recovery"), 'moon', tl.rec, (
-          <RecoveryCard st={st} setSt={setSt} />
-        ))
-        ])}
-        <h2 className="text-[13px] font-semibold t-sec uppercase tracking-[0.06em] px-1 pt-3">{RQ('За период', 'For the period')}</h2>
-        <div className="seg p-1 flex gap-1" role="radiogroup" aria-label={RQ('Период', 'Period')}>
-          {PERIODS.map(([id, label]) => (
-            <button key={id} role="radio" aria-checked={period === id} onClick={() => setPeriod(id)} className={'flex-1 h-10 rounded-[var(--radius-control)] text-[14px] font-semibold ' + (period === id ? 'seg-on' : 'seg-off')}>{label}</button>
-          ))}
-        </div>
-        <div className="text-[13px] t-sec px-1 pb-1">{periodLabel} {' '}{i18t("· training days:")}{' '}{trainingDays}{avgRest != null ? i18t(" · avg rest ") + fmtTime(avgRest) : ''}</div>
-        {G('period', [
-          A('sum', i18t("Period summary"), 'chart', tl.sum, (
-          <PeriodSummaryBlock tiles={tiles} />
-        )),
-          A('ex', i18t("Exercises for the period"), 'dumbbell', tl.ex, (
-          <PeriodExercisesBlock exName={exName} exRows={exRows} maxExTon={maxExTon} />
-        )),
           A('map', i18t("Load map"), 'activity', tl.map, (
           <LoadMapBlock setSt={setSt} all={all} T={T} day={period === 'day'} going={period === 'week' && wkNow.plan > 0 && wkNow.wo.length < wkNow.plan && T < addDays(mon, 6) ? [wkNow.wo.length, wkNow.plan, wkNow.wo.map(x => x.key.split('|')[2])] : null} exName={exName} scope={scope} selM={selM} setSelM={setSelM} st={st} unmapped={unmapped} vols={mapVols} weeks={mapWeeks} work={work} />
         )),
-          A('bal', i18t("Movement balance"), 'swap', tl.bal, (
-          <BalanceBlock pullV={pullV} pushPct={pushPct} pushV={pushV} />
+          A('rec', i18t("Recovery"), 'moon', tl.rec, (
+          <RecoveryCard st={st} setSt={setSt} />
         ))
-        ])}
+        ], ['wr'])}
         <h2 className="text-[13px] font-semibold t-sec uppercase tracking-[0.06em] px-1 pt-3">{isSimple(st) ? RQ('Рекорды', 'Records') : RQ('Цели и рекорды', 'Goals and records')}</h2>
         {G('goals', [
           A('goals', i18t("Goals"), 'trend', tl.goals, (
@@ -12419,17 +12405,26 @@ function StatsTab({ st, setSt }) {
           <RecordsBlock st={st} setSt={setSt} noPrCount={noPrCount} prOpen={prOpen} prRows={prRows} setPrOpen={setPrOpen} />
         ))
         ])}
+        <h2 className="text-[13px] font-semibold t-sec uppercase tracking-[0.06em] px-1 pt-3">{RQ('Подробности за период', 'Period details')}</h2>
+        {G('period', [
+          A('ex', RQ('Упражнения', 'Exercises'), 'dumbbell', tl.ex, (
+          <PeriodExercisesBlock exName={exName} exRows={exRows} maxExTon={maxExTon} />
+        ), true),
+          A('bal', i18t("Movement balance"), 'swap', tl.bal, (
+          <BalanceBlock pullV={pullV} pushPct={pushPct} pushV={pushV} />
+        ), true)
+        ])}
         <h2 className="text-[13px] font-semibold t-sec uppercase tracking-[0.06em] px-1 pt-3">{RQ('История', 'History')}</h2>
         {G('hist', [
-          A('hist', i18t("Workout history"), 'history', tl.hist, (
+          A('hist', RQ('Тренировки', 'Workouts'), 'history', tl.hist, (
           <HistoryBlock histAll={histAll} histK={histK} setHistAll={setHistAll} setHistK={setHistK} wlist={wlist} />
-        )),
-          A('cal', i18t("Activity calendar"), 'cal', tl.cal, (
+        ), true),
+          A('cal', RQ('Календарь', 'Calendar'), 'cal', tl.cal, (
           <ActivityBlock T={T} cardCount={cardCount} cardSet={cardSet} hmWeeks={hmWeeks} outCount={outCount} outMap={outMap} st={st} trainCount={trainCount} trainSet={trainSet} />
-        )),
+        ), true),
           A('cyc', i18t("Cycle volume"), 'chart', tl.cyc, (
           <CycleVolumeBlock c={cycC} cur={cur} fair={fair} hasPrev={hasPrev} prev={prev} st={st} />
-        )),
+        ), true),
           aiCard
         ])}      </div>)}
 

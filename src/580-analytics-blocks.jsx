@@ -1,21 +1,4 @@
 /* ---------- Блоки «Аналитики»: каждый получает готовые цифры из StatsTab ---------- */
-/* Итоги периода */
-function PeriodSummaryBlock({ tiles }) {
-  return (
-    <div className="space-y-3">
-            <h2 className="text-[17px] font-semibold px-1 pt-1">{i18t("Period summary")}</h2>
-            <div className="grid grid-cols-2 gap-2">
-              {tiles.map(([l, v, u, sub]) => (
-                <div key={l} className={cardCls + " p-4"}>
-                  <div className="text-[13px] t-sec">{l}</div>
-                  <div className="num text-[30px] font-bold leading-tight mt-1">{v}<span className="text-[15px] t-sec font-medium"> {u}</span></div>
-                  {sub && <div className="num text-[12px] t-mut mt-0.5">{sub}</div>}
-                </div>
-              ))}
-            </div>
-          </div>
-  );
-}
 /* Упражнения за период */
 function PeriodExercisesBlock({ exName, exRows, maxExTon }) {
   return (

@@ -27,8 +27,10 @@ function Acc({ id, tile, title, icon, sum, open, onToggle, children }) {
     <section ref={boxRef} className={cardCls + (touched.current ? ' enter' : '')} data-acc={id}>
       <h2><button ref={rowRef} onClick={tog} aria-expanded={false} className="w-full min-h-14 px-4 py-3 flex items-center gap-3 text-start" style={tapStyle}>
         {icon && <span className="shrink-0 w-9 h-9 rounded-full flex items-center justify-center" style={{ background: 'var(--accent-soft)', color: 'var(--accent)' }}><Icon n={icon} size={17} /></span>}
-        <span className="flex-1 min-w-0 text-[16px] font-semibold leading-tight">{title}</span>
-        {sum ? <span className="shrink-0 text-[13px] t-sec num truncate" style={{ maxWidth: '42%' }}>{sum}</span> : null}
+        <span className="flex-1 min-w-0 flex flex-wrap items-baseline justify-between gap-x-3">
+          <span className="text-[16px] font-semibold leading-tight" style={{ overflowWrap: 'anywhere' }}>{title}</span>
+          {sum ? <span className="text-[13px] t-sec num">{sum}</span> : null}
+        </span>
         <span className="shrink-0 flex t-mut"><Icon n="chevd" size={20} /></span>
       </button></h2>
     </section>
