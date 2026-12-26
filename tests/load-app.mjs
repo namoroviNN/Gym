@@ -13,6 +13,8 @@ const NAMES = [
   'num', 'fmtN', 'UNIT', 'KG_LBS', 'wUnit', 'wLab', 'r3', 'formatWeight', 'fW',
   // подписи: дата и рассчитанный вес
   'fmtD', 'fE',
+  // доли мышц на карте
+  'bodyParts',
   // недели цикла
   'PER_MAXW', 'PER_TYPES', 'PER_PRESETS', 'cloneW', 'normPer', 'PER', 'perFlat', 'WEEKS', 'applyPer', 'NW',
   // подсказка веса
@@ -49,7 +51,7 @@ const code = [
   "const LOC = () => 'en-US';",
   ...NAMES.map(n => declaration(lines, n)),
   'applyPer(null);',
-  'return { suggestion, stepDown, renameOld, migrate, parseWorkoutCsv, applyPer, WEEKS, platesFor, normPlates, unmarkSets, canRetick, healSets, lastMark, sleepHours, sleepAvg, fmtD, fE, UNIT };',
+  'return { suggestion, stepDown, renameOld, migrate, parseWorkoutCsv, applyPer, WEEKS, platesFor, normPlates, unmarkSets, canRetick, healSets, lastMark, sleepHours, sleepAvg, fmtD, fE, bodyParts, UNIT };',
 ].join('\n');
 
-export const { suggestion, stepDown, renameOld, migrate, parseWorkoutCsv, applyPer, WEEKS, platesFor, normPlates, unmarkSets, canRetick, healSets, lastMark, sleepHours, sleepAvg, fmtD, fE, UNIT } = new Function(code)();
+export const { suggestion, stepDown, renameOld, migrate, parseWorkoutCsv, applyPer, WEEKS, platesFor, normPlates, unmarkSets, canRetick, healSets, lastMark, sleepHours, sleepAvg, fmtD, fE, bodyParts, UNIT } = new Function(code)();

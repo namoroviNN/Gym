@@ -38,11 +38,11 @@ function PeriodExercisesBlock({ exName, exRows, maxExTon }) {
   );
 }
 /* Список под картой: чего не хватает до ориентира. За один день сравнивать с недельным ориентиром нельзя, там просто сделанное. */
-function LoadList({ day, going, foreGoal, onSel, val }) {
+function LoadList({ day, going, goals, onSel, val }) {
   const [all, setAll] = useState(false);
   const ids = ['chest', ...Array.from(new Set([...Object.keys(SHAPES.front), ...Object.keys(SHAPES.back)])).filter(m => !CHEST_PARTS.includes(m))];
-  /* Предплечья попадают в отстающие, только если в программе есть упражнение именно на них; иначе они видны лишь в полном списке */
-  const noGoal = m => m === 'fore' && !foreGoal;
+  /* Мелкие мышцы (NO_GOAL) попадают в отстающие, только если в программе есть упражнение именно на них; иначе они видны лишь в полном списке */
+  const noGoal = m => NO_GOAL.includes(m) && !goals.has(m);
   const list = day ? ids.filter(m => val(m) > 0).sort((a, b) => val(b) - val(a)) : ids.sort((a, b) => (noGoal(a) - noGoal(b)) || val(a) - val(b));
   const full = day ? Math.max(1, ...list.map(val)) : LOAD_GOAL * 2, shown = all ? list : list.slice(0, 5);
   return (
@@ -149,7 +149,7 @@ function LoadMapBlock({ day: oneDay, going, exName, scope, selM, setSelM, st, un
   const pick = id => { if (!onSide(view, id)) setView(other); setSelM(p => p === id ? null : id); };
   const flip = () => { if (selM && !onSide(other, selM)) setSelM(null); setView(other); };
   const val = m => vols[m] ? Math.round(vols[m].v / weeks * 10) / 10 : 0;
-  const foreGoal = useMemo(() => st.program.some(d => d.exercises.some(x => ((mapWeights(x.id, x.name) || {}).fore || 0) >= 100)), [st.program]);
+  const goals = useMemo(() => new Set(st.program.flatMap(d => d.exercises).flatMap(x => { const w = mapWeights(x.id, x.name) || {}; return NO_GOAL.filter(m => w[m] >= 100); })), [st.program]);
   return (
     <section className={cardCls + " p-4"}>
       <h2 className="text-[17px] font-semibold">{i18t("Load map")}</h2>
@@ -171,7 +171,7 @@ function LoadMapBlock({ day: oneDay, going, exName, scope, selM, setSelM, st, un
           </div>
         </div>
         {selM ? <MuscleCard avg={avg} day={day} exName={exName} onClose={() => setSelM(null)} onSel={setSelM} sel={selM} st={st} val={val} vols={vols} />
-          : work.length > 0 ? <LoadList day={day} going={going} foreGoal={foreGoal} onSel={pick} val={val} />
+          : work.length > 0 ? <LoadList day={day} going={going} goals={goals} onSel={pick} val={val} />
           : <div className="mt-3 text-center text-[13px] t-sec">{scope.some(x => x.wu) ? i18t("Only working sets are highlighted.") : RQ('За этот период рабочих подходов нет. После тренировки мышцы подсветятся.', 'No working sets in this period. Muscles light up after a workout.')}</div>}
       </div>
       {unmapped.length > 0 && <div className="text-[13px] t-sec mt-2 text-center">{i18t("Not linked to muscles:")}{' '}{unmapped.map(exName).join(', ')}</div>}
