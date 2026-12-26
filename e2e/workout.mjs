@@ -1,0 +1,123 @@
+// Полная тренировка в настоящем браузере: нажимаем те же кнопки, что и человек.
+// Запуск из корня: npm run e2e (один раз до этого: npx playwright install chromium).
+import { after, before, test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createServer } from 'node:http';
+import { readFile } from 'node:fs/promises';
+import { extname } from 'node:path';
+import { chromium } from 'playwright';
+
+const ROOT = new URL('../', import.meta.url), KEY = 'smart-training-diary-v1';
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.svg': 'image/svg+xml', '.woff': 'font/woff' };
+let server, browser, url;
+
+before(async () => {
+  server = createServer(async (q, r) => {
+    let path = decodeURIComponent(new URL(q.url, 'http://x').pathname);
+    if (path === '/') path = '/index.html';
+    try { const b = await readFile(new URL('.' + path, ROOT)); r.writeHead(200, { 'Content-Type': TYPES[extname(path)] || 'application/octet-stream' }); r.end(b); }
+    catch { r.writeHead(404); r.end(); }
+  }).listen(0, '127.0.0.1');
+  await new Promise(ok => server.once('listening', ok));
+  url = `http://localhost:${server.address().port}/`;
+  browser = await chromium.launch();
+});
+after(async () => { await browser?.close(); server?.closeAllConnections(); server?.close(); });
+
+/* новый человек на телефоне; любая ошибка на странице роняет тест */
+async function open(t, options = {}) {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'ru-RU', serviceWorkers: 'block', ...options });
+  t.after(() => context.close());
+  const page = await context.newPage(), errors = [];
+  page.setDefaultTimeout(10_000);
+  page.on('pageerror', e => errors.push(e.message));
+  await page.goto(url);
+  return { page, context, errors };
+}
+const button = (page, name) => page.getByRole('button', { name, exact: typeof name === 'string' });
+const saved = page => page.evaluate(k => JSON.parse(localStorage.getItem(k)), KEY);
+/* дневник пишется с задержкой 350 мс, поэтому ждём нужное состояние, а не время */
+const waitSaved = (page, check, arg) => page.waitForFunction(([k, src, a]) => {
+  const s = JSON.parse(localStorage.getItem(k) || 'null');
+  return !!s && new Function('s', 'a', 'return (' + src + ')(s, a)')(s, a);
+}, [KEY, check.toString(), arg]);
+const doneSets = state => Object.values(state.logs).flatMap(x => x.sets || []).filter(x => x.done && !x.wu);
+const enoughDone = (s, n) => Object.values(s.logs).flatMap(x => x.sets || []).filter(x => x.done && !x.wu).length === n;
+
+/* окно итога уже открыто: сохранить и дождаться записи */
+async function finish(page) {
+  const sheet = page.getByRole('dialog', { name: 'Итоги тренировки' });
+  await sheet.getByRole('button', { name: 'Готово', exact: true }).click();
+  await page.getByText('Тренировка сохранена').waitFor();
+  await waitSaved(page, s => Object.keys(s.checkins || {}).length === 1);
+}
+
+test('пошаговая тренировка: от знакомства до итога', async t => {
+  const { page, errors } = await open(t);
+  await button(page, 'Начать').click();
+  await button(page, 'Начать тренировку').click();
+  const exercises = (await saved(page))?.program[0].exercises.length ?? 4;
+  for (let n = 0; n < exercises; n++) {
+    await page.getByText(`Упражнение ${n + 1} из ${exercises}`).waitFor();
+    await page.getByLabel('Рабочий вес').fill('40');
+    await button(page, 'Заполнить').click();
+    for (let set = 0; set < 6; set++) { // две разминки и четыре рабочих подхода
+      await button(page, 'Старт').click();
+      await button(page, set < 2 ? 'Разминка сделана' : 'Подход сделан').click();
+    }
+  }
+  await waitSaved(page, enoughDone, exercises * 4);
+  await finish(page);
+  const state = await saved(page);
+  assert.equal(doneSets(state).length, exercises * 4);
+  assert.ok(doneSets(state).every(x => Number(String(x.w).replace(',', '.')) === 40 && Number(x.r) > 0), 'у каждого подхода вес 40 и повторы');
+  assert.equal(state.day, state.program[1].id, 'дневник переключился на следующий день');
+
+  await page.reload();
+  await page.getByRole('heading', { name: state.program[1].name }).waitFor();
+  await button(page, 'Аналитика').click();
+  await page.getByText('Эта неделя', { exact: true }).waitFor();
+  await page.getByText(`1 из ${state.program.length}`).waitFor();
+  assert.deepEqual(errors, []);
+});
+
+test('полный дневник: правка веса, снятая галочка, закрытие посреди тренировки', async t => {
+  const { page, errors } = await open(t);
+  await button(page, 'Начать').click();
+  await button(page, 'Полный дневник').click();
+  await page.getByLabel('Рабочий вес').first().fill('60');
+  await button(page, 'Заполнить').first().click();
+  const id = (await page.locator('input[id^="w-"]').first().getAttribute('id')).split('-')[1];
+  await page.locator(`#w-${id}-2`).fill('62,5');
+  await page.locator(`#r-${id}-2`).fill('9');
+  const row = i => page.locator(`#w-${id}-${i}`).locator('xpath=..').getByRole('button', { name: 'Подход выполнен' });
+  await row(2).click();
+  await row(3).click();
+  await waitSaved(page, enoughDone, 2);
+  await row(3).click(); // передумали: галочку сняли
+  await waitSaved(page, enoughDone, 1);
+  await page.reload(); // приложение закрыли и открыли снова
+  assert.equal(await page.locator(`#w-${id}-2`).inputValue(), '62,5');
+  assert.equal(await row(2).getAttribute('aria-pressed'), 'true');
+  const [set] = doneSets(await saved(page));
+  assert.deepEqual([String(set.w).replace(',', '.'), String(set.r)], ['62.5', '9']);
+
+  await button(page, 'Закончить тренировку').click(); // сделано не всё: сначала вопрос о пропущенном
+  await button(page, /без переноса/i).click();
+  await finish(page);
+  assert.equal(doneSets(await saved(page)).length, 1);
+  assert.deepEqual(errors, []);
+});
+
+test('без интернета приложение открывается с прежними записями', async t => {
+  const { page, context, errors } = await open(t, { serviceWorkers: 'allow' });
+  await button(page, 'Начать').click();
+  await button(page, 'Начать тренировку').waitFor();
+  await waitSaved(page, s => s.program.length > 0);
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => null));
+  await page.reload();
+  await context.setOffline(true);
+  await page.reload();
+  await button(page, 'Начать тренировку').waitFor();
+  assert.deepEqual(errors, []);
+});

@@ -1,4 +1,4 @@
-# Проверка каждого pull request и каждого слияния в main: тесты и свежесть собранных файлов
+# Проверка каждого pull request и каждого слияния в main: тесты, свежесть собранных файлов и полная тренировка в браузере
 name: Проверка
 on:
   pull_request:
@@ -28,3 +28,16 @@ jobs:
             echo "::error::Собранные файлы устарели: выполните npm run bundle и добавьте результат в коммит"
             exit 1
           fi
+  workout:
+    name: Тренировка в браузере
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps --only-shell chromium
+      - run: npm run e2e

@@ -5,10 +5,12 @@
   "scripts": {
     "bundle": "node build.mjs",
     "bundle:app": "node build.mjs app.jsx",
-    "test": "node --test"
+    "test": "node --test",
+    "e2e": "node --test e2e/workout.mjs"
   },
   "devDependencies": {
     "esbuild": "0.28.2",
+    "playwright": "1.63.0",
     "tailwindcss": "4.3.3",
     "typescript": "6.0.3"
   }

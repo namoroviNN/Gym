@@ -2,6 +2,7 @@
 /src
 /i18n
 /tests
+/e2e
 /template.html
 /build.mjs
 /package.json
