@@ -15,7 +15,7 @@ const NAMES = [
   // подсказка веса
   'lk', 'prevInfo', 'roundStep', 'suggestion',
   // обновление старых данных
-  'migrate',
+  'renameOld', 'migrate',
   // импорт CSV
   'parseCsvText', 'MON', 'impDate', 'parseWorkoutCsv',
 ];
@@ -39,7 +39,7 @@ const code = [
   "const LOC = () => 'en-US';",
   ...NAMES.map(n => declaration(lines, n)),
   'applyPer(null);',
-  'return { suggestion, migrate, parseWorkoutCsv, applyPer, WEEKS };',
+  'return { suggestion, renameOld, migrate, parseWorkoutCsv, applyPer, WEEKS };',
 ].join('\n');
 
-export const { suggestion, migrate, parseWorkoutCsv, applyPer, WEEKS } = new Function(code)();
+export const { suggestion, renameOld, migrate, parseWorkoutCsv, applyPer, WEEKS } = new Function(code)();

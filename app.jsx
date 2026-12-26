@@ -466,13 +466,14 @@ function sessionSpan(marks) {
   return { mins: Math.round(ms / 60000), date: main[main.length - 1].d || '', split: parts.length > 1 };
 }
 function renameOld(s) {
-  return { ...s, program: s.program.map(d => ({ ...d, exercises: d.exercises.map(x => x.name === 'Обратный трицепс / разгибания обратным хватом' ? { ...x, name: i18t("Reverse-grip extensions") } : x) })) };
+  return { ...s, program: s.program.map(d => !d || !Array.isArray(d.exercises) ? d : ({ ...d, exercises: d.exercises.map(x => x && x.name === 'Обратный трицепс / разгибания обратным хватом' ? { ...x, name: i18t("Reverse-grip extensions") } : x) })) };
 }
 function migrate(s) {
   if (s.v >= 2) return s;
   const logs = {};
   Object.keys(s.logs).forEach(k => {
-    const e = s.logs[k], sets = (e && e.sets) || [];
+    /* повреждённые подходы пропускаются: ошибка здесь обнулила бы весь дневник (см. catch в load) */
+    const e = s.logs[k], sets = e && Array.isArray(e.sets) ? e.sets.filter(x => x && typeof x === 'object') : [];
     if (sets.length && !sets.some(x => x.wu)) {
       const wu = [0, 1].map(() => ({ w: '', r: '', rir: null, done: false, d: null, wu: true }));
       const work = [...sets];
