@@ -224,6 +224,28 @@ function LogTab({ st, setSt, sw, cyc, last, setLast, moveSets }) {
     const run = ssRunOf(day.exercises, exercise.id);
     return run ? ssNextCell(run, exercise.id, i, x => getSets(st.logs, st.cycle, st.week, x.id)) : null;
   };
+  const setsNow = id => getSets(st.logs, st.cycle, st.week, id);
+  /* сняли галочку с подхода (t — когда его отметили): отдых снова идёт от предыдущего сделанного, а если сделанных нет — не идёт */
+  const rewind = (id, i, t) => {
+    const p = lastMark(day.exercises, x => setsNow(x).map((s, j) => (x === id && j === i ? { ...s, done: false } : s)), today());
+    if (p && p.t > (t || 0)) return;
+    setLast(p ? { id: p.id, i: p.i } : null);
+    if (cyc.phase === 'work') return;
+    if (p && Date.now() - p.t <= REST_MAX * 1000) { sw.startFrom(p.t); cyc.aim({ id, i }); } else { sw.reset(); cyc.clear(); }
+  };
+  /* вернули её обратно: отдых идёт с того же момента, что и до снятия */
+  const resumeRest = (exercise, i, t) => {
+    const p = lastMark(day.exercises, setsNow, today()), q = nextTarget(exercise, i);
+    if (cyc.phase === 'work' || !(t > 0) || (p && p.t > t) || !q || Date.now() - t > REST_MAX * 1000) return;
+    sw.startFrom(t); cyc.aim(q); setLast({ id: exercise.id, i });
+  };
+  /* пошаговая тренировка: открыли прошлый подход и сказали, что его не было */
+  const notDone = (exercise, i) => { const s = setsNow(exercise.id)[i]; if (!s || s.done) return; updateSets(exercise.id, arr => unmarkSets(arr, i, true, 0)); if (!laterDone(setsNow(exercise.id), i)) rewind(exercise.id, i, s.was && s.was.t); };
+  /* отдых есть, а сделанных подходов в тренировке не осталось (отменили действие, открыли запись прежней версии): отдыхать не после чего */
+  useEffect(() => {
+    if (cyc.phase === 'work' || !cyc.target || !(sw.running || sw.sec > 0) || !day.exercises.some(x => x.id === cyc.target.id)) return;
+    if (!day.exercises.some(x => setsNow(x.id).some(y => y.done || y.was))) stopRest();
+  }, [st.logs, st.day]);
   const toggleDone = (exercise, i, extra) => {
     const sets = getSets(st.logs, st.cycle, st.week, exercise.id);
     const s = sets[i];
@@ -232,14 +254,14 @@ function LogTab({ st, setSt, sw, cyc, last, setLast, moveSets }) {
     if (becoming && !extra && odd.gate(exercise)) return;
     /* вернули галочку после правки — это исправление, а не новый подход: дата, отдых и секундомер не трогаются.
        Новым он считается, только если его заново начали кнопкой «Старт» */
-    const was = becoming && s.was ? s.was : null;
+    const tk = becoming && !extra && canRetick(s, Date.now()) ? s.tk : null, was = becoming && s.was ? s.was : tk;
     const fix = !!was && (!!ci || was.d !== today() || !extra);
     const ent0 = st.logs[lk(st.cycle, st.week, exercise.id)];
     const gst = gripSt(st, exercise), sug = ent0 && ent0.sub ? null : sugFor(gst, exercise);
     const prevWork = sets.slice(0, i).filter(x => !x.wu && x.w !== '').pop();
     const rc = warmRec(sets, sug, i, exercise.step, lastWorkW(gst.logs, exercise.id), lastWarm(gst.logs, exercise.id, st.cycle, st.week));
     const adj = lowRepAdjust(sets, i, exercise.step, wk.lo, wUnit());
-    const fill = num(s.w) > 0 ? s.w : (s.wu ? (rc.w > 0 ? String(rc.w).replace('.', ',') : '') : adj != null ? String(adj).replace('.', ',') : (prevWork ? prevWork.w : (sug ? String(sug.next).replace('.', ',') : (lastWorkW(gst.logs, exercise.id) > 0 ? String(dlW(st, exercise, lastWorkW(gst.logs, exercise.id))).replace('.', ',') : ''))));
+    const fill = num(s.w) > 0 ? s.w : tk && num(tk.w) > 0 ? tk.w : (s.wu ? (rc.w > 0 ? String(rc.w).replace('.', ',') : '') : adj != null ? String(adj).replace('.', ',') : (prevWork ? prevWork.w : (sug ? String(sug.next).replace('.', ',') : (lastWorkW(gst.logs, exercise.id) > 0 ? String(dlW(st, exercise, lastWorkW(gst.logs, exercise.id))).replace('.', ',') : ''))));
     const rest = extra && 'restSoFar' in extra ? extra.restSoFar : restFor();
     const tr = becoming && ssTrans(exercise.id, i);
     const wdPatch = extra && extra.workDuration != null ? { workDuration: extra.workDuration } : {};
@@ -255,8 +277,17 @@ function LogTab({ st, setSt, sw, cyc, last, setLast, moveSets }) {
         }
       } catch (err) { quiet(err); }
     }
-    updateSets(exercise.id, arr => arr.map((x, j) => j === i ? (becoming ? { ...x, ...wdPatch, was: undefined, done: true, w: fill, r: (x.wu && x.r === '' && fill !== '') ? String(rc.r) : (!x.wu && x.r === '') ? String(sug ? sug.reps : wk.hi) : x.r, d: today(), t: Date.now(), rest: tr ? null : rest, trans: tr ? rest : undefined, ...(fix ? { d: was.d, t: was.t, rest: was.rest, trans: was.trans, workDuration: was.workDuration } : {}) } : { ...x, was: { d: x.d, t: x.t, rest: x.rest, trans: x.trans, workDuration: x.workDuration }, done: false, rest: null, trans: undefined, workDuration: undefined }) : x));
-    if (fix || !becoming) return;
+    if (!becoming) {
+      /* в пошаговой тренировке «Исправить прошлый подход» — всегда правка: отдых идёт дальше */
+      const live = !ci && s.d === today() && !(extra && extra.edit);
+      updateSets(exercise.id, arr => unmarkSets(arr, i, live, Date.now()));
+      if (live && !laterDone(sets, i)) { rewind(exercise.id, i, s.t); setTimeout(() => setHintTick(n => n + 1), BACK_MS + 50); }
+      return;
+    }
+    const mark = x => { const r = tk && x.r === '' && tk.r ? tk.r : (x.wu && x.r === '' && fill !== '') ? String(rc.r) : (!x.wu && x.r === '') ? String(sug ? sug.reps : wk.hi) : x.r; return { ...x, ...wdPatch, was: undefined, tk: undefined, pre: was && x.pre ? x.pre : x.w !== fill || x.r !== r ? { w: x.w, r: x.r, fw: fill, fr: r } : undefined, done: true, w: fill, r, d: today(), t: Date.now(), rest: tr ? null : rest, trans: tr ? rest : undefined, ...(fix ? { d: was.d, t: was.t, rest: was.rest, trans: was.trans, workDuration: was.workDuration } : {}) }; };
+    updateSets(exercise.id, arr => arr.map((x, j) => (j === i ? mark(x) : x)));
+    if (tk && fix) resumeRest(exercise, i, tk.t);
+    if (fix) return;
     /* последний рабочий подход упражнения: карточка сворачивается, а экран едет к следующему подходу */
     if (!focus && st.guide !== true && !s.wu && sets.every((x, j) => x.wu || j === i || x.done)) {
       setCol(c => ({ ...c, [exercise.id]: true }));
@@ -467,8 +498,8 @@ function LogTab({ st, setSt, sw, cyc, last, setLast, moveSets }) {
   </>);
   if (st.guide === true) return (
     <div>
-      <GuideView odd={odd} busyFor={e => (canBusy(e) ? busyFor(e) : null)} restoreSub={restoreSub} st={st} setSt={setSt} day={day} wk={wk} ci={ci} last={last} setsOf={id => getSets(st.logs, st.cycle, st.week, id)} ctxOf={ctxOf} ssNext={ssNext} sw={sw} setField={setField} adjust={adjust} toggleDone={toggleDone} finishPress={finishPress} fillStart={fillStart} startSkip={startSkip} setStartSkip={setStartSkip}
-        working={cyc.phase === 'work' && day.exercises.some(x => x.id === cyc.ex) ? { id: cyc.ex, i: cyc.i } : null} stopWork={mainAction} onSummary={() => setSummary(true)} pendingMk={mk ? [] : pendingMk} openMk={openMk} safety={!mk && !on && safetyShown(st) ? <SafetyCard st={st} onChange={() => setHintTick(t => t + 1)} /> : null} />
+      <GuideView odd={odd} busyFor={e => (canBusy(e) ? busyFor(e) : null)} restoreSub={restoreSub} st={st} setSt={setSt} day={day} wk={wk} ci={ci} last={last} setsOf={id => getSets(st.logs, st.cycle, st.week, id)} ctxOf={ctxOf} ssNext={ssNext} sw={sw} setField={setField} adjust={adjust} toggleDone={toggleDone} notDone={notDone} finishPress={finishPress} fillStart={fillStart} startSkip={startSkip} setStartSkip={setStartSkip}
+        working={cyc.phase === 'work' && day.exercises.some(x => x.id === cyc.ex) ? { id: cyc.ex, i: cyc.i } : null} action={mainAction} aimRest={t => { if (cyc.target && cyc.phase !== 'work' && (cyc.target.id !== t.id || cyc.target.i !== t.i)) cyc.aim(t); }} onSummary={() => setSummary(true)} pendingMk={mk ? [] : pendingMk} openMk={openMk} safety={!mk && !on && safetyShown(st) ? <SafetyCard st={st} onChange={() => setHintTick(t => t + 1)} /> : null} />
       {sheets}
     </div>
   );
@@ -520,6 +551,7 @@ function LogTab({ st, setSt, sw, cyc, last, setLast, moveSets }) {
             </div>
             {!cs && <div className="text-[13px] t-sec text-center mt-2">{i18t("All sets done")}</div>}
           </div>
+          {cs && <PlatesLine key={focusEx.id} st={st} setSt={setSt} e={focusEx} c={fc} i={curIdx} setField={setField} />}
         </section>
         <div className="flex gap-2">
           <button disabled={fi <= 0} onClick={() => setFocus(day.exercises[fi - 1].id)} className={nav}><Icon n="arrowl" size={18} />{i18t("Prev")}</button>

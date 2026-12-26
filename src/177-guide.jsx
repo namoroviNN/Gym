@@ -24,18 +24,15 @@ function GuideStep({ label, unit, value, ph, onMinus, onPlus, down, up, children
     </div>
   );
 }
-/* Сколько длится отдых: цифры обновляет сам, экран вокруг не пересчитывается */
-function GuideRest({ sw }) {
-  useEachSecond(sw.ms, sw.running);
-  return <div className="num text-center mt-3" role="timer"><span className="text-[14px] t-sec">{i18t("Rest")}</span><span className="text-[22px] font-bold ms-2" style={{ color: 'var(--accent)' }}>{fmtTime(sw.sec)}</span></div>;
-}
-function GuideView({ odd, busyFor, restoreSub, st, setSt, day, wk, ci, last, setsOf, ctxOf, ssNext, sw, setField, adjust, toggleDone, finishPress, fillStart, startSkip, setStartSkip, working, stopWork, onSummary, pendingMk, openMk, safety }) {
+function GuideView({ odd, busyFor, restoreSub, st, setSt, day, wk, ci, last, setsOf, ctxOf, ssNext, sw, setField, adjust, toggleDone, notDone, finishPress, fillStart, startSkip, setStartSkip, working, action, aimRest, onSummary, pendingMk, openMk, safety }) {
   const live = guideLive(st);
   const [pick, setPick] = useState(null), [edit, setEdit] = useState(null), [noWu, setNoWu] = useState({}), [how, setHow] = useState(false), [other, setOther] = useState(false), [addW, setAddW] = useState({});
   const exs = day.exercises, key = guideKey(st);
   const run = on => { setSt(p => ({ ...p, gRun: on ? guideKey(p) : '' })); try { window.scrollTo(0, 0); } catch (e) { quiet(e); } };
   useEffect(() => { setPick(null); setEdit(null); setNoWu({}); setHow(false); }, [key]);
   const cell = working || guideCell(exs, setsOf, { edit, pick, last, noWu, ssNext });
+  /* разминку пропустили или выбрали другое упражнение: кольцо отдыха считает паузу перед тем подходом, который на экране */
+  useEffect(() => { if (live && cell && !working && !edit) aimRest(cell); }, [cell && cell.id + '|' + cell.i, !!working, !!edit, live]);
   const toPlan = () => { setPick(null); run(false); };
   useBack(toPlan, live && !!cell, 1, 'set');
   useEffect(() => { setHow(false); }, [cell && cell.id]);
@@ -87,7 +84,8 @@ function GuideView({ odd, busyFor, restoreSub, st, setSt, day, wk, ci, last, set
   const small = typeof window !== 'undefined' && window.innerHeight < 620, resting = canFix && (sw.running || sw.sec > 0) && sw.sec <= REST_MAX;
   const inSt = { fontSize: 'max(var(--fld),var(--step,30px))', border: '1px solid var(--border-accent)' };
   const ask1 = odd.of(e, i, c.sets);
-  const done = () => { if (odd.gate(e)) return; if (working) { stopWork(e, i); return; } toggleDone(e, i); setEdit(null); if (pick && pick !== e.id) setPick(null); if (pick) setPick(null); try { window.scrollTo(0, 0); } catch (err) { quiet(err); } };
+  /* как в полном дневнике: «Старт» включает время подхода, вторая кнопка записывает подход и включает отдых */
+  const press = () => { if (!edit) action(e, i); else { if (odd.gate(e)) return; toggleDone(e, i); setEdit(null); } if (!edit && !working) return; setPick(null); try { window.scrollTo(0, 0); } catch (err) { quiet(err); } };
   return (
     <div className="space-y-3" data-guide="set" data-msgtop="">
       <div className="flex items-center gap-2">
@@ -109,19 +107,20 @@ function GuideView({ odd, busyFor, restoreSub, st, setSt, day, wk, ci, last, set
             <GuideStep label={i18t("Repetitions")} onMinus={() => adjust(e, i, 'r', -1)} onPlus={() => adjust(e, i, 'r', 1)} down={i18t("Minus one rep")} up={i18t("Plus one rep")}>
               <input id="g-r" aria-label={i18t("Repetitions")} inputMode="numeric" className={inp} style={inSt} placeholder={c.phR(s, i)} value={s.r} onFocus={selAll} onBlur={() => odd.check(e, i, 'r')} onChange={ev => setField(e.id, i, { r: ev.target.value.replace(/[^0-9]/g, '').slice(0, 3) })} /></GuideStep>
           </div>
+          {showW && <PlatesLine key={e.id} st={st} setSt={setSt} e={e} c={c} i={i} setField={setField} />}
           <div className={ask1 ? 'mt-3' : ''}><OddAsk q={ask1} onFix={odd.fix} onOk={odd.ok} /></div>
           {!showW && <button onClick={() => setAddW(o => ({ ...o, [e.id]: true }))} className="mx-auto mt-2 h-10 px-3 text-[14px] font-semibold flex items-center gap-1 t-sec" style={tapStyle}><Icon n="plus" size={14} />{RQ('Добавить вес', 'Add weight')}</button>}
-          <button onClick={done} data-gdone="1" className="mt-4 w-full h-14 rounded-[var(--radius-control)] text-[17px] font-bold flex items-center justify-center gap-2" style={{ ...tapStyle, ...btnPri }}><Icon n="check" size={20} sw={2.8} />{edit ? RQ('Сохранить', 'Save') : s.wu ? RQ('Разминка сделана', 'Warm-up done') : RQ('Подход сделан', 'Set done')}</button>
-          {resting && <GuideRest sw={sw} />}
-          {!edit && <p className={(resting ? 'mt-0.5' : 'mt-3') + " text-[14px] t-sec text-center leading-snug"}>{canFix ? (s.wu ? RQ('Отдохните около минуты и продолжайте', 'Rest about a minute, then go on') : RQ('Отдохните 2 минуты и делайте этот подход', 'Rest 2 minutes, then do this set')) : RQ('Сделайте подход и нажмите кнопку', 'Do the set, then press the button')}</p>}
+          <button onClick={press} data-gdone={edit ? 'edit' : working ? 'done' : 'start'} className="mt-4 w-full h-14 rounded-[var(--radius-control)] text-[17px] font-bold flex items-center justify-center gap-2" style={{ ...tapStyle, ...btnPri }}>{edit || working ? <Icon n="check" size={20} sw={2.8} /> : <Icon n="play" size={18} />}{edit ? RQ('Сохранить', 'Save') : !working ? i18t("Start") : s.wu ? RQ('Разминка сделана', 'Warm-up done') : RQ('Подход сделан', 'Set done')}</button>
+          {!edit && <p className={"mt-3 text-[14px] t-sec text-center leading-snug"}>{working ? RQ('Сделайте подход и нажмите кнопку', 'Do the set, then press the button') : resting ? (s.wu ? RQ('Отдохните около минуты и продолжайте', 'Rest about a minute, then go on') : RQ('Отдохните 2 минуты и делайте этот подход', 'Rest 2 minutes, then do this set')) : RQ('Нажмите «Старт» и делайте подход', 'Press Start and do the set')}</p>}
         </>)}
       </section>
       {busy && busy.open && <div className={cardCls + ' px-1 pb-1'}><BusyPanel e={e} exs={exs} open next={busy.next} onLater={() => { setPick(null); busy.later(); }} onSub={busy.sub} /></div>}
       <div className="flex flex-wrap justify-center">
         {busy && <button data-busy="1" onClick={busy.toggle} aria-expanded={busy.open} className={linkCls} style={{ ...tapStyle, color: busy.open ? 'var(--accent)' : undefined }}>{RQ('Тренажёр занят', 'Machine in use')}</button>}
-        {c.sub && !c.sets.some(x => x.done) && !edit && <button onClick={() => restoreSub(e)} className={linkCls} style={tapStyle}>{RQ('Вернуть: ', 'Back to: ') + e.name}</button>}
-        {s.wu && !ask && !edit && <button onClick={() => setNoWu(o => ({ ...o, [e.id]: true }))} className={linkCls} style={tapStyle}>{RQ('Пропустить разминку', 'Skip warm-up')}</button>}
-        {canFix && <button onClick={() => { toggleDone(lastEx, last.i); setEdit({ id: last.id, i: last.i }); }} className={linkCls} style={tapStyle}>{RQ('Исправить прошлый подход', 'Fix the last set')}</button>}
+        {c.sub && !c.sets.some(x => x.done) && !edit && !working && <button onClick={() => restoreSub(e)} className={linkCls} style={tapStyle}>{RQ('Вернуть: ', 'Back to: ') + e.name}</button>}
+        {s.wu && !ask && !edit && !working && <button onClick={() => setNoWu(o => ({ ...o, [e.id]: true }))} className={linkCls} style={tapStyle}>{RQ('Пропустить разминку', 'Skip warm-up')}</button>}
+        {edit && !ci && <button data-notdone="1" onClick={() => { notDone(e, i); setEdit(null); }} className={linkCls} style={tapStyle}>{RQ('Этот подход я не делал', 'I didn\'t do this set')}</button>}
+        {canFix && <button onClick={() => { toggleDone(lastEx, last.i, { edit: true }); setEdit({ id: last.id, i: last.i }); }} className={linkCls} style={tapStyle}>{RQ('Исправить прошлый подход', 'Fix the last set')}</button>}
       </div>
     </div>
   );

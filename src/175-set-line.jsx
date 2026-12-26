@@ -11,7 +11,7 @@ function SetLine({ e, c, s, i, big, isNow, delSetAt, swipeBusy, setField, lockPr
       {s.wu
         ? <span aria-label={i18t("RIR is not needed for warm-up")} className={'flex items-center justify-center t-mut ' + (big ? 'h-14 text-[20px]' : 'h-12 text-[18px]')}>—</span>
         : <input aria-label={i18t("RIR, set {{n}}", { n: i + 1 })} id={ID[2]} inputMode="numeric" maxLength={3} className={inp} style={{ opacity: dim, fontSize: fs }} placeholder="—" value={rirText(s.rir)} onFocus={selAll} onChange={ev => setField(e.id, i, { rir: parseRir(ev.target.value) })} {...lockProps(s)} />}
-      {(!s.done && i === c.curIdx && !s.was) ? mainBtn(e, i, big ? 'h-14 w-14' : 'h-12 w-12', !!big)
+      {(!s.done && i === c.curIdx && !s.was && !canRetick(s, Date.now())) ? mainBtn(e, i, big ? 'h-14 w-14' : 'h-12 w-12', !!big)
         : <button aria-label={i18t("Set done")} aria-pressed={!!s.done} onClick={() => toggleDone(e, i)} className={'rounded-full flex items-center justify-center border-2 ' + (big ? 'h-14 w-14' : 'h-12 w-12')} style={doneSt(s, i === c.curW)}>
           {s.done && <span className="pop flex"><Icon n="check" size={big ? 26 : 24} sw={3} /></span>}
         </button>}
