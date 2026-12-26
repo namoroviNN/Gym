@@ -1,0 +1,8 @@
+# Исходники и инструменты: на сайт не выкладываются
+/src
+/i18n
+/tests
+/template.html
+/build.mjs
+/package.json
+/package-lock.json

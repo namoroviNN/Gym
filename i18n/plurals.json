@@ -1,0 +1,146 @@
+{
+ "plural.exercises": {
+  "en": [
+   "{{count}} exercise",
+   "{{count}} exercises"
+  ],
+  "ru": [
+   "{{count}} упражнение",
+   "{{count}} упражнения",
+   "{{count}} упражнений",
+   "{{count}} упражнения"
+  ]
+ },
+ "plural.workouts": {
+  "en": [
+   "{{count}} workout",
+   "{{count}} workouts"
+  ],
+  "ru": [
+   "{{count}} тренировка",
+   "{{count}} тренировки",
+   "{{count}} тренировок",
+   "{{count}} тренировки"
+  ]
+ },
+ "plural.offNotes": {
+  "en": [
+   "{{count}} off-gym note",
+   "{{count}} off-gym notes"
+  ],
+  "ru": [
+   "{{count}} заметка «Вне зала»",
+   "{{count}} заметки «Вне зала»",
+   "{{count}} заметок «Вне зала»",
+   "{{count}} заметки «Вне зала»"
+  ]
+ },
+ "plural.daysAgo": {
+  "en": [
+   "{{count}} day ago",
+   "{{count}} days ago"
+  ],
+  "ru": [
+   "{{count}} день назад",
+   "{{count}} дня назад",
+   "{{count}} дней назад",
+   "{{count}} дня назад"
+  ]
+ },
+ "plural.hintDone": {
+  "en": [
+   "Already {{count}} completed workout: save a backup.",
+   "Already {{count}} completed workouts: save a backup."
+  ],
+  "ru": [
+   "Уже {{count}} завершённая тренировка: сохраните копию.",
+   "Уже {{count}} завершённые тренировки: сохраните копию.",
+   "Уже {{count}} завершённых тренировок: сохраните копию.",
+   "Уже {{count}} завершённой тренировки: сохраните копию."
+  ]
+ },
+ "plural.hintAdded": {
+  "en": [
+   "{{count}} new workout since the last backup: update your backup.",
+   "{{count}} new workouts since the last backup: update your backup."
+  ],
+  "ru": [
+   "С последней копии добавилась {{count}} тренировка: обновите копию.",
+   "С последней копии добавились {{count}} тренировки: обновите копию.",
+   "С последней копии добавилось {{count}} тренировок: обновите копию.",
+   "С последней копии добавилось {{count}} тренировки: обновите копию."
+  ]
+ },
+ "plural.noPr": {
+  "en": [
+   "{{count}} more exercise without records",
+   "{{count}} more exercises without records"
+  ],
+  "ru": [
+   "Ещё {{count}} упражнение без рекордов",
+   "Ещё {{count}} упражнения без рекордов",
+   "Ещё {{count}} упражнений без рекордов",
+   "Ещё {{count}} упражнения без рекордов"
+  ]
+ },
+ "plural.moreTips": {
+  "en": [
+   "more tip",
+   "more tips"
+  ],
+  "ru": [
+   "ещё подсказка",
+   "ещё подсказки",
+   "ещё подсказок",
+   "ещё подсказки"
+  ]
+ },
+ "plural.weeks": {
+  "en": [
+   "{{count}} week",
+   "{{count}} weeks"
+  ],
+  "ru": [
+   "{{count}} неделя",
+   "{{count}} недели",
+   "{{count}} недель",
+   "{{count}} недели"
+  ]
+ },
+ "plural.reps": {
+  "en": [
+   "{{count}} rep",
+   "{{count}} reps"
+  ],
+  "ru": [
+   "{{count}} повторение",
+   "{{count}} повторения",
+   "{{count}} повторений",
+   "{{count}} повторения"
+  ]
+ },
+ "plural.days": {
+  "en": [
+   "{{count}} day",
+   "{{count}} days"
+  ],
+  "ru": [
+   "{{count}} день",
+   "{{count}} дня",
+   "{{count}} дней",
+   "{{count}} дня"
+  ]
+ },
+ "plural.sets": {
+  "en": [
+   "{{count}} set",
+   "{{count}} sets"
+  ],
+  "ru": [
+   "{{count}} подход",
+   "{{count}} подхода",
+   "{{count}} подходов",
+   "{{count}} подхода"
+  ]
+ }
+}

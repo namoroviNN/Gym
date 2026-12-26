@@ -1,0 +1,2444 @@
+<title>GymOtrYAd</title>
+<meta name="claude:search" content="GymOtrYAd — приложение-дневник силовых тренировок в тёмном стиле iOS и Apple Fitness. Сплит из трёх дней и каталог готовых программ с описанием и сравнением (фулбади, верх и низ, жим-тяга-ноги, PHUL, бро-сплит), трёхнедельная волновая периодизация, секундомер отдыха, запись подходов с весом, повторениями и RIR, подсказки прогрессии между циклами, заметки о сауне, сне и кардио, аналитика с e1RM и тоннажем и отчёт для AI-тренера. Данные хранятся в браузере.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<style>
+:root{color-scheme:dark;
+--bg-app:#09090b;--bg-card:#131217;--bg-control:#1d1b24;--bg-glass:rgba(19,18,23,.78);
+--text-primary:#f5f3fa;--text-secondary:rgba(245,243,250,.78);--text-muted:rgba(245,243,250,.68);
+--border-subtle:rgba(255,255,255,.07);--border-accent:rgba(182,157,248,.3);
+--accent:#b69df8;--accent-soft:rgba(182,157,248,.14);--accent-mid:#7c6a9e;--accent-low:#2d263b;--accent-peak:#e9e0ff;--on-accent:#0e0b16;
+--danger:#f27d72;--danger-soft:rgba(242,125,114,.12);
+--radius-card:24px;--radius-control:14px;--radius-pill:999px;
+--glow-accent:rgba(182,157,248,.35);--sil-fill:rgba(245,243,250,.08);--sil-line:rgba(245,243,250,.16);--shadow:rgba(0,0,0,.5)}
+body{background:var(--bg-app);color:var(--text-primary);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text",Inter,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
+.gutter{padding-left:max(var(--gut,16px),env(safe-area-inset-left,0px));padding-right:max(var(--gut,16px),env(safe-area-inset-right,0px))}
+.num{font-variant-numeric:tabular-nums}
+/* на самых узких экранах кнопка остаётся значком, чтобы хватило места названию */
+@media (max-width:359px){.wide-only{display:none}}
+.dock-s{display:none}@media (max-width:374px){.dock-l{display:none}.dock-s{display:inline}}
+.cur-f{border-color:var(--accent)!important;box-shadow:0 0 0 3px var(--accent-soft)}
+.set-now{isolation:isolate}.set-now::before{content:"";position:absolute;inset:-6px -4px;z-index:-1;border-radius:calc(var(--radius-control) + 6px);background:linear-gradient(90deg,transparent,var(--accent-soft));border:1px solid var(--border-accent);pointer-events:none;animation:fade-in var(--dur) var(--ease)}
+.streak-fire{display:flex}
+.streak-fire.pop{animation:streak-pop .5s var(--ease)}
+.streak-n{font-size:24px;line-height:1;font-weight:700;letter-spacing:-.02em}
+@media (prefers-reduced-motion:reduce){.streak-fire.pop{animation:none}}
+/* плитки: две колонки, всё остальное — во всю ширину */
+.tg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;grid-auto-flow:dense}.tg>*{grid-column:1/-1;margin-top:0!important;margin-bottom:0!important;min-width:0}.tg>.tl{grid-column:auto}
+.ua-back .page,.ua-back .enter{animation:none!important}
+@keyframes streak-pop{0%{transform:scale(.7)}55%{transform:scale(1.22)}100%{transform:none}}
+@keyframes fade-in{from{opacity:0}}@keyframes now-bar{0%,100%{transform:scaleY(.38)}50%{transform:scaleY(1)}}@keyframes now-ping{0%{transform:scale(1);opacity:.8}100%{transform:scale(1.2);opacity:0}}
+/* идущий подход: волна в центре, пульс мягко уходит наружу; плоско и в цвете темы, галочка остаётся только у сделанных */
+.now-btn{position:relative!important}
+.now-wave::before{content:"";position:absolute;inset:0;border-radius:50%;background:var(--accent-soft);pointer-events:none}
+.now-btn::before{content:"";position:absolute;inset:0;border-radius:50%;border:1.5px solid var(--accent);pointer-events:none;animation:now-ping 2.4s ease-out infinite}
+.now-wave{display:flex;align-items:center;gap:3px;height:18px}
+.now-wave i{position:relative;width:3.5px;height:100%;border-radius:2px;background:var(--accent);animation:now-bar 1.5s ease-in-out infinite}
+.now-wave i:nth-child(1){animation-delay:-.3s;height:72%}.now-wave i:nth-child(3){animation-delay:-.95s;height:72%}
+@media (prefers-reduced-motion:reduce){.now-wave i,.now-btn::before,.set-now::before{animation:none}}
+button{cursor:pointer;transition:transform var(--t-press) var(--ease),background-color var(--dur) var(--ease),color var(--dur) var(--ease),border-color var(--dur) var(--ease),opacity var(--dur) var(--ease)}
+button:active:not(:disabled),[role=button]:active,label[for]:active{transform:scale(.96)}
+button:disabled{opacity:.35;cursor:default}
+/* Поля ввода не мельче 16 px: иначе iPhone, когда в поле ставят курсор, увеличивает страницу и обратно не возвращает.
+   Правило лежит в слое base, чтобы классы размера были сильнее: вне слоя font:inherit делал 14 px почти все поля.
+   --fld — наименьший размер; когда интерфейс или карточку уменьшают, он растёт, и на экране остаются те же 16 px.
+   Не поместившееся название кончается многоточием, а не обрывком буквы; полю даты на узком экране нужно место, айфон пишет «25 дек. 2026 г.» */
+:root{--fld:16px}
+@layer base{input,textarea,select{font:inherit;font-size:var(--fld)}input[inputmode]{font-weight:600}}
+input,textarea,select{color:var(--text-primary);outline:none}
+input:not([inputmode],[type=date],[type=time]),input:placeholder-shown{text-overflow:ellipsis}
+input[type=date]{padding-inline:clamp(4px,calc(4px + (100vw - 320px)*.15),12px);letter-spacing:clamp(-.4px,calc((100vw - 375px)*.008),0px)}
+input::placeholder,textarea::placeholder{color:var(--text-muted)}input,textarea,select,[contenteditable]{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}body{--toast-b:88px}body:has([data-dock]){--toast-b:166px}.toast-wrap{bottom:calc(var(--toast-b,88px) + env(safe-area-inset-bottom,0px));transition:bottom var(--t-open) var(--ease)}.toast-wrap>*{text-wrap:balance}body:has([data-msgtop]) .toast-wrap{top:calc(env(safe-area-inset-top,0px) + 10px);bottom:auto}body:has([data-msgtop]):has([data-rest]) .toast-wrap{top:calc(env(safe-area-inset-top,0px) + 84px)}body:has([role="dialog"][aria-modal="true"]) .toast-wrap{top:calc(env(safe-area-inset-top,0px) + 10px);bottom:auto}
+input:focus-visible,textarea:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+a:focus-visible,[role=button]:focus-visible,[role=switch]:focus-visible,[role=radio]:focus-visible,[role=tab]:focus-visible,[role=option]:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+[tabindex="-1"]:focus{outline:none}
+.skip{position:fixed;top:-64px;left:12px;z-index:100;padding:10px 14px;border-radius:12px;background:var(--accent);color:var(--on-accent);font-weight:600;font-size:14px;text-decoration:none;transition:top var(--dur) var(--ease)}
+.skip:focus-visible{top:calc(8px + env(safe-area-inset-top,0px))}
+@media (pointer:coarse){:where(button,[role=button],[role=switch],[role=radio],[role=tab],[role=option]):where(:not(.absolute,.fixed,.sticky,.sr-only)){position:relative}:where(button,[role=button],[role=switch],[role=radio],[role=tab],[role=option])::after{content:"";position:absolute;left:50%;top:50%;width:100%;height:100%;min-width:44px;min-height:44px;transform:translate(-50%,-50%)}}
+input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none}
+/* Прокрутка строго по одной оси. У кнопок есть невидимое поле 44 px: из-за него ряд был выше самого себя, и айфон тянул его вверх-вниз.
+   Страница под окном стоит на месте: .veil — слой окна, палец по нему ничего не двигает, а список внутри прокручивается сам.
+   overflow:hidden на странице для этого не годится: в Safari 26 и в приложении с экрана «Домой» он не держит */
+.overflow-x-auto{overflow-y:hidden}.overflow-y-auto{overflow-x:hidden;overscroll-behavior-y:contain}
+.veil{margin:0!important;touch-action:pinch-zoom;-webkit-tap-highlight-color:transparent}
+.veil .overflow-x-auto:not(.overflow-y-auto *){touch-action:pan-x pinch-zoom}.veil .overflow-x-auto:not(.overflow-y-auto *)>*{touch-action:inherit!important}
+/* iPhone рисует поле даты шире ячейки, и оно налезает на соседа: без системного вида размер слушается сетки */
+input[type=date]{color-scheme:dark;-webkit-appearance:none;appearance:none;min-width:0;max-width:100%}input[type=date]::-webkit-date-and-time-value{text-align:start;margin:0}
+.glass{background:var(--bg-glass);border:1px solid var(--border-subtle);-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%)}
+g[role=button]:focus-visible path{stroke:var(--accent);stroke-width:2.5}
+.pop{animation:pop 320ms cubic-bezier(.34,1.56,.64,1)}
+@keyframes pop{0%{transform:scale(.3);opacity:0}100%{transform:scale(1);opacity:1}}
+input,textarea{font-variant-numeric:tabular-nums}
+.t-pri{color:var(--text-primary)}.t-sec{color:var(--text-secondary)}.t-mut{color:var(--text-muted)}
+.u{margin-left:4px;font-size:.58em;color:var(--text-secondary);font-weight:500}
+.seg{background:var(--bg-control);border-radius:var(--radius-control)}
+.seg-on{background:var(--accent-soft);color:var(--accent);border:1px solid var(--border-accent)}.seg.glide{position:relative;isolation:isolate}.seg.glide>.seg-ind{position:absolute;left:0;top:0;z-index:0;pointer-events:none;background:var(--accent-soft);border:1px solid var(--border-accent);box-sizing:border-box}.seg.glide>.seg-on{background:transparent;border-color:transparent}.seg.glide>:not(.seg-ind){position:relative;z-index:1}
+.seg-off{background:transparent;color:var(--text-secondary);border:1px solid transparent}
+:root{--ease:cubic-bezier(.22,1,.36,1);--ease-exit:cubic-bezier(.4,0,.7,.2);--t-press:110ms;--dur:200ms;--t-open:240ms;--t-exit:170ms;--t-data:420ms}
+button,a,input,select,textarea,[role=button],summary{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.seg-on,.seg-off{transition:background-color var(--dur) var(--ease),color var(--dur) var(--ease),border-color var(--dur) var(--ease),transform var(--t-press) var(--ease)}
+.fold{display:grid;grid-template-rows:0fr;opacity:0;visibility:hidden;transition:grid-template-rows var(--t-open) var(--ease),opacity var(--t-open) var(--ease),visibility 0s linear var(--t-open)}
+.fold.open{grid-template-rows:1fr;opacity:1;visibility:visible;transition:grid-template-rows var(--t-open) var(--ease),opacity var(--t-open) var(--ease),visibility 0s}
+.fold>.fold-in{overflow:hidden;min-height:0;margin:-4px;padding:4px;min-width:0}
+.hist{display:grid;grid-template-rows:0fr;opacity:0;visibility:hidden;transition:grid-template-rows var(--t-open) var(--ease),opacity var(--t-open) var(--ease),visibility 0s linear var(--t-open)}
+.hist.open{grid-template-rows:1fr;opacity:1;visibility:visible;transition:grid-template-rows var(--t-open) var(--ease),opacity var(--t-open) var(--ease),visibility 0s}
+.hist>.hist-in{overflow:hidden;min-height:0}
+.enter{animation:enter var(--t-open) var(--ease)}.page{animation:page var(--t-open) var(--ease)}
+[role=dialog]>.enter,.sheet{animation:sheet var(--t-open) var(--ease)}
+@keyframes sheet{from{opacity:0;transform:translateY(28px) scale(.985)}to{opacity:1;transform:none}}
+@keyframes page{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}@keyframes fade-out{to{opacity:0}}@keyframes sheet-out{to{opacity:0;transform:translateY(20px) scale(.985)}}@keyframes pop-out{to{opacity:0;transform:translateY(6px) scale(.97)}}.leaving{pointer-events:none!important;animation:fade-out var(--t-exit) var(--ease-exit) forwards}.leaving [role=dialog]>.enter,.leaving [role=dialog].enter,.leaving>.enter,.leaving .sheet,.leaving[role=dialog]>div{animation:sheet-out var(--t-exit) var(--ease-exit) forwards}.leaving[role=menu],.leaving[data-exit]{animation:pop-out var(--t-exit) var(--ease-exit) forwards}@keyframes enter{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.h1{font-size:30px;font-weight:700;letter-spacing:-.02em;line-height:1.15}
+@media print{nav,.fixed{display:none!important}.min-h-screen{min-height:0!important}main{padding-bottom:0!important}}
+@media (prefers-reduced-motion:reduce){.skip{transition:none}.toast-wrap{transition:none}button{transition:none}.pop{animation:none}.enter,.page,.leaving,.leaving *{animation:none!important}[role=dialog]>.enter,.sheet{animation:none}.fold,.fold.open,.hist,.hist.open,.seg-on,.seg-off{transition:none}}
+.grid-cols-1{grid-template-columns:repeat(1,minmax(0,1fr))}.grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}.grid-cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}.grid-cols-4{grid-template-columns:repeat(4,minmax(0,1fr))}.grid-cols-5{grid-template-columns:repeat(5,minmax(0,1fr))}.grid-cols-6{grid-template-columns:repeat(6,minmax(0,1fr))}.grid-cols-7{grid-template-columns:repeat(7,minmax(0,1fr))}.grid-cols-8{grid-template-columns:repeat(8,minmax(0,1fr))}</style>
+
+<div id="root"><div style="padding:80px 24px;text-align:center;color:var(--text-secondary);font-size:15px">Загружаю дневник…</div></div>
+
+<script>
+(function () {
+  var KEY = 'smart-training-diary-v1', errs = [];
+  function btn(label, id, main) { return '<button id="' + id + '" style="margin:6px 4px;padding:12px 16px;border-radius:14px;border:1px solid var(--border-accent);font:600 15px inherit;font-family:inherit;background:' + (main ? 'var(--accent)' : 'var(--bg-control)') + ';color:' + (main ? 'var(--on-accent)' : 'var(--text-primary)') + '">' + label + '</button>'; }
+  window.__recover = function (kind) {
+    try { if (kind === 'data') localStorage.removeItem(KEY); } catch (e) {}
+    var done = function () { location.reload(); };
+    try { if (window.caches && caches.keys) { caches.keys().then(function (ks) { return Promise.all(ks.map(function (k) { return caches.delete(k); })); }).then(done, done); return; } } catch (e) {}
+    done();
+  };
+  window.__copyData = function () { var v = ''; try { v = localStorage.getItem(KEY) || ''; } catch (e) {} if (navigator.clipboard && v) return navigator.clipboard.writeText(v).then(function () { return true; }, function () { return false; }); return Promise.resolve(false); };
+  function showFail(reason) {
+    if (window.__booted) return;
+    var r = document.getElementById('root'); if (!r) return;
+    r.innerHTML = '<div style="padding:48px 20px;max-width:420px;margin:0 auto;color:var(--text-primary);font:15px/1.45 -apple-system,Inter,sans-serif"><div style="font-size:20px;font-weight:700;letter-spacing:-.02em">Дневник не запустился</div><p style="color:var(--text-secondary)">Ваши записи в браузере не тронуты. Текст ошибки:</p><pre id="boot-err" style="white-space:pre-wrap;word-break:break-word;background:var(--bg-control);border-radius:14px;padding:12px;font-size:12px;color:var(--text-secondary)"></pre><div>' + btn('Очистить кэш и перезагрузить', 'boot-cache', true) + btn('Скопировать данные', 'boot-copy') + '</div><div id="boot-danger" style="margin-top:8px">' + btn('Сбросить данные дневника', 'boot-data') + '</div></div>';
+    document.getElementById('boot-err').textContent = reason;
+    document.getElementById('boot-cache').onclick = function () { window.__recover('cache'); };
+    document.getElementById('boot-copy').onclick = function () { window.__copyData().then(function (ok) { document.getElementById('boot-copy').textContent = ok ? 'Данные скопированы' : 'Не удалось скопировать'; }); };
+    var armed = false, d = document.getElementById('boot-data');
+    d.style.color = 'var(--danger)';
+    d.onclick = function () { if (!armed) { armed = true; d.textContent = 'Нажмите ещё раз: удалить дневник'; d.style.background = 'var(--danger)'; d.style.color = 'var(--on-accent)'; return; } window.__recover('data'); };
+  }
+  window.__showFail = showFail;
+  /* Журнал ошибок: до 40 записей на устройстве, повторы складываются. Длинные куски в кавычках вырезаются, чтобы в журнал не попали записи пользователя */
+  window.__logErr = function (kind, e, where) {
+    try {
+      var LK = 'diary-errlog', clean = function (x) { return String(x == null ? '' : x).replace(/(["'`])[^"'`]{24,}\1/g, '«…»').replace(/https?:\/\/[^\s)]*\//g, ''); };
+      var m = clean(e && (e.name && e.message ? e.name + ': ' + e.message : e.message) || e).slice(0, 240) || 'unknown';
+      if (/ResizeObserver loop/.test(m)) return;
+      var s = e && e.stack ? clean(e.stack).split('\n').filter(function (l) { return /:\d+/.test(l); }).slice(0, 3).map(function (l) { return l.trim().slice(0, 110); }).join(' | ') : '';
+      var a = []; try { a = JSON.parse(localStorage.getItem(LK) || '[]'); if (!Array.isArray(a)) a = []; } catch (x) { a = []; }
+      var v = window.__appV || '', i = -1; for (var j = 0; j < a.length; j++) if (a[j] && a[j].k === kind && a[j].m === m && a[j].s === s) i = j;
+      var r = i >= 0 ? a.splice(i, 1)[0] : { k: kind, m: m, s: s, n: 0, w: clean(where).slice(0, 160) };
+      if (i >= 0 && kind === 'quiet' && Date.now() - r.t < 60000) return;
+      r.n = (r.n || 0) + 1; r.t = Date.now(); r.v = v; a.push(r);
+      while (a.length > 40) { var q = 0; for (var z = 0; z < a.length; z++) if (a[z].k === 'quiet') { q = z; break; } a.splice(q, 1); }
+      localStorage.setItem(LK, JSON.stringify(a));
+      if (kind !== 'quiet') setTimeout(function () { try { window.dispatchEvent(new Event('diary-err')); } catch (x) {} }, 0);
+    } catch (x) {}
+  };
+  window.addEventListener('error', function (e) {
+    var t = e.target, msg;
+    if (t && t.id === 'va-js') return; /* статистику посещений часто режут блокировщики: приложению это не мешает */
+    if (t && t.tagName === 'SCRIPT') msg = 'Не загрузился скрипт: ' + (t.src || 'встроенный');
+    else if (t && t !== window) return;
+    else msg = (e.message || 'Ошибка') + (e.lineno ? ' (строка ' + e.lineno + ')' : '');
+    window.__logErr(t && t.tagName === 'SCRIPT' ? 'script' : 'js', e.error || msg);
+    errs.push(msg); showFail(errs.join('\n'));
+  }, true);
+  window.addEventListener('unhandledrejection', function (e) { if (!(e.reason && e.reason.name === 'AbortError')) window.__logErr('promise', e.reason); errs.push('Promise: ' + (e.reason && (e.reason.message || e.reason))); showFail(errs.join('\n')); });
+  setTimeout(function () {
+    if (window.__booted) return;
+    window.__logErr('boot', 'timeout 12s');
+    var why = (typeof React === 'undefined' ? 'React не загрузился. ' : '') + (typeof Babel === 'undefined' ? 'Babel не загрузился. ' : '');
+    showFail((errs.length ? errs.join('\n') + '\n' : '') + (why || 'Приложение не запустилось за 12 секунд.'));
+  }, 12000);
+})();
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.9/babel.min.js"></script>
+<script type="text/babel">
+const { useState, useEffect, useRef, useMemo } = React;
+const KEY = 'smart-training-diary-v1';
+
+/* ---------- Иконки в стиле Lucide ---------- */
+const ICONS = {
+  plus: "M5 12h14|M12 5v14", minus: "M5 12h14", check: "M20 6 9 17l-5-5",
+  trash: "M3 6h18|M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6|M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2|M10 11v6|M14 11v6",
+  play: "M6 3l14 9-14 9z", pause: "M14 4h4v16h-4z|M6 4h4v16H6z",
+  reset: "M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8|M3 3v5h5",
+  left: "m15 18-6-6 6-6", right: "m9 18 6-6-6-6",
+  dumbbell: "m6.5 6.5 11 11|m21 21-1-1|m3 3 1 1|m18 22 4-4|m2 6 4-4|m3 10 7-7|m14 21 7-7",
+  flame: "M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z",
+  moon: "M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z",
+  heart: "M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z",
+  activity: "M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2",
+  bar: "M5 3h14|m18 13-6-6-6 6|M12 7v14",
+  chart: "M3 3v16a2 2 0 0 0 2 2h16|M18 17V9|M13 17V5|M8 17v-3",
+  list: "m3 17 2 2 4-4|m3 7 2 2 4-4|M13 6h8|M13 12h8|M13 18h8",
+  copy: "M10 8h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H10a2 2 0 0 1-2-2V10a2 2 0 0 1 2-2z|M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2",
+  trend: "M22 7 13.5 15.5 8.5 10.5 2 17|M16 7h6v6",
+  download: "M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4|m7 10 5 5 5-5|M12 15V3",
+  upload: "M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4|m17 8-5-5-5 5|M12 3v12",
+  trophy: "M6 9H4.5a2.5 2.5 0 0 1 0-5H6|M18 9h1.5a2.5 2.5 0 0 0 0-5H18|M4 22h16|M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22|M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22|M18 2H6v7a6 6 0 0 0 12 0V2Z",
+  chevd: "m6 9 6 6 6-6",
+  grip: "M4 7h16|M4 12h16|M4 17h16",
+  warn: "m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3|M12 9v4|M12 17h.01",
+  cal: "M8 2v4|M16 2v4|M3 10h18|M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z",
+  history: "M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8|M3 3v5h5|M12 7v5l4 2",
+  x: "M18 6 6 18|m6 6 12 12",
+  expand: "M8 3H5a2 2 0 0 0-2 2v3|M21 8V5a2 2 0 0 0-2-2h-3|M3 16v3a2 2 0 0 0 2 2h3|M16 21h3a2 2 0 0 0 2-2v-3",
+  swap: "m16 3 4 4-4 4|M20 7H4|m8 21-4-4 4-4|M4 17h16",
+  arrowl: "m12 19-7-7 7-7|M19 12H5", arrowr: "M5 12h14|m12 5 7 7-7 7"
+};
+const Icon = ({ n, size = 20, sw = 2, className = "" }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden="true">
+    {ICONS[n].split('|').map((d, i) => <path key={i} d={d} />)}
+  </svg>
+);
+
+const toastBus = { fn: null };
+const notify = m => { if (toastBus.fn) toastBus.fn(m); };
+
+/* ---------- Данные ---------- */
+const ACCENT = 'var(--accent)';
+const WEEKS = [
+  { n: 1, name: 'Легкая', color: 'var(--accent-mid)', lo: 10, hi: 12 },
+  { n: 2, name: 'Средняя', color: 'var(--accent)', lo: 7, hi: 9 },
+  { n: 3, name: 'Сложная', color: 'var(--accent)', lo: 4, hi: 6 },
+];
+const TAGS = [
+  { id: 'sauna', name: 'Сауна/Баня', icon: 'flame', color: ACCENT, ph: '20 мин, 3 захода' },
+  { id: 'bar', name: 'Турник/Брусья', icon: 'bar', color: ACCENT, ph: '4×8 подтягиваний' },
+  { id: 'sleep', name: 'Сон', icon: 'moon', color: ACCENT, ph: '7 ч 30 мин' },
+  { id: 'feel', name: 'Самочувствие', icon: 'heart', color: ACCENT, ph: 'Оценка 1–10' },
+  { id: 'cardio', name: 'Кардио', icon: 'activity', color: ACCENT, ph: '30 мин, 5 км' },
+];
+const ex = (id, name, step) => ({ id, name, step, note: '' });
+const defaultState = () => ({
+  program: [
+    { id: 'd1', name: 'Тренировка 1', exercises: [ex('e1', 'Тяга в наклоне', 2.5), ex('e2', 'Икры сидя', 2.5), ex('e3', 'Разгибания обратным хватом', 1.5)] },
+    { id: 'd2', name: 'Тренировка 2', exercises: [ex('e4', 'Жим в тренажере «Брусья»', 2.5), ex('e5', 'Обратная бабочка', 1.5), ex('e6', 'Икры стоя', 2.5), ex('e7', 'Бабочка / сведение рук в тренажере', 1.5)] },
+    { id: 'd3', name: 'Тренировка 3', exercises: [ex('e8', 'Присед', 2.5), ex('e9', 'Махи на плечи в тренажере', 1.5), ex('e10', 'Румынская тяга', 2.5)] },
+  ],
+  cycle: 1, maxCycle: 1, week: 1, day: 'd1', logs: {}, notes: [], v: 2,
+});
+function renameOld(s) {
+  return { ...s, program: s.program.map(d => ({ ...d, exercises: d.exercises.map(x => x.name === 'Обратный трицепс / разгибания обратным хватом' ? { ...x, name: 'Разгибания обратным хватом' } : x) })) };
+}
+function migrate(s) {
+  if (s.v >= 2) return s;
+  const logs = {};
+  Object.keys(s.logs).forEach(k => {
+    const e = s.logs[k], sets = (e && e.sets) || [];
+    if (sets.length && !sets.some(x => x.wu)) {
+      const wu = [0, 1].map(() => ({ w: '', r: '', rir: null, done: false, d: null, wu: true }));
+      const work = [...sets];
+      while (work.length < 4) work.push({ w: '', r: '', rir: 2, done: false, d: null, wu: false });
+      logs[k] = { ...e, sets: [...wu, ...work] };
+    } else logs[k] = e;
+  });
+  return { ...s, logs, v: 2 };
+}
+function isWarmupSet(x) {
+  if (!x || typeof x !== 'object') return false;
+  if (x.wu === true || x.wu === 'true' || x.warmup === true || x.type === 'warmup') return true;
+  return typeof x.label === 'string' && /^[PР]/i.test(x.label.trim());
+}
+const isWorkingSet = x => !isWarmupSet(x);
+function sane(s) {
+  const nm = v => { const n = parseFloat(String(v).replace(',', '.')); return isFinite(n) ? n : 0; };
+  const d = defaultState();
+  const prog = (Array.isArray(s.program) ? s.program : []).filter(x => x && typeof x === 'object' && x.id != null).map(x => ({ ...x, id: String(x.id), name: String(x.name == null ? '' : x.name), exercises: (Array.isArray(x.exercises) ? x.exercises : []).filter(e => e && e.id != null).map(e => ({ ...e, id: String(e.id), name: String(e.name == null ? '' : e.name), step: nm(e.step) > 0 ? nm(e.step) : 2.5, note: typeof e.note === 'string' ? e.note : '' })) }));
+  const program = prog.length ? prog : d.program;
+  const logs = {};
+  const src = s.logs && typeof s.logs === 'object' ? s.logs : {};
+  Object.keys(src).forEach(k => { const e = src[k]; if (e && Array.isArray(e.sets)) logs[k] = { ...e, sets: e.sets.filter(x => x && typeof x === 'object').map(x => ({ ...x, wu: isWarmupSet(x), w: (x.w === 0 || x.w === '0' || x.w == null) ? '' : x.w })) }; });
+  const cycle = Math.max(1, Math.floor(nm(s.cycle)) || 1);
+  return { ...s, program, logs, checkins: normCheckins(s.checkins), makeups: normMakeups(s.makeups), units: s.units === 'imperial' ? 'imperial' : 'metric', mkActive: typeof s.mkActive === 'string' ? s.mkActive : null, notes: Array.isArray(s.notes) ? s.notes.filter(n => n && typeof n === 'object') : [], cycle, maxCycle: Math.max(cycle, Math.floor(nm(s.maxCycle)) || 1), week: [1, 2, 3].includes(Number(s.week)) ? Number(s.week) : 1, day: program.some(x => x.id === s.day) ? s.day : program[0].id };
+}
+function load() {
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (raw) {
+      const p = JSON.parse(raw);
+      if (p && Array.isArray(p.program) && p.program.length && p.logs) return sane(renameOld(migrate({ ...defaultState(), ...p, v: p.v || 1 })));
+    }
+  } catch (e) {}
+  return defaultState();
+}
+
+const pad = n => String(n).padStart(2, '0');
+const toStr = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+const today = () => toStr(new Date());
+const addDays = (s, n) => { const [y, m, d] = s.split('-').map(Number); return toStr(new Date(y, m - 1, d + n)); };
+const ruDate = s => s ? s.split('-').reverse().join('.') : '—';
+const num = v => { const n = parseFloat(String(v).replace(',', '.')); return isFinite(n) ? n : 0; };
+const fmtN = n => (Math.round(n * 100) / 100).toLocaleString('ru-RU');
+/* Единицы: всё хранится в кг и мл, меняется только показ и ввод. UNIT.sys выставляется в App при каждом рендере. */
+const UNIT = { sys: 'metric' };
+const KG_LBS = 2.20462, ML_FLOZ = 29.5735;
+const wUnit = () => UNIT.sys === 'imperial' ? 'lbs' : 'kg';
+const wLab = () => UNIT.sys === 'imperial' ? 'lbs' : 'кг';
+const vLab = () => UNIT.sys === 'imperial' ? 'fl oz' : 'мл';
+const r3 = n => Math.round(n * 1000) / 1000;
+/* kg -> строка для показа; в lbs округление до 0,5 */
+function formatWeight(kg, unit) {
+  const v = Number(kg);
+  if (!isFinite(v)) return '—';
+  return unit === 'lbs' ? fmtN(Math.round(v * KG_LBS * 2) / 2) : fmtN(v);
+}
+/* введённое значение в выбранной единице -> кг (число); в lbs округление до 0,5 lbs, 3 знака у кг для стабильного круга туда-обратно */
+function parseWeightInput(value, unit) {
+  const v = num(value);
+  if (!(v > 0)) return 0;
+  return unit === 'lbs' ? r3(Math.round(v * 2) / 2 / KG_LBS) : v;
+}
+const fW = kg => formatWeight(kg, wUnit());
+const kgStr = kg => String(r3(kg)).replace('.', ',');
+/* шаг для lbs: ближайшее кратное 2,5 lbs, не меньше 2,5 */
+const lbsStep = stepKg => Math.max(2.5, Math.round(stepKg * KG_LBS / 2.5) * 2.5);
+const stepDisp = stepKg => wUnit() === 'lbs' ? fmtN(lbsStep(stepKg)) : fmtN(stepKg);
+const stepAdj = (step, dir) => wUnit() === 'lbs'
+  ? r3(Math.max(0.5, Math.round(step * KG_LBS * 2) / 2 + dir * 0.5) / KG_LBS)
+  : (dir < 0 ? Math.max(0.25, Math.round((step - 0.25) * 100) / 100) : Math.round((step + 0.25) * 100) / 100);
+const fmtKg = n => (wUnit() === 'lbs' ? Math.round(n * KG_LBS) : Math.round(n)).toLocaleString('ru-RU');
+const uid = () => Math.random().toString(36).slice(2, 9);
+const e1rm = (w, r) => w * (1 + r / 30);
+const pct = (cur, prev) => prev > 0 ? ((cur - prev) / prev) * 100 : null;
+const fmtPct = p => p == null ? '—' : (p > 0 ? '+' : '') + p.toFixed(1).replace('.', ',') + '%';
+const defaultSets = () => [
+  ...[0, 1].map(() => ({ w: '', r: '', rir: null, done: false, d: null, wu: true })),
+  ...[0, 1, 2, 3].map(() => ({ w: '', r: '', rir: 2, done: false, d: null, wu: false })),
+];
+const workBase = (sets, sug, lw) => { const f = sets.find(x => !x.wu && num(x.w) > 0); return f ? num(f.w) : (sug ? sug.next : (lw || 0)); };
+const warmRec = (sets, sug, i, step, lw) => {
+  const b = workBase(sets, sug, lw), k = sets.slice(0, i).filter(x => x.wu).length, q = step > 0 ? step : 0.5;
+  const v = b > 0 ? Math.round(b * (k === 0 ? 0.5 : 0.75) / q) * q : 0;
+  return { w: Math.round(v * 100) / 100, r: k === 0 ? 10 : 5 };
+};
+const lastWorkW = (logs, id) => { let best = null; Object.keys(logs).forEach(k => { const p = k.split('|'); if (p[2] !== id) return; const ss = ((logs[k] && logs[k].sets) || []).filter(x => !x.wu && x.done && num(x.w) > 0); if (!ss.length) return; const sc = +p[0] * 10 + +p[1]; if (!best || sc > best.sc) best = { sc, w: num(ss[ss.length - 1].w) }; }); return best ? best.w : 0; };
+const lk = (c, w, id) => c + '|' + w + '|' + id;
+const getSets = (logs, c, w, id) => (logs[lk(c, w, id)] && logs[lk(c, w, id)].sets) || defaultSets();
+
+function prevInfo(logs, c, w, id) {
+  for (let pc = c - 1; pc >= 1; pc--) {
+    const e = logs[lk(pc, w, id)];
+    if (e && e.sub) continue;
+    const done = ((e && e.sets) || []).filter(s => s.done && !s.wu && num(s.w) > 0 && num(s.r) > 0);
+    if (done.length) return { cycle: pc, sets: done };
+  }
+  return null;
+}
+const roundStep = (v, k) => { const q = k > 0 ? k : 2.5; return Math.round(Math.round(v / q) * q * 100) / 100; };
+function suggestion(logs, c, w, exercise) {
+  const p = prevInfo(logs, c, w, exercise.id);
+  const wkc = WEEKS[w - 1], lo = wkc.lo, hi = wkc.hi, step = exercise.step;
+  let peak = 0;
+  if (w === 1 && c > 1) {
+    const e3 = ((logs[lk(c - 1, 3, exercise.id)] || {}).sub ? [] : ((logs[lk(c - 1, 3, exercise.id)] || {}).sets || [])).filter(x => x.done && !x.wu && num(x.w) > 0 && num(x.r) > 0);
+    if (e3.length) peak = Math.max(...e3.map(x => num(x.w)));
+  }
+  if (!p && !peak) return null;
+  if (!p) {
+    const next = roundStep(peak * 0.925, step);
+    return { cycle: c - 1, sets: [], hit: false, base: peak, next, reps: lo, hi, kind: 'start', label: 'Старт цикла', why: 'Старт цикла: на 5–10% ниже пика недели 3 (' + fW(peak) + ' ' + wLab() + ').' };
+  }
+  const reps = p.sets.map(x => num(x.r));
+  const base = Math.max(...p.sets.map(x => num(x.w)));
+  const rirs = p.sets.map(x => typeof x.rir === 'number' ? x.rir : 2);
+  const avgRir = rirs.reduce((t, x) => t + x, 0) / rirs.length;
+  const allHi = reps.every(r => r >= hi), below = reps.some(r => r < lo);
+  let kind, next = base, rp, label = '', why = '';
+  if (avgRir <= 0 || below) {
+    kind = 'hold'; label = 'Закрепить вес'; rp = Math.min(hi, Math.max(lo, Math.min(...reps)));
+    why = avgRir <= 0 ? 'В прошлый раз RIR 0 (в отказ): закрепите вес без прибавки.' : 'Повторы упали ниже ' + lo + ': закрепите вес.';
+  } else if (allHi && rirs.every(r => r >= 1)) {
+    kind = 'up'; next = base + step; rp = lo;
+    why = 'Все подходы ' + hi + ' повт. при RIR ≥ 1: +' + fW(step) + ' ' + wLab() + ', повторы с ' + lo + '.';
+  } else if (allHi) {
+    kind = 'hold'; label = 'Закрепить вес'; rp = hi;
+    why = 'Верх диапазона закрыт, но часть подходов с RIR 0: закрепите вес.';
+  } else {
+    kind = 'rep'; rp = Math.min(hi, Math.min(...reps) + 1);
+    why = 'Верх диапазона ' + hi + ' закрыт не во всех подходах: тот же вес, +1 повт.';
+  }
+  if (peak > 0) {
+    const cap = roundStep(peak * 0.95, step);
+    if (next > cap) { next = cap; kind = 'start'; label = 'Старт цикла'; rp = lo; why = 'Старт цикла: на 5–10% ниже пика недели 3 (' + fW(peak) + ' ' + wLab() + ').'; }
+  }
+  return { cycle: p.cycle, sets: p.sets, hit: kind === 'up', base, next, reps: rp, hi, kind, label, why };
+}
+
+/* ---------- Секундомер ---------- */
+const TIMER_KEY = 'smart-training-diary-stopwatch';
+const idleTimer = () => ({ startAt: null, elapsedBase: 0 });
+function loadTimer() {
+  try {
+    const p = JSON.parse(localStorage.getItem(TIMER_KEY) || 'null');
+    const n = Date.now(), fin = v => typeof v === 'number' && isFinite(v);
+    if (!p || typeof p !== 'object') return idleTimer();
+    const t = { startAt: fin(p.startAt) && p.startAt <= n ? p.startAt : null, elapsedBase: fin(p.elapsedBase) && p.elapsedBase >= 0 ? p.elapsedBase : 0 };
+    if (t.startAt != null && n - t.startAt + t.elapsedBase > 3 * 3600 * 1000) return idleTimer();
+    return t;
+  } catch (e) { return idleTimer(); }
+}
+/* Свободный секундомер отдыха: считает вверх без потолка, время берётся из Date.now() */
+function useStopwatch() {
+  const [t, setT] = useState(loadTimer);
+  const [now, setNow] = useState(Date.now());
+  const ref = useRef(t);
+  const commit = nt => {
+    ref.current = nt;
+    setT(nt);
+    try { localStorage.setItem(TIMER_KEY, JSON.stringify(nt)); } catch (e) {}
+  };
+  const running = t.startAt != null;
+  useEffect(() => {
+    if (!running) return;
+    const id = setInterval(() => setNow(Date.now()), 250);
+    return () => clearInterval(id);
+  }, [running]);
+  // возврат на вкладку и фокус окна: пересчёт сразу, без ожидания интервала
+  useEffect(() => {
+    const on = () => { if (document.visibilityState === 'visible') setNow(Date.now()); };
+    document.addEventListener('visibilitychange', on);
+    window.addEventListener('focus', on);
+    window.addEventListener('pageshow', on);
+    on();
+    return () => { document.removeEventListener('visibilitychange', on); window.removeEventListener('focus', on); window.removeEventListener('pageshow', on); };
+  }, []);
+  const elapsedMs = t.elapsedBase + (t.startAt != null ? Math.max(0, now - t.startAt) : 0);
+  return {
+    sec: Math.floor(elapsedMs / 1000), running,
+    toggle() {
+      const c = ref.current, n = Date.now();
+      if (c.startAt != null) commit({ startAt: null, elapsedBase: c.elapsedBase + Math.max(0, n - c.startAt) });
+      else commit({ startAt: n, elapsedBase: c.elapsedBase });
+      setNow(n);
+    },
+    reset() { commit(idleTimer()); setNow(Date.now()); },
+    restart() { const n = Date.now(); commit({ startAt: n, elapsedBase: 0 }); setNow(n); },
+  };
+}
+/* Цикл подхода: ожидание → в работе (секундомер) → отдых (обратный отсчёт) → следующий подход */
+const CYC_KEY = 'smart-training-diary-cycle';
+const DEFAULT_REST = 90;
+const restOf = e => { const n = Math.round(Number(e && e.restSec)); return n >= 15 && n <= 900 ? n : DEFAULT_REST; };
+const idleCycle = () => ({ phase: 'idle', ex: null, i: null, workStart: null, restSoFar: null, restEnd: null, restDur: DEFAULT_REST, target: null });
+function loadCycle() {
+  try {
+    const p = JSON.parse(localStorage.getItem(CYC_KEY) || 'null'), n = Date.now(), fin = v => typeof v === 'number' && isFinite(v);
+    if (!p || typeof p !== 'object') return idleCycle();
+    const tg = p.target && typeof p.target.id === 'string' && Number.isInteger(p.target.i) ? { id: p.target.id, i: p.target.i } : null;
+    if (p.phase === 'work' && fin(p.workStart) && p.workStart <= n && n - p.workStart < 3 * 3600 * 1000 && typeof p.ex === 'string' && Number.isInteger(p.i)) return { ...idleCycle(), phase: 'work', ex: p.ex, i: p.i, workStart: p.workStart, restSoFar: fin(p.restSoFar) ? p.restSoFar : null };
+    if (p.phase === 'rest' && fin(p.restEnd) && p.restEnd > n && p.restEnd - n < 2 * 3600 * 1000) return { ...idleCycle(), phase: 'rest', restEnd: p.restEnd, restDur: fin(p.restDur) && p.restDur >= 15 ? p.restDur : DEFAULT_REST, target: tg };
+  } catch (e) {}
+  return idleCycle();
+}
+function useSetCycle() {
+  const [c, setC] = useState(loadCycle);
+  const [now, setNow] = useState(Date.now());
+  const [tick, setTick] = useState(0);
+  const ref = useRef(c);
+  const commit = nc => { ref.current = nc; setC(nc); try { localStorage.setItem(CYC_KEY, JSON.stringify(nc)); } catch (e) {} };
+  const endRest = auto => {
+    commit({ ...idleCycle(), target: ref.current.target });
+    setTick(t => t + 1);
+    if (auto) { try { if (navigator.vibrate) navigator.vibrate([20, 40, 20]); } catch (e) {} }
+  };
+  const sync = () => {
+    const n = Date.now(), cur = ref.current;
+    if (cur.phase === 'rest' && cur.restEnd != null && n >= cur.restEnd) endRest(true);
+    setNow(n);
+  };
+  const syncRef = useRef(sync);
+  syncRef.current = sync;
+  const active = c.phase !== 'idle';
+  useEffect(() => {
+    if (!active) return;
+    const id = setInterval(() => syncRef.current(), 250);
+    return () => clearInterval(id);
+  }, [active]);
+  useEffect(() => {
+    const on = () => { if (document.visibilityState === 'visible') syncRef.current(); };
+    document.addEventListener('visibilitychange', on);
+    window.addEventListener('focus', on);
+    window.addEventListener('pageshow', on);
+    on();
+    return () => { document.removeEventListener('visibilitychange', on); window.removeEventListener('focus', on); window.removeEventListener('pageshow', on); };
+  }, []);
+  return {
+    phase: c.phase, ex: c.ex, i: c.i, restDur: c.restDur, restSoFar: c.restSoFar, target: c.target, tick,
+    workSec: c.phase === 'work' && c.workStart != null ? Math.max(0, Math.floor((now - c.workStart) / 1000)) : 0,
+    restRemain: c.phase === 'rest' && c.restEnd != null ? Math.max(0, Math.ceil((c.restEnd - now) / 1000)) : 0,
+    startWork(ex, i, restSoFar) { const n = Date.now(); commit({ ...idleCycle(), phase: 'work', ex, i, workStart: n, restSoFar }); setNow(n); },
+    finishWork(restSec, target) {
+      const cur = ref.current, n = Date.now();
+      const dur = cur.phase === 'work' && cur.workStart != null ? Math.max(0, Math.round((n - cur.workStart) / 1000)) : null;
+      commit({ ...idleCycle(), phase: 'rest', restEnd: n + restSec * 1000, restDur: restSec, target });
+      setNow(n);
+      return dur;
+    },
+    skipRest() { endRest(false); },
+    cancel() { commit({ ...idleCycle(), target: ref.current.target }); },
+  };
+}
+const fmtTime = s => pad(Math.floor(s / 60)) + ':' + pad(s % 60);
+
+function RestPill({ cyc }) {
+  if (cyc.phase === 'idle') return null;
+  const R = 27, C = 2 * Math.PI * R, work = cyc.phase === 'work';
+  const sec = work ? cyc.workSec : cyc.restRemain;
+  const frac = work ? (cyc.workSec % 60) / 60 : (cyc.restDur > 0 ? Math.max(0, Math.min(1, cyc.restRemain / cyc.restDur)) : 0);
+  const ring = work ? 'var(--accent)' : 'var(--accent-mid)';
+  return (
+    <div className="fixed left-0 right-0 z-40 flex justify-center pointer-events-none gutter" style={{ top: 'calc(env(safe-area-inset-top, 0px) + 8px)' }}>
+      <div className="enter pointer-events-auto flex items-center gap-2 rounded-full glass shadow-[0_8px_30px_var(--shadow)] pl-2 pr-2 py-2" style={{ border: '1px solid ' + (work ? 'var(--border-accent)' : 'var(--border-subtle)') }}>
+        <div className="relative shrink-0" style={{ width: 64, height: 64 }} role="timer" aria-label={(work ? 'Подход ' : 'Отдых, осталось ') + fmtTime(sec)}>
+          <svg width="64" height="64" viewBox="0 0 64 64" style={{ transform: 'rotate(-90deg)' }} aria-hidden="true">
+            <circle cx="32" cy="32" r={R} fill="none" strokeWidth="4" style={{ stroke: 'var(--accent-low)' }} />
+            <circle cx="32" cy="32" r={R} fill="none" strokeWidth="4" strokeLinecap="round" strokeDasharray={C} strokeDashoffset={C * (1 - frac)} style={{ stroke: ring, opacity: frac > 0 ? 1 : 0 }} />
+          </svg>
+          <div className="absolute inset-0 flex flex-col items-center justify-center leading-none">
+            <span className="num text-[17px] font-semibold tracking-tight" style={{ fontVariantNumeric: 'tabular-nums', color: work ? 'var(--accent-peak)' : 'var(--text-primary)' }} aria-live="off">{fmtTime(sec)}</span>
+            <span className="text-[9px] font-semibold mt-0.5" style={{ color: work ? 'var(--accent)' : 'var(--text-secondary)' }}>{work ? 'подход' : 'отдых'}</span>
+          </div>
+        </div>
+        {work
+          ? <button onClick={cyc.cancel} aria-label="Отменить подход" className="w-9 h-9 rounded-full flex items-center justify-center t-mut" style={{ touchAction: 'manipulation', WebkitTapHighlightColor: 'transparent' }}><Icon n="x" size={18} /></button>
+          : <button onClick={cyc.skipRest} className="h-11 px-4 rounded-full text-[14px] font-semibold t-pri bg-[var(--bg-control)]" style={{ touchAction: 'manipulation', WebkitTapHighlightColor: 'transparent' }}>Пропустить</button>}
+      </div>
+    </div>
+  );
+}
+
+function Spark({ v }) {
+  if (!v || !v.length) return null;
+  const W = 48, H = 18, p = 3;
+  const mn = Math.min(...v), mx = Math.max(...v);
+  const X = i => v.length === 1 ? W / 2 : p + (W - 2 * p) * i / (v.length - 1);
+  const Y = x => mx === mn ? H / 2 : H - p - (H - 2 * p) * (x - mn) / (mx - mn);
+  const d = v.map((x, i) => (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(x).toFixed(1)).join(' ');
+  return (
+    <svg width={W} height={H} viewBox={'0 0 ' + W + ' ' + H} role="img" aria-label="Динамика e1RM" className="shrink-0">
+      {v.length === 1
+        ? <line x1={p} x2={W - p} y1={H / 2} y2={H / 2} strokeWidth="1.75" strokeLinecap="round" style={{ stroke: 'var(--accent)' }} />
+        : <path d={d} fill="none" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" style={{ stroke: 'var(--accent)' }} />}
+      <circle cx={X(v.length - 1)} cy={Y(v[v.length - 1])} r="2.5" style={{ fill: 'var(--accent-peak)' }} />
+    </svg>
+  );
+}
+
+function SubPanel({ ex, onPick, onClose }) {
+  const [name, setName] = useState('');
+  const w0 = exWeights(ex.id, ex.name) || {};
+  const prim = Object.keys(w0).sort((a, b) => w0[b] - w0[a])[0] || null;
+  const alts = (prim && ALTS[prim] ? ALTS[prim] : []).filter(a => a[0].toLowerCase() !== String(ex.name).toLowerCase()).slice(0, 5);
+  const custom = () => { const n = name.trim(); if (!n) return; onPick(n, exWeights(null, n) || (prim ? { [prim]: 100 } : null)); };
+  return (
+    <div className="enter mt-2 rounded-[var(--radius-control)] bg-[var(--bg-control)] p-3">
+      <div className="flex items-center justify-between gap-2">
+        <div className="text-[13px] font-semibold min-w-0 truncate">Заменить сегодня{prim ? ' · ' + MUSCLES[prim] : ''}</div>
+        <button aria-label="Закрыть панель замены" onClick={onClose} className="w-8 h-8 flex items-center justify-center t-sec"><Icon n="x" size={16} /></button>
+      </div>
+      {alts.length > 0 && <div className="mt-2 flex flex-wrap gap-2">{alts.map(a => <button key={a[0]} onClick={() => onPick(a[0], a[1])} className="h-9 px-3 rounded-full text-[13px] font-semibold" style={{ background: 'var(--accent-soft)', color: 'var(--accent)', border: '1px solid var(--border-accent)' }}>{a[0]}</button>)}</div>}
+      <div className="mt-2 flex gap-2">
+        <input aria-label="Своё название упражнения" id={'sub-' + ex.id} className="flex-1 min-w-0 h-10 rounded-[var(--radius-control)] bg-[var(--bg-card)] px-3 text-[14px]" placeholder="Своё название" value={name} onChange={e => setName(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') custom(); }} />
+        <button onClick={custom} disabled={!name.trim()} className="h-10 px-4 rounded-[var(--radius-control)] text-[14px] font-semibold" style={{ background: 'var(--accent)', color: 'var(--on-accent)' }}>Ок</button>
+      </div>
+    </div>
+  );
+}
+
+/* Поле веса: в стейте всегда кг; в lbs показывает и принимает фунты (черновик живёт, пока поле в фокусе) */
+function WInput({ kg, onKg, ...rest }) {
+  const [draft, setDraft] = useState(null);
+  const imp = wUnit() === 'lbs';
+  const shown = draft != null ? draft : (kg === '' || kg == null ? '' : (imp ? (num(kg) > 0 ? String(Math.round(num(kg) * KG_LBS * 2) / 2).replace('.', ',') : '') : kg));
+  return <input {...rest} inputMode="decimal" value={shown} onFocus={selAll} onBlur={() => setDraft(null)} onChange={ev => {
+    const t = cleanW(ev.target.value);
+    setDraft(t);
+    if (!imp) { onKg(t); return; }
+    const k = parseWeightInput(t, 'lbs');
+    onKg(t === '' || !(k > 0) ? '' : kgStr(k));
+  }} />;
+}
+function UnitsSwitch({ st, setSt }) {
+  const cur = st.units === 'imperial' ? 'imperial' : 'metric';
+  return (
+    <div className="seg p-1 flex gap-1" role="radiogroup" aria-label="Система мер">
+      {[['metric', 'Метрическая', 'кг · мл'], ['imperial', 'Имперская', 'lbs · fl oz']].map(([k, a, b]) => (
+        <button key={k} role="radio" aria-checked={cur === k} onClick={() => setSt(p => ({ ...p, units: k }))} className={'flex-1 h-12 rounded-[var(--radius-control)] text-[13px] font-semibold px-1 leading-tight ' + (cur === k ? 'seg-on' : 'seg-off')}>{a}<span className="block text-[11px] font-medium num" style={{ opacity: 0.8 }}>{b}</span></button>
+      ))}
+    </div>
+  );
+}
+/* Чек-ин после тренировки: хранится отдельно в st.checkins["цикл|неделя|день"] */
+const WELL = ['Убит', 'Плохо', 'Нормально', 'Хорошо', 'Полон сил'];
+const fmtWater = ml => UNIT.sys === 'imperial' ? Math.round(ml / ML_FLOZ) + ' fl oz' : ml >= 1000 ? (Math.round(ml / 10) / 100).toLocaleString('ru-RU') + ' л' : Math.round(ml) + ' мл';
+function normCheckin(x) {
+  if (!x || typeof x !== 'object') return null;
+  const wn = Number(x.waterIntake), r1 = Math.round(Number(x.workoutRating)), r2 = Math.round(Number(x.wellbeing));
+  return {
+    waterIntake: isFinite(wn) && wn > 0 ? Math.min(20000, Math.round(wn)) : null,
+    workoutRating: r1 >= 1 && r1 <= 5 ? r1 : null,
+    wellbeing: r2 >= 1 && r2 <= 5 ? r2 : null,
+    skipped: x.skipped === true,
+    date: typeof x.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(x.date) ? x.date : '',
+    savedAt: isFinite(Number(x.savedAt)) ? Number(x.savedAt) : 0,
+  };
+}
+function normCheckins(m) {
+  const out = {};
+  if (m && typeof m === 'object' && !Array.isArray(m)) Object.keys(m).forEach(k => { const v = normCheckin(m[k]); if (v) out[k] = v; });
+  return out;
+}
+function Face({ v, size = 22 }) {
+  const c = [12.5, 14, 15.5, 17.5, 19.5][Math.max(0, Math.min(4, v - 1))];
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <circle cx="12" cy="12" r="9.5" />
+      <path d="M9 10h.01M15 10h.01" />
+      <path d={'M8 15.5Q12 ' + c + ' 16 15.5'} />
+    </svg>
+  );
+}
+function StarGlyph({ on, size = 22 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill={on ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M12 3.5l2.6 5.5 6 .8-4.4 4.2 1.1 6-5.3-2.9-5.3 2.9 1.1-6L3.4 9.8l6-.8z" />
+    </svg>
+  );
+}
+/* Доработки: перенос невыполненных упражнений на другой день (st.makeups) */
+function normMakeups(a) {
+  const out = [];
+  (Array.isArray(a) ? a : []).forEach(m => {
+    if (!m || typeof m !== 'object' || m.id == null) return;
+    const items = (Array.isArray(m.items) ? m.items : []).filter(it => it && it.id != null).map(it => ({ id: String(it.id), name: String(it.name == null ? '' : it.name), left: Math.max(1, Math.round(Number(it.left)) || 1) }));
+    const c = Math.max(1, Math.round(Number(m.c)) || 1), w = [1, 2, 3].includes(Number(m.w)) ? Number(m.w) : 1;
+    if (!items.length || typeof m.date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(m.date)) return;
+    out.push({ id: String(m.id), date: m.date, c, w, dayId: String(m.dayId == null ? '' : m.dayId), title: String(m.title == null ? 'Доработка' : m.title), items, created: isFinite(Number(m.created)) ? Number(m.created) : 0, done: m.done === true, doneAt: typeof m.doneAt === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(m.doneAt) ? m.doneAt : '' });
+  });
+  return out;
+}
+const plural = (n, a, b, c) => { const m = n % 100, k = n % 10; return (m > 10 && m < 15) ? c : k === 1 ? a : (k >= 2 && k <= 4) ? b : c; };
+const longDate = s => { try { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString('ru-RU', { weekday: 'short', day: 'numeric', month: 'short' }); } catch (e) { return s; } };
+function FinishDialog({ list, busy, onClose, onNoTransfer, onPick }) {
+  const [step, setStep] = useState('ask');
+  const [sel, setSel] = useState(null);
+  const t0 = today();
+  const days = [1, 2, 3, 4, 5, 6, 7].map(n => addDays(t0, n));
+  const segOn = { background: 'var(--accent-soft)', color: 'var(--accent)', border: '1px solid var(--border-accent)' };
+  const segOff = { background: 'var(--bg-control)', color: 'var(--text-primary)', border: '1px solid transparent' };
+  return (
+    <div className="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label="Невыполненные упражнения">
+      <div className="absolute inset-0" style={{ background: 'var(--bg-app)', opacity: 0.72 }} onClick={onClose} />
+      <div className="enter absolute left-0 right-0 bottom-0 gutter" style={{ paddingBottom: 'calc(12px + env(safe-area-inset-bottom, 0px))' }}>
+        <div className="mx-auto max-w-md rounded-[var(--radius-card)] bg-[var(--bg-card)] p-4 overflow-y-auto" style={{ border: '1px solid var(--border-accent)', maxHeight: '85vh' }}>
+          <div className="flex items-start justify-between gap-3">
+            <h2 className="text-[18px] font-bold" style={{ letterSpacing: '-0.02em' }}>{step === 'ask' ? 'Остались невыполненные упражнения и подходы' : 'Когда доработать?'}</h2>
+            <button aria-label="Вернуться к тренировке" onClick={onClose} className="w-9 h-9 rounded-[var(--radius-control)] bg-[var(--bg-control)] t-sec flex items-center justify-center shrink-0"><Icon n="x" size={17} /></button>
+          </div>
+          <div className="mt-2 divide-y divide-[color:var(--border-subtle)]">
+            {list.map(x => (
+              <div key={x.id} className="py-2 flex items-center justify-between gap-3 text-[14px]">
+                <span className="min-w-0 truncate">{x.name}</span>
+                <span className="num shrink-0 t-sec text-[13px]">{x.dn === 0 ? 'не начато · ' + x.left + ' подх.' : x.dn + ' из ' + x.pl + ' · осталось ' + x.left}</span>
+              </div>
+            ))}
+          </div>
+          {step === 'ask' ? (
+            <>
+              <div className="text-[14px] t-sec mt-3">Хотите перенести их на другой день?</div>
+              <button onClick={() => setStep('day')} className="mt-3 w-full h-12 rounded-[var(--radius-control)] font-semibold text-[15px]" style={{ background: 'var(--accent)', color: 'var(--on-accent)' }}>Выбрать день для доработки</button>
+              <button onClick={onNoTransfer} className="mt-2 w-full h-12 rounded-[var(--radius-control)] font-semibold text-[15px] bg-[var(--bg-control)] t-pri">Завершить без переноса</button>
+            </>
+          ) : (
+            <>
+              <div className="text-[13px] t-sec mt-3">В перенос попадут только эти упражнения и оставшиеся подходы, с теми же целевыми весами и повторами.</div>
+              <div className="mt-2 grid grid-cols-2 gap-2" role="radiogroup" aria-label="День доработки">
+                {days.map(d => <button key={d} role="radio" aria-checked={sel === d} onClick={() => setSel(d)} className="h-11 rounded-[var(--radius-control)] text-[14px] font-semibold px-2 truncate" style={sel === d ? segOn : segOff}>{d === days[0] ? 'Завтра · ' + longDate(d).replace(/^[^,]*,\s*/, '') : longDate(d)}</button>)}
+              </div>
+              <div className="mt-2 flex items-center gap-2">
+                <label htmlFor="mk-date" className="text-[13px] t-sec shrink-0">Другая дата</label>
+                <input id="mk-date" type="date" min={days[0]} value={sel && !days.includes(sel) ? sel : ''} onChange={e => { const v = e.target.value; if (/^\d{4}-\d{2}-\d{2}$/.test(v) && v >= days[0]) setSel(v); }} className="flex-1 min-w-0 h-11 rounded-[var(--radius-control)] bg-[var(--bg-control)] px-3 num text-[14px]" />
+              </div>
+              {sel && busy.includes(sel) && <div className="text-[12px] t-mut mt-2">На этот день уже есть доработка: упражнения добавятся отдельным блоком.</div>}
+              <button disabled={!sel} onClick={() => onPick(sel)} className="mt-3 w-full h-12 rounded-[var(--radius-control)] font-semibold text-[15px]" style={{ background: 'var(--accent)', color: 'var(--on-accent)', opacity: sel ? 1 : 0.4 }}>{sel ? 'Перенести на ' + longDate(sel) : 'Выберите день'}</button>
+              <button onClick={() => setStep('ask')} className="mt-2 w-full h-11 rounded-[var(--radius-control)] font-semibold text-[14px] bg-[var(--bg-control)] t-sec">Назад</button>
+            </>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+function completedWorkouts(state) {
+  const out = [], ck = state.checkins || {};
+  try {
+    for (let c = 1; c <= (state.maxCycle || state.cycle || 1); c++) for (let w = 1; w <= 3; w++) state.program.forEach(d => {
+      if (!d.exercises.length) return;
+      let ok = true, ton = 0, sets = 0, date = '', t0 = Infinity, t1 = 0, anyDone = false;
+      d.exercises.forEach(e => {
+        const lg = state.logs[lk(c, w, e.id)], all = (lg && lg.sets) || [], ws = all.filter(x => !isWarmupSet(x));
+        if (!(ws.length > 0 && ws.every(x => x.done))) ok = false;
+        all.forEach(x => { if (!x.done) return; anyDone = true; ton += num(x.w) * num(x.r); if (!isWarmupSet(x)) sets += 1; if (x.d && x.d > date) date = x.d; if (x.t) { t0 = Math.min(t0, x.t); t1 = Math.max(t1, x.t); } });
+      });
+      const key = c + '|' + w + '|' + d.id;
+      if (!ok && !(ck[key] && anyDone)) return;
+      const mks = (state.makeups || []).filter(m => m.done && m.c === c && m.w === w && m.dayId === d.id).map(m => ({ id: m.id, date: m.doneAt || m.date, items: m.items.length, ci: ck['mk:' + m.id] || null }));
+      out.push({ key, c, w, name: d.name, date, ton, sets, partial: !ok, mks, mins: t1 > t0 ? Math.round((t1 - t0) / 60000) : 0, ci: ck[key] || null });
+    });
+  } catch (e) {}
+  out.sort((a, b) => (b.date || '').localeCompare(a.date || '') || b.c - a.c || b.w - a.w);
+  return out;
+}
+
+function SummarySheet({ d, ci, onClose, onCopy, onSave, onSkip }) {
+  const [water, setWater] = useState(ci && ci.waterIntake ? ci.waterIntake : 0);
+  const [rating, setRating] = useState(ci && ci.workoutRating ? ci.workoutRating : null);
+  const [well, setWell] = useState(ci && ci.wellbeing ? ci.wellbeing : null);
+  const segOn = { background: 'var(--accent-soft)', color: 'var(--accent)', border: '1px solid var(--border-accent)' };
+  const segOff = { background: 'var(--bg-control)', color: 'var(--text-secondary)', border: '1px solid transparent' };
+  const dur = d.mins <= 0 ? '—' : d.mins >= 60 ? Math.floor(d.mins / 60) + ' ч ' + pad(d.mins % 60) + ' мин' : d.mins + ' мин';
+  return (
+    <div className="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label="Итоги тренировки">
+      <div className="absolute inset-0" style={{ background: 'var(--bg-app)', opacity: 0.72 }} onClick={onClose} />
+      <div className="enter absolute left-0 right-0 bottom-0 gutter" style={{ paddingBottom: 'calc(12px + env(safe-area-inset-bottom, 0px))' }}>
+        <div className="mx-auto max-w-md rounded-[var(--radius-card)] bg-[var(--bg-card)] p-4 overflow-y-auto" style={{ border: '1px solid var(--border-accent)', maxHeight: '80vh' }}>
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <div className="text-[13px] t-sec">Тренировка завершена</div>
+              <h2 className="text-[20px] font-bold truncate" style={{ letterSpacing: '-0.02em' }}>{d.name}</h2>
+            </div>
+            <button aria-label="Закрыть итоги" onClick={onClose} className="w-9 h-9 rounded-[var(--radius-control)] bg-[var(--bg-control)] t-sec flex items-center justify-center shrink-0"><Icon n="x" size={17} /></button>
+          </div>
+          <div className="grid grid-cols-2 gap-2 mt-3">
+            <div className="rounded-[var(--radius-control)] bg-[var(--bg-control)] p-3"><div className="text-[12px] t-sec">Длительность</div><div className="num text-[22px] font-bold mt-0.5">{dur}</div></div>
+            <div className="rounded-[var(--radius-control)] bg-[var(--bg-control)] p-3"><div className="text-[12px] t-sec">Тоннаж</div><div className="num text-[22px] font-bold mt-0.5">{fmtKg(d.ton)}<span className="u">{wLab()}</span></div></div>
+          </div>
+          <div className="num text-[14px] mt-3" style={{ color: d.delta == null ? 'var(--text-secondary)' : d.delta >= 0 ? 'var(--accent)' : 'var(--text-secondary)' }}>
+            {d.delta == null ? 'Это первая запись такой тренировки: сравнивать пока не с чем.' : (d.delta >= 0 ? '+' : '−') + fmtKg(Math.abs(d.delta)) + ' ' + wLab() + ' к циклу ' + d.prevCycle + ' (' + fmtKg(d.prevTon) + ' ' + wLab() + ')'}
+          </div>
+          <div className="mt-3">
+            <div className="text-[13px] font-semibold">Новые рекорды e1RM</div>
+            {d.prs.length === 0 ? <div className="text-[13px] t-sec mt-1">В этой тренировке рекордов нет. Это нормально.</div> : (
+              <div className="mt-1 divide-y divide-[color:var(--border-subtle)]">
+                {d.prs.map(r => (
+                  <div key={r.name} className="py-2 flex items-center justify-between gap-3 text-[14px]">
+                    <span className="min-w-0 truncate">{r.name}</span>
+                    <span className="num shrink-0" style={{ color: 'var(--accent)' }}>{fW(r.e1)}<span className="u">{wLab()}</span><span className="t-sec text-[12px]"> было {fW(r.prev)}</span></span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+          <div className="mt-4 pt-4" style={{ borderTop: '1px solid var(--border-subtle)' }}>
+            <div className="text-[15px] font-semibold">Как всё прошло?</div>
+            <div className="text-[12px] t-sec">Необязательно: можно пропустить.</div>
+            <div className="mt-3">
+              <div className="flex items-baseline justify-between">
+                <span className="text-[13px] t-sec">Вода</span>
+                <span className="num text-[13px]" style={{ color: water > 0 ? 'var(--accent)' : 'var(--text-muted)' }}>{water > 0 ? fmtWater(water) : 'не указано'}</span>
+              </div>
+              <div className="mt-1.5 flex gap-2">
+                {(UNIT.sys === 'imperial' ? [8, 16] : [250, 500]).map(n => <button key={n} onClick={() => setWater(x => Math.min(20000, x + (UNIT.sys === 'imperial' ? Math.round(n * ML_FLOZ) : n)))} className="h-10 px-3 rounded-[var(--radius-control)] bg-[var(--bg-control)] text-[14px] font-semibold num t-pri shrink-0">+{n} {vLab()}</button>)}
+                <input id="ci-water" aria-label={'Вода, ' + vLab()} inputMode="numeric" placeholder={vLab()} value={water > 0 ? String(UNIT.sys === 'imperial' ? Math.round(water / ML_FLOZ) : water) : ''} onFocus={selAll} onChange={e => { const n = parseInt(String(e.target.value).replace(/\D/g, '').slice(0, 5), 10); setWater(isFinite(n) ? Math.min(20000, UNIT.sys === 'imperial' ? Math.round(n * ML_FLOZ) : n) : 0); }} className="flex-1 min-w-0 h-10 rounded-[var(--radius-control)] bg-[var(--bg-control)] text-center num text-[14px]" />
+                <button aria-label="Сбросить воду" disabled={!water} onClick={() => setWater(0)} className="w-10 h-10 rounded-[var(--radius-control)] bg-[var(--bg-control)] t-sec flex items-center justify-center shrink-0" style={{ opacity: water ? 1 : 0.4 }}><Icon n="x" size={15} /></button>
+              </div>
+            </div>
+            <div className="mt-3">
+              <div className="text-[13px] t-sec">Оценка тренировки</div>
+              <div className="mt-1.5 flex gap-1.5" role="radiogroup" aria-label="Оценка тренировки от 1 до 5">
+                {[1, 2, 3, 4, 5].map(n => <button key={n} role="radio" aria-checked={rating === n} aria-label={n + ' из 5'} onClick={() => setRating(rating === n ? null : n)} className="flex-1 h-11 rounded-[var(--radius-control)] flex items-center justify-center" style={rating != null && n <= rating ? segOn : segOff}><StarGlyph on={rating != null && n <= rating} /></button>)}
+              </div>
+            </div>
+            <div className="mt-3">
+              <div className="flex items-baseline justify-between">
+                <span className="text-[13px] t-sec">Самочувствие</span>
+                <span className="text-[13px]" style={{ color: well ? 'var(--accent)' : 'var(--text-muted)' }}>{well ? WELL[well - 1] : 'не указано'}</span>
+              </div>
+              <div className="mt-1.5 flex gap-1.5" role="radiogroup" aria-label="Самочувствие от 1 до 5">
+                {[1, 2, 3, 4, 5].map(n => <button key={n} role="radio" aria-checked={well === n} aria-label={WELL[n - 1]} onClick={() => setWell(well === n ? null : n)} className="flex-1 h-11 rounded-[var(--radius-control)] flex items-center justify-center" style={well === n ? segOn : segOff}><Face v={n} /></button>)}
+              </div>
+            </div>
+          </div>
+          <button onClick={() => onSave({ waterIntake: water > 0 ? water : null, workoutRating: rating, wellbeing: well })} className="mt-4 w-full h-12 rounded-[var(--radius-control)] font-semibold text-[15px]" style={{ background: 'var(--accent)', color: 'var(--on-accent)' }}>Сохранить тренировку</button>
+          <div className="mt-2 grid grid-cols-2 gap-2">
+            <button onClick={onSkip} className="h-11 rounded-[var(--radius-control)] font-semibold text-[14px] bg-[var(--bg-control)] t-sec">Пропустить</button>
+            <button onClick={onCopy} className="h-11 rounded-[var(--radius-control)] font-semibold text-[14px] bg-[var(--bg-control)] t-pri flex items-center justify-center gap-1.5" style={{ border: '1px solid var(--border-accent)' }}><span style={{ color: 'var(--accent)' }} className="flex"><Icon n="copy" size={16} /></span>Для AI-тренера</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Ring({ value, color, size = 84, stroke = 10, children }) {
+  const r = (size - stroke) / 2, c = 2 * Math.PI * r, v = Math.max(0, Math.min(1, value));
+  return (
+    <div className="relative shrink-0" style={{ width: size, height: size }}>
+      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} style={{ transform: 'rotate(-90deg)' }}>
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" strokeWidth={stroke} style={{ stroke: 'var(--accent-soft)' }} />
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={color} strokeWidth={stroke} strokeLinecap="round" strokeDasharray={c} strokeDashoffset={c * (1 - v)} style={{ transition: 'stroke-dashoffset .5s ease' }} />
+      </svg>
+      <div className="absolute inset-0 flex items-center justify-center">{children}</div>
+    </div>
+  );
+}
+
+const cardCls = "bg-[var(--bg-card)] rounded-[var(--radius-card)] border border-[color:var(--border-subtle)]";
+const fieldCls = "bg-[var(--bg-control)] rounded-[var(--radius-control)] h-12 w-full px-3 text-[17px] focus:ring-1 focus:ring-[color:var(--border-accent)]";
+
+/* ---------- Вкладка «Дневник» ---------- */
+function RestChip({ sec, live, running, color, label = 'Отдых' }) {
+  return (
+    <div className="flex items-center gap-2 px-1">
+      <div className="h-px flex-1 bg-[var(--border-subtle)]" />
+      <span className="num text-[12px] font-semibold px-2.5 py-1 rounded-full flex items-center gap-1.5" style={live ? { background: 'var(--accent-soft)', color } : { background: 'var(--bg-control)', color: 'var(--text-secondary)' }}>
+        {live && <span className="w-1.5 h-1.5 rounded-full" style={{ background: color, opacity: running ? 1 : 0.4 }} />}
+        {label} {fmtTime(sec)}
+      </span>
+      <div className="h-px flex-1 bg-[var(--border-subtle)]" />
+    </div>
+  );
+}
+
+/* Недобор повторов: если ближайший выполненный рабочий подход ниже нижней границы недели, следующий предлагает вес на шаг упражнения ниже */
+function lowRepAdjust(sets, i, step, lo, unit) {
+  const s = sets[i];
+  if (!s || s.wu || s.done) return null;
+  for (let j = i - 1; j >= 0; j--) {
+    const p = sets[j];
+    if (!p || p.wu || !p.done) continue;
+    const r = num(p.r), w = num(p.w);
+    if (!(r > 0) || !(w > 0) || !(r < lo)) return null;
+    if (unit === 'lbs') {
+      const recL = Math.round((Math.round(w * KG_LBS * 2) / 2 - lbsStep(step > 0 ? step : 2.5)) * 2) / 2;
+      return recL > 0 ? r3(recL / KG_LBS) : null;
+    }
+    const rec = Math.round((w - (step > 0 ? step : 2.5)) * 4) / 4;
+    return rec > 0 ? rec : null;
+  }
+  return null;
+}
+/* Ввод чисел: выделение при фокусе, вес принимает запятую и точку */
+const selAll = ev => { try { const t = ev.target; t.select(); if (t.setSelectionRange) t.setSelectionRange(0, 9999); } catch (e) {} };
+/* RIR: только цифры 0–10; пустое поле = не указан (null). Если набрано больше 10, остаётся последняя набранная цифра */
+const parseRir = v => { const d = String(v).replace(/[^0-9]/g, '').slice(0, 3); if (d === '') return null; let n = parseInt(d, 10); if (n > 10) n = parseInt(d.slice(-1), 10); return n; };
+const rirText = r => (typeof r === 'number' && isFinite(r) ? String(r) : '');
+const cleanW = v => { let t = String(v).replace(/[^0-9.,]/g, ''); const m = t.search(/[.,]/); if (m >= 0) t = t.slice(0, m + 1) + t.slice(m + 1).replace(/[.,]/g, ''); return t; };
+
+/* Плановые даты недель: st.plan = { 'цикл|неделя': 'YYYY-MM-DD' } (начало недели); без записи считается от прошлой недели */
+const mondayOf = ds => { const [y, m, d] = ds.split('-').map(Number); return addDays(ds, -((new Date(y, m - 1, d).getDay() + 6) % 7)); };
+const weekDone = (state, c, w) => state.program.length > 0 && state.program.every(d => !d.exercises.length || d.exercises.every(e => { const lg = state.logs[lk(c, w, e.id)]; const ws = ((lg && lg.sets) || []).filter(x => !isWarmupSet(x)); return ws.length > 0 && ws.every(x => x.done); }));
+function planStart(state, c, w) {
+  const p = state.plan && state.plan[c + '|' + w];
+  if (typeof p === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(p)) return p;
+  let min = '';
+  state.program.forEach(d => d.exercises.forEach(e => { const lg = state.logs[lk(c, w, e.id)]; ((lg && lg.sets) || []).forEach(x => { if (x && x.done && x.d && (!min || x.d < min)) min = x.d; }); }));
+  if (min) return mondayOf(min);
+  if (c === 1 && w === 1) return mondayOf(today());
+  return addDays(w > 1 ? planStart(state, c, w - 1) : planStart(state, c - 1, 3), 7);
+}
+function shiftWeek(state) {
+  const keys = [];
+  for (let c = state.cycle; c <= Math.max(state.cycle, state.maxCycle); c++) for (let w = (c === state.cycle ? state.week : 1); w <= 3; w++) if ((c === state.cycle && w === state.week) || !weekDone(state, c, w)) keys.push([c, w]);
+  const starts = keys.map(([c, w]) => planStart(state, c, w));
+  const plan = { ...(state.plan && typeof state.plan === 'object' ? state.plan : {}) };
+  keys.forEach(([c, w], i) => { plan[c + '|' + w] = addDays(starts[i], 7); });
+  return { ...state, plan };
+}
+const shortDate = ds => { const [y, m, d] = ds.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' }); };
+
+/* CSV: UTF-8 с BOM, разделитель «;» и десятичная запятая (так открывают Excel и Numbers в русской и немецкой локали) */
+function buildCsv(state) {
+  const names = {}, dayName = {}, dayIdx = {};
+  state.program.forEach((d, di) => d.exercises.forEach(x => { names[x.id] = x.name; dayName[x.id] = d.name; dayIdx[x.id] = di; }));
+  const esc = v => { let t = String(v == null ? '' : v); if (/^[=+\-@\t\r]/.test(t)) t = "'" + t; return /[;"\n\r]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
+  const nf = n => n > 0 ? String(Math.round(n * 100) / 100).replace('.', ',') : '';
+  const rows = [];
+  Object.keys(state.logs).forEach(k => {
+    const p = k.split('|'), c = +p[0], w = +p[1], id = p[2], lg = state.logs[k];
+    if (!lg || !Array.isArray(lg.sets)) return;
+    const nm = lg.sub && lg.sub.name ? lg.sub.name : (names[id] || id);
+    const note = (lg.discomfort ? 'Дискомфорт' + (lg.sessionNote ? ': ' : '') : '') + (lg.sessionNote || '');
+    lg.sets.forEach((x, i) => {
+      if (!x || !x.done) return;
+      const wu = isWarmupSet(x), wt = num(x.w), r = num(x.r);
+      const e1 = !wu && wt > 0 && r > 0 ? Math.round(e1rm(wt, r) * 10) / 10 : 0;
+      rows.push({ d: x.d || '', c, w, di: dayIdx[id] == null ? 99 : dayIdx[id], i, line: [x.d || '', c, w, esc(dayName[id] || ''), esc(nm), wu ? 'разминка' : 'рабочий', nf(wt), r > 0 ? r : '', !wu && typeof x.rir === 'number' ? x.rir : '', nf(e1), x.workDuration > 0 ? Math.round(x.workDuration) : '', esc(note)].join(';') });
+    });
+  });
+  rows.sort((a, b) => (a.d === b.d ? (a.c - b.c) || (a.w - b.w) || (a.di - b.di) || (a.i - b.i) : (a.d < b.d ? -1 : 1)));
+  const head = ['Дата', 'Цикл', 'Неделя', 'Тренировка', 'Упражнение', 'Тип подхода', 'Вес, кг', 'Повторы', 'RIR', 'e1RM, кг', 'Время подхода, с', 'Заметка'].join(';');
+  return '\uFEFF' + [head, ...rows.map(r => r.line)].join('\r\n') + '\r\n';
+}
+const backupPreview = b => {
+  let last = '';
+  Object.keys(b.logs || {}).forEach(k => { ((b.logs[k] && b.logs[k].sets) || []).forEach(x => { if (x && x.done && typeof x.d === 'string' && x.d > last) last = x.d; }); });
+  (b.notes || []).forEach(n => { if (n && typeof n.date === 'string' && n.date > last) last = n.date; });
+  return { n: countWorkouts(b), notes: (b.notes || []).length, last: last ? ruDate(last) : '—' };
+};
+
+/* Пометка о дискомфорте: хранится только в записи конкретной тренировки (sessionNote, discomfort) */
+function DiscChip({ on, onToggle }) {
+  return <button aria-pressed={on} onClick={onToggle} className="shrink-0 h-8 px-2.5 rounded-full flex items-center gap-1.5 text-[12px] font-semibold" style={{ touchAction: 'manipulation', WebkitTapHighlightColor: 'transparent', color: on ? 'var(--text-primary)' : 'var(--text-muted)', border: '1px solid ' + (on ? 'var(--border-accent)' : 'var(--border-subtle)'), background: 'transparent' }}><Icon n="warn" size={13} />Дискомфорт</button>;
+}
+function DiscField({ id, text, onText, autoFocus }) {
+  return <input id={id} autoFocus={autoFocus} aria-label="Что беспокоит в этой тренировке" maxLength={80} className="mt-1.5 w-full h-9 rounded-[var(--radius-control)] bg-[var(--bg-control)] px-3 text-[13px] t-pri" style={{ border: '1px solid var(--border-accent)' }} placeholder="например, тянет левое плечо" value={text} onChange={ev => onText(ev.target.value)} />;
+}
+
+/* История упражнения: до 5 прошлых тренировок, только закрытые рабочие подходы */
+function exHistory(st, e, curName, curSub) {
+  const names = {};
+  st.program.forEach(d => d.exercises.forEach(x => { names[x.id] = x.name; }));
+  const curKey = st.cycle * 10 + st.week, out = [];
+  Object.keys(st.logs).forEach(k => {
+    const p = k.split('|'), c = +p[0], w = +p[1], id = p[2], lg = st.logs[k];
+    if (!(c * 10 + w < curKey) || !lg || !Array.isArray(lg.sets)) return;
+    const nm = lg.sub && lg.sub.name ? lg.sub.name : names[id];
+    const same = curSub ? nm === curName : ((id === e.id && !lg.sub) || nm === curName);
+    if (!same) return;
+    const ws = lg.sets.filter(x => x && x.done && !isWarmupSet(x));
+    if (!ws.length) return;
+    const rows = ws.map(x => { const wt = num(x.w), r = num(x.r) > 0 ? num(x.r) : (WEEKS[w - 1] ? WEEKS[w - 1].hi : 0); return { w: wt, r, rir: typeof x.rir === 'number' ? x.rir : null, d: x.d || '' }; });
+    const date = rows.reduce((m, x) => (x.d > m ? x.d : m), '');
+    const e1 = rows.filter(x => x.w > 0 && x.r > 0).reduce((m, x) => Math.max(m, e1rm(x.w, x.r)), 0);
+    const f = x => (x.w > 0 ? fW(x.w) : '—') + '×' + fmtN(x.r);
+    const same1 = rows.every(x => x.w === rows[0].w && x.r === rows[0].r);
+    const txt = same1 ? (rows.length > 1 ? rows.length + ' × ' : '') + (rows[0].w > 0 ? fW(rows[0].w) : '—') + ' × ' + fmtN(rows[0].r) : rows.map(f).join(', ');
+    const rr = rows.filter(x => x.rir != null).map(x => x.rir);
+    const rir = rr.length ? (Math.min(...rr) === Math.max(...rr) ? 'RIR ' + rr[0] : 'RIR ' + Math.min(...rr) + '–' + Math.max(...rr)) : '';
+    out.push({ key: k, disc: lg.discomfort === true || !!lg.sessionNote ? (String(lg.sessionNote || '').trim() || 'Дискомфорт') : '', c, w, date, txt, rir, e1: e1 > 0 ? Math.round(e1 * 10) / 10 : null, ord: c * 10 + w });
+  });
+  out.sort((a, b) => (a.date === b.date ? b.ord - a.ord : (a.date < b.date ? 1 : -1)));
+  return out.slice(0, 5);
+}
+function HistPanel({ items, open, onClose, name }) {
+  const dt = d => { if (!d) return ''; const [y, m, dd] = d.split('-').map(Number); return new Date(y, m - 1, dd).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' }); };
+  return (
+    <div className={'hist' + (open ? ' open' : '')} aria-hidden={!open}>
+      <div className="hist-in">
+        <div role="region" aria-label={'История: ' + name} className="mt-2" style={{ background: 'var(--bg-control)', borderRadius: 'var(--radius-control)', border: '1px solid var(--border-subtle)', padding: '8px 12px' }}>
+          <div className="flex items-center justify-between" style={{ minHeight: 28 }}>
+            <span className="text-[12px] font-medium t-mut">Последние тренировки</span>
+            <button aria-label="Закрыть историю" tabIndex={open ? 0 : -1} onClick={onClose} className="w-8 h-8 -mr-2 flex items-center justify-center t-mut" style={{ touchAction: 'manipulation', WebkitTapHighlightColor: 'transparent' }}><Icon n="x" size={16} /></button>
+          </div>
+          {items.length === 0 ? <div className="text-[13px] t-mut pb-1.5">Пока нет прошлых тренировок с этим упражнением</div> : (
+            <div>
+              {items.map((it, i) => (
+                <div key={it.key} className="grid items-baseline gap-3 py-2" style={{ gridTemplateColumns: '64px minmax(0,1fr) auto', borderTop: i ? '1px solid var(--border-subtle)' : 'none' }}>
+                  <div className="leading-tight"><div className="text-[13px] t-sec num">{dt(it.date) || '—'}</div><div className="text-[11px] t-mut num">{'Ц' + it.c + '·Н' + it.w}</div></div>
+                  <div className="text-[13px] t-pri num min-w-0" style={{ fontVariantNumeric: 'tabular-nums' }}>{it.txt}{it.rir && <span className="t-mut"> · {it.rir}</span>}</div>
+                  <div className="num text-[14px] font-semibold text-right" style={{ color: 'var(--accent)', fontVariantNumeric: 'tabular-nums' }}>{it.e1 != null ? <>{fW(it.e1)}<span className="u">{wLab()}</span></> : <span className="t-mut">—</span>}</div>
+                  {it.disc && <div className="text-[12px] t-mut flex items-center gap-1.5" style={{ gridColumn: '1 / -1' }}><Icon n="warn" size={12} />{it.disc}</div>}
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+const histBtnStyle = { touchAction: 'manipulation', WebkitTapHighlightColor: 'transparent', font: 'inherit', color: 'inherit', background: 'none', border: 0, padding: 0, textAlign: 'left', minHeight: 40 };
+
+function LogTab({ st, setSt, sw, cyc, last, setLast }) {
+  const wk = WEEKS[st.week - 1];
+  const dayFull = st.program.find(d => d.id === st.day) || st.program[0];
+  const mkCand = st.mkActive && Array.isArray(st.makeups) ? st.makeups.find(m => m.id === st.mkActive && !m.done) : null;
+  const mk = mkCand && mkCand.c === st.cycle && mkCand.w === st.week && mkCand.dayId === dayFull.id ? mkCand : null;
+  const day = mk ? { ...dayFull, exercises: dayFull.exercises.filter(e => mk.items.some(it => it.id === e.id)), name: mk.title } : dayFull;
+  const [menu, setMenu] = useState(false);
+  const [confirmNew, setConfirmNew] = useState(false);
+  const [noteOpen, setNoteOpen] = useState({});
+  const [col, setCol] = useState({});
+  const [planOpen, setPlanOpen] = useState({});
+  const [focus, setFocus] = useState(null);
+  const [histOpen, setHistOpen] = useState({});
+  const seenTick = useRef(cyc.tick);
+  useEffect(() => {
+    if (cyc.tick === seenTick.current) return;
+    seenTick.current = cyc.tick;
+    const t = cyc.target;
+    if (!t) return;
+    if (focus && focus !== t.id) setFocus(t.id);
+    setTimeout(() => {
+      try {
+        const el = document.getElementById(focus ? 'fmain-' + t.i : 'main-' + t.id + '-' + t.i);
+        const calm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (el && el.scrollIntoView) el.scrollIntoView({ block: 'center', behavior: calm ? 'auto' : 'smooth' });
+      } catch (e) {}
+    }, 90);
+  }, [cyc.tick]);
+  const toggleHist = id => setHistOpen(o => ({ ...o, [id]: !o[id] }));
+  const [subOpen, setSubOpen] = useState(null);
+  const [summary, setSummary] = useState(false);
+  const [fin, setFin] = useState(null);
+  const [drag, setDrag] = useState(null);
+  const dragRef = useRef(null);
+  const cardRefs = useRef({});
+
+  const updateSets = (id, fn) => setSt(p => {
+    const k = lk(p.cycle, p.week, id);
+    const cur = (p.logs[k] && p.logs[k].sets) || defaultSets();
+    return { ...p, logs: { ...p.logs, [k]: { ...(p.logs[k] || {}), sets: fn(cur) } } };
+  });
+  const setMeta = (id, patch) => setSt(p => {
+    const k = lk(p.cycle, p.week, id), cur = p.logs[k] || { sets: defaultSets() };
+    return { ...p, logs: { ...p.logs, [k]: { ...cur, sets: cur.sets || defaultSets(), ...patch } } };
+  });
+  const metaOf = id => { const lg = st.logs[lk(st.cycle, st.week, id)] || {}; return { on: lg.discomfort === true, text: typeof lg.sessionNote === 'string' ? lg.sessionNote : '' }; };
+  const toggleDisc = id => { const m = metaOf(id); setMeta(id, m.on ? { discomfort: false, sessionNote: '' } : { discomfort: true }); };
+  const setField = (id, i, patch) => updateSets(id, sets => sets.map((s, j) => j === i ? { ...s, ...patch } : s));
+  const toggleDone = (exercise, i, extra) => {
+    const sets = getSets(st.logs, st.cycle, st.week, exercise.id);
+    const s = sets[i];
+    const becoming = !s.done;
+    const ent0 = st.logs[lk(st.cycle, st.week, exercise.id)];
+    const sug = ent0 && ent0.sub ? null : suggestion(st.logs, st.cycle, st.week, exercise);
+    const prevWork = sets.slice(0, i).filter(x => !x.wu && x.w !== '').pop();
+    const rc = warmRec(sets, sug, i, exercise.step, lastWorkW(st.logs, exercise.id));
+    const adj = lowRepAdjust(sets, i, exercise.step, wk.lo, wUnit());
+    const fill = num(s.w) > 0 ? s.w : (s.wu ? (rc.w > 0 ? String(rc.w).replace('.', ',') : '') : adj != null ? String(adj).replace('.', ',') : (prevWork ? prevWork.w : (sug ? String(sug.next).replace('.', ',') : (lastWorkW(st.logs, exercise.id) > 0 ? String(lastWorkW(st.logs, exercise.id)).replace('.', ',') : ''))));
+    const rest = extra && extra.restSoFar != null ? extra.restSoFar : (sw.sec > 0 ? sw.sec : null);
+    const wdPatch = extra && extra.workDuration != null ? { workDuration: extra.workDuration } : {};
+    updateSets(exercise.id, arr => arr.map((x, j) => j === i ? (becoming ? { ...x, ...wdPatch, done: true, w: fill, r: (x.wu && x.r === '' && fill !== '') ? String(rc.r) : (!x.wu && x.r === '') ? String(sug ? sug.reps : wk.hi) : x.r, d: today(), t: Date.now(), rest } : { ...x, done: false, rest: null, workDuration: undefined }) : x));
+    if (becoming) {
+      const will = day.exercises.every(x2 => { const ss0 = x2.id === exercise.id ? sets.map((x, j) => j === i ? { ...x, done: true } : x) : getSets(st.logs, st.cycle, st.week, x2.id); const w2 = ss0.filter(x => !x.wu); return w2.length > 0 && w2.every(x => x.done); });
+      if (will) setTimeout(() => setSummary(true), 350);
+    }
+    if (becoming) { sw.restart(); setLast({ id: exercise.id, i }); try { if (navigator.vibrate) navigator.vibrate(10); } catch (err) {} } else if (last && last.id === exercise.id && last.i === i) setLast(null);
+  };
+  const nextTarget = (exercise, i) => {
+    const exs = day.exercises, start = Math.max(0, exs.findIndex(x => x.id === exercise.id));
+    for (let k = 0; k < exs.length; k++) {
+      const ex2 = exs[(start + k) % exs.length], ss = getSets(st.logs, st.cycle, st.week, ex2.id);
+      for (let j = 0; j < ss.length; j++) if (!(ex2.id === exercise.id && j === i) && !ss[j].done) return { id: ex2.id, i: j };
+    }
+    return null;
+  };
+  const mainAction = (exercise, i) => {
+    if (cyc.phase === 'work' && cyc.ex === exercise.id && cyc.i === i) {
+      const dur = cyc.finishWork(restOf(exercise), nextTarget(exercise, i));
+      toggleDone(exercise, i, { workDuration: dur, restSoFar: cyc.restSoFar });
+    } else cyc.startWork(exercise.id, i, sw.sec > 0 ? sw.sec : null);
+  };
+  const mainBtn = (exercise, i, sz, fm) => {
+    const working = cyc.phase === 'work' && cyc.ex === exercise.id && cyc.i === i;
+    return (
+      <button id={fm ? 'fmain-' + i : 'main-' + exercise.id + '-' + i} aria-label={working ? 'Завершить подход' : 'Старт подхода'} onClick={() => mainAction(exercise, i)} className={sz + ' rounded-full flex items-center justify-center border-2'} style={{ touchAction: 'manipulation', WebkitTapHighlightColor: 'transparent', background: working ? ACCENT : 'transparent', borderColor: working ? ACCENT : 'var(--border-accent)', color: working ? 'var(--on-accent)' : ACCENT }}>
+        {working ? <span className="pop flex"><Icon n="check" size={fm ? 26 : 24} sw={3} /></span> : <Icon n="play" size={fm ? 22 : 19} />}
+      </button>
+    );
+  };
+  const addSet = id => updateSets(id, a => [...a, { w: a.length && !a[a.length - 1].wu ? a[a.length - 1].w : '', r: '', rir: 2, done: false, d: null, wu: false }]);
+  const delSet = id => updateSets(id, a => a.filter(x => !x.wu).length > 1 && !a[a.length - 1].wu ? a.slice(0, -1) : a);
+  const editNote = (id, note) => setSt(p => ({ ...p, program: p.program.map(d => ({ ...d, exercises: d.exercises.map(x => x.id === id ? { ...x, note } : x) })) }));
+
+  /* Перетаскивание упражнений за иконку ≡ */
+  const calcDrag = () => {
+    const d = dragRef.current;
+    if (!d) return;
+    const dy = d.y + window.scrollY - d.startY;
+    const center = d.rects[d.id] + dy;
+    const others = d.ids.filter(i => i !== d.id);
+    const to = others.filter(i => d.rects[i] != null && d.rects[i] < center).length;
+    d.to = to;
+    setDrag(prev => (prev && prev.id === d.id && prev.dy === dy && prev.to === to) ? prev : { id: d.id, dy, to });
+  };
+  const startDrag = (ev, id) => {
+    ev.preventDefault();
+    try { ev.currentTarget.setPointerCapture(ev.pointerId); } catch (err) {}
+    const ids = day.exercises.map(x => x.id);
+    const rects = {};
+    ids.forEach(i => { const el = cardRefs.current[i]; if (el) { const r = el.getBoundingClientRect(); rects[i] = r.top + window.scrollY + r.height / 2; } });
+    const d = { id, ids, rects, startY: ev.pageY, y: ev.clientY, to: ids.indexOf(id), raf: 0 };
+    dragRef.current = d;
+    const tick = () => {
+      if (dragRef.current !== d) return;
+      if (d.y < 110) window.scrollBy(0, -12); else if (d.y > window.innerHeight - 170) window.scrollBy(0, 12);
+      calcDrag();
+      d.raf = requestAnimationFrame(tick);
+    };
+    calcDrag();
+    d.raf = requestAnimationFrame(tick);
+  };
+  const moveDrag = ev => { const d = dragRef.current; if (!d) return; d.y = ev.clientY; calcDrag(); };
+  const endDrag = () => {
+    const d = dragRef.current;
+    if (!d) return;
+    cancelAnimationFrame(d.raf);
+    dragRef.current = null;
+    const others = d.ids.filter(i => i !== d.id);
+    const order = [...others.slice(0, d.to), d.id, ...others.slice(d.to)];
+    if (order.join() !== d.ids.join()) {
+      setSt(p => ({ ...p, program: p.program.map(x => x.id !== day.id ? x : { ...x, exercises: (() => { const inSub = new Set(order); let k = 0; return x.exercises.map(y => inSub.has(y.id) ? (x.exercises.find(z => z.id === order[k++]) || y) : y); })() }) }));
+    }
+    setDrag(null);
+  };
+  useEffect(() => () => { if (dragRef.current) cancelAnimationFrame(dragRef.current.raf); }, []);
+
+  const applySub = (e, name, mus) => { setSt(p => { const k = lk(p.cycle, p.week, e.id); const cur = p.logs[k] || {}; return { ...p, logs: { ...p.logs, [k]: { ...cur, sets: cur.sets || defaultSets(), sub: { name, mus: mus || null } } } }; }); setSubOpen(null); notify('Замена только на сегодня: ' + name); };
+  const restoreSub = e => { setSt(p => { const k = lk(p.cycle, p.week, e.id); const cur = { ...(p.logs[k] || {}) }; delete cur.sub; return { ...p, logs: { ...p.logs, [k]: cur } }; }); notify('Возвращено: ' + e.name); };
+  const incompleteOf = () => {
+    const out = [];
+    day.exercises.forEach(e => {
+      const ent = st.logs[lk(st.cycle, st.week, e.id)] || {};
+      const ws = getSets(st.logs, st.cycle, st.week, e.id).filter(x => !x.wu);
+      const pl = ws.length, dn = ws.filter(x => x.done).length;
+      if (dn >= Math.min(pl, 4)) return;
+      out.push({ id: e.id, name: ent.sub ? ent.sub.name : e.name, pl, dn, left: pl - dn });
+    });
+    return out;
+  };
+  const finishPress = () => { const l = incompleteOf(); if (l.length === 0) setSummary(true); else setFin(l); };
+  const createMk = (list, date) => {
+    const m = { id: uid(), date, c: st.cycle, w: st.week, dayId: dayFull.id, title: 'Доработка: ' + dayFull.name, items: list.map(x => ({ id: x.id, name: x.name, left: x.left })), created: Date.now(), done: false, doneAt: '' };
+    setSt(p => ({ ...p, makeups: [...(Array.isArray(p.makeups) ? p.makeups : []), m] }));
+    setFin(null); setSummary(true);
+    notify('Доработка перенесена на ' + longDate(date));
+  };
+  const openMk = m => setSt(p => ({ ...p, cycle: m.c, week: m.w, day: m.dayId, mkActive: m.id }));
+  const removeMk = id => { setSt(p => ({ ...p, makeups: (p.makeups || []).filter(m => m.id !== id), mkActive: p.mkActive === id ? null : p.mkActive })); notify('Доработка удалена'); };
+  const pendingMk = (Array.isArray(st.makeups) ? st.makeups : []).filter(m => !m.done).sort((a, b) => a.date.localeCompare(b.date));
+  const ckKey = mk ? 'mk:' + mk.id : st.cycle + '|' + st.week + '|' + day.id;
+  const ci = (st.checkins && st.checkins[ckKey]) || null;
+  const saveCheckin = (vals, skipped) => {
+    setSt(p => {
+      const nx = { ...p, checkins: { ...(p.checkins || {}), [ckKey]: { waterIntake: vals.waterIntake, workoutRating: vals.workoutRating, wellbeing: vals.wellbeing, skipped: !!skipped, date: today(), savedAt: Date.now() } } };
+      if (mk) { nx.makeups = (p.makeups || []).map(m => m.id === mk.id ? { ...m, done: true, doneAt: today() } : m); nx.mkActive = null; }
+      return nx;
+    });
+    setSummary(false);
+    notify(skipped ? 'Тренировка сохранена без опроса' : 'Тренировка сохранена');
+  };
+  const buildSummary = () => {
+    let ton = 0, t0 = Infinity, t1 = 0;
+    const prs = [];
+    day.exercises.forEach(ex => {
+      const k = lk(st.cycle, st.week, ex.id), ent = st.logs[k] || {}, ss = (ent.sets || []).filter(x => x.done);
+      ss.forEach(x => { ton += num(x.w) * num(x.r); if (x.t) { t0 = Math.min(t0, x.t); t1 = Math.max(t1, x.t); } });
+      const curBest = Math.max(0, ...ss.filter(x => !x.wu && num(x.w) > 0 && num(x.r) > 0).map(x => e1rm(num(x.w), num(x.r))));
+      if (ent.sub || curBest <= 0) return;
+      let hist = 0;
+      Object.keys(st.logs).forEach(k2 => { if (k2 === k) return; if (k2.split('|')[2] !== ex.id) return; const e2 = st.logs[k2]; if (!e2 || e2.sub) return; (e2.sets || []).forEach(x => { if (x.done && !x.wu && num(x.w) > 0 && num(x.r) > 0) hist = Math.max(hist, e1rm(num(x.w), num(x.r))); }); });
+      if (hist > 0 && curBest > hist) prs.push({ name: ex.name, e1: Math.round(curBest * 10) / 10, prev: Math.round(hist * 10) / 10 });
+    });
+    let prevTon = 0, prevCycle = 0;
+    for (let pc = st.cycle - 1; pc >= 1 && !prevTon; pc--) {
+      let tt = 0;
+      day.exercises.forEach(ex => (((st.logs[lk(pc, st.week, ex.id)] || {}).sets) || []).forEach(x => { if (x.done) tt += num(x.w) * num(x.r); }));
+      if (tt > 0) { prevTon = tt; prevCycle = pc; }
+    }
+    const mins = t1 > t0 ? Math.round((t1 - t0) / 60000) : 0;
+    return { name: day.name, ton, prevTon, prevCycle, delta: !mk && prevTon > 0 ? ton - prevTon : null, mins, prs };
+  };
+  const copySummary = d => {
+    const L = ['Итог тренировки: ' + d.name + ' (цикл ' + st.cycle + ', неделя ' + st.week + ')'];
+    L.push('Длительность: ' + (d.mins > 0 ? d.mins + ' мин' : 'нет данных') + ' · тоннаж: ' + fmtKg(d.ton) + ' ' + wLab() + '');
+    L.push(d.delta == null ? 'Сравнение: первая запись такой тренировки' : 'К циклу ' + d.prevCycle + ': ' + (d.delta >= 0 ? '+' : '−') + fmtKg(Math.abs(d.delta)) + ' ' + wLab() + '');
+    day.exercises.forEach(ex => {
+      const ent = st.logs[lk(st.cycle, st.week, ex.id)] || {};
+      const ss = (ent.sets || []).filter(x => x.done && !x.wu);
+      if (ss.length) L.push('- ' + (ent.sub ? ent.sub.name + ' (замена вместо ' + ex.name + ')' : ex.name) + ': ' + ss.map(x => fW(num(x.w)) + '×' + fmtN(num(x.r)) + (typeof x.rir === 'number' ? ' (RIR ' + x.rir + ')' : '')).join(', '));
+    });
+    if (ci && !ci.skipped) {
+      const parts = [];
+      if (ci.waterIntake) parts.push('вода: ' + fmtWater(ci.waterIntake));
+      if (ci.workoutRating) parts.push('оценка тренировки: ' + ci.workoutRating + '/5');
+      if (ci.wellbeing) parts.push('самочувствие: ' + ci.wellbeing + '/5 (' + WELL[ci.wellbeing - 1] + ')');
+      if (parts.length) L.push('Опрос после тренировки: ' + parts.join(', '));
+    }
+    L.push(d.prs.length ? 'Новые рекорды e1RM: ' + d.prs.map(r => r.name + ' ' + fW(r.e1) + ' ' + wLab() + ' (было ' + fW(r.prev) + ')').join('; ') : 'Новых рекордов e1RM нет');
+    const text = L.join('\n');
+    try { navigator.clipboard.writeText(text).then(() => notify('Итог скопирован'), () => notify('Не удалось скопировать итог')); } catch (err) { notify('Не удалось скопировать итог'); }
+  };
+  const ctxOf = e => {
+        const sets = getSets(st.logs, st.cycle, st.week, e.id);
+        const ent = st.logs[lk(st.cycle, st.week, e.id)];
+        const sub = ent && ent.sub && ent.sub.name ? ent.sub : null;
+        const dispName = sub ? sub.name : e.name;
+        const sug = sub ? null : suggestion(st.logs, st.cycle, st.week, e);
+        const wIdx = i => sets.slice(0, i).filter(x => !x.wu).length;
+        const wuIdx = i => sets.slice(0, i).filter(x => x.wu).length;
+        const phWkg = (s, i) => { if (s.wu) { const rc = warmRec(sets, sug, i, e.step, lastWorkW(st.logs, e.id)); return rc.w > 0 ? rc.w : 0; } const adj = lowRepAdjust(sets, i, e.step, wk.lo, wUnit()); if (adj != null) return adj; if (!sug) { const pw = sets.slice(0, i).reverse().find(x => !x.wu && num(x.w) > 0); const lw = pw ? num(pw.w) : lastWorkW(st.logs, e.id); return lw > 0 ? lw : 0; } return sug.next > 0 ? sug.next : 0; };
+        const phW = (s, i) => { const k = phWkg(s, i); return k > 0 ? fW(k) : '—'; };
+        const phR = (s, i) => { if (s.wu) return String(warmRec(sets, sug, i, e.step, lastWorkW(st.logs, e.id)).r); if (!sug) return String(wk.hi); return String(sug.reps); };
+        const curIdx = sets.findIndex(x => !x.done);
+        const curW = sets.findIndex(x => !x.wu && !x.done);
+        const fld = (s, i) => s.wu ? 'bg-transparent t-mut border border-transparent' : 'bg-[var(--bg-control)] t-pri border ' + (i === curW ? 'border-[color:var(--border-accent)]' : 'border-transparent');
+        const wk4 = sets.filter(x => !x.wu);
+        const allDone = wk4.length > 0 && wk4.every(x => x.done);
+        return { sets, sug, wIdx, wuIdx, phW, phWkg, phR, curIdx, curW, fld, allDone, sub, dispName };
+  };
+
+  let total = 0, done = 0;
+  day.exercises.forEach(e => { const s = getSets(st.logs, st.cycle, st.week, e.id); const wsets = s.filter(x => !x.wu); total += wsets.length; done += wsets.filter(x => x.done).length; });
+  const pctDone = total ? Math.round(done / total * 100) : 0;
+  const dateLabel = new Date().toLocaleDateString('ru-RU', { weekday: 'short', day: 'numeric', month: 'short' });
+  const closeMenu = () => { setMenu(false); setConfirmNew(false); };
+  const dragOthers = drag ? day.exercises.filter(x => x.id !== drag.id) : [];
+
+  const focusEx = focus ? day.exercises.find(x => x.id === focus) : null;
+  if (focusEx) {
+    const fi = day.exercises.indexOf(focusEx), n = day.exercises.length;
+    const { sets, sug, curIdx, phW, phWkg, phR, fld, wIdx, wuIdx, dispName } = ctxOf(focusEx);
+    const cs = curIdx >= 0 ? sets[curIdx] : null;
+    const adjW = dir => { if (!cs) return; const b = num(cs.w) || phWkg(cs, curIdx); if (wUnit() === 'lbs') { const nl = Math.max(0, Math.round(b * KG_LBS * 2) / 2 + dir * lbsStep(focusEx.step)); setField(focusEx.id, curIdx, { w: nl > 0 ? kgStr(nl / KG_LBS) : '' }); return; } setField(focusEx.id, curIdx, { w: String(Math.max(0, Math.round((b + dir * focusEx.step) * 100) / 100)).replace('.', ',') }); };
+    const adjR = dir => { if (!cs) return; const b = num(cs.r) || num(phR(cs, curIdx)); setField(focusEx.id, curIdx, { r: String(Math.max(0, b + dir)) }); };
+    const q = 'flex-1 h-12 rounded-[var(--radius-control)] bg-[var(--bg-card)] num text-[15px] font-semibold';
+    const nav = 'flex-1 h-12 rounded-[var(--radius-control)] bg-[var(--bg-card)] border border-[color:var(--border-subtle)] text-[15px] font-semibold flex items-center justify-center gap-1.5';
+    return (
+      <div className="space-y-3">
+        <div className="flex items-center gap-2">
+          <button onClick={() => setFocus(null)} className="h-11 px-3.5 rounded-[var(--radius-control)] bg-[var(--bg-card)] border border-[color:var(--border-subtle)] flex items-center gap-1.5 text-[14px] font-semibold"><Icon n="x" size={17} />Выйти</button>
+          <div className="flex-1 text-center text-[13px] t-sec num">Упражнение {fi + 1} из {n}</div>
+        </div>
+        <section className={cardCls + " p-4"}>
+          <h1 className="h1"><button role="button" aria-expanded={!!histOpen[focusEx.id]} aria-label={'История упражнения: ' + dispName} onClick={() => toggleHist(focusEx.id)} className="w-full flex items-center gap-2" style={histBtnStyle}><span className="min-w-0">{dispName}</span><span style={{ color: 'var(--text-muted)', display: 'flex', flexShrink: 0 }}><Icon n="history" size={18} /></span></button></h1>
+          <HistPanel items={histOpen[focusEx.id] !== undefined ? exHistory(st, focusEx, dispName, !!ctxOf(focusEx).sub) : []} open={!!histOpen[focusEx.id]} onClose={() => toggleHist(focusEx.id)} name={dispName} />
+          <div className="mt-2 flex items-center gap-2"><DiscChip on={metaOf(focusEx.id).on} onToggle={() => toggleDisc(focusEx.id)} /></div>
+          {metaOf(focusEx.id).on && <DiscField id={`fdisc-${focusEx.id}`} autoFocus={!metaOf(focusEx.id).text} text={metaOf(focusEx.id).text} onText={t => setMeta(focusEx.id, { sessionNote: t })} />}
+          {sug && (
+            <div className="mt-2">
+              <button onClick={() => setPlanOpen(o => ({ ...o, [focusEx.id]: !o[focusEx.id] }))} aria-expanded={!!planOpen[focusEx.id]} className="num max-w-full truncate h-8 px-3 rounded-full text-[13px] font-semibold flex items-center" style={{ background: 'var(--accent-soft)', color: 'var(--accent)' }}>
+                {'План: ' + fW(sug.next) + ' ' + wLab() + ' × ' + sug.reps + (sug.kind === 'up' ? ' (+' + fW(focusEx.step) + ')' : sug.kind === 'rep' ? ' (+1 повт.)' : ' · ' + sug.label)}
+              </button>
+              {planOpen[focusEx.id] && <div className="text-[12px] t-sec mt-1.5 px-1" role="status">{sug.why}</div>}
+            </div>
+          )}
+          <div className="grid gap-2 mt-4 items-center text-[12px] font-medium t-sec px-1" style={{ gridTemplateColumns: '36px 1fr 1fr 64px 56px' }}>
+            <span>№</span><span className="text-center">{'Вес, ' + wLab()}</span><span className="text-center">Повт.</span><span className="text-center">RIR</span><span />
+          </div>
+          <div className="space-y-2 mt-1.5">
+            {sets.map((s, i) => (
+              <React.Fragment key={i}>
+                {!s.wu && i > 0 && sets[i - 1].wu && <div className="flex items-center gap-2 py-0.5"><div className="h-px flex-1 bg-[var(--border-subtle)]" /><span className="text-[11px] font-medium t-sec">Рабочие подходы</span><div className="h-px flex-1 bg-[var(--border-subtle)]" /></div>}
+                <div className="grid gap-2 items-center" style={{ gridTemplateColumns: '36px 1fr 1fr 64px 56px', opacity: s.done ? 0.72 : 1 }}>
+                  <span className="num text-[15px] font-bold text-center" style={{ color: s.wu ? 'var(--text-muted)' : 'var(--text-primary)' }}>{s.wu ? 'Р' + (wuIdx(i) + 1) : wIdx(i) + 1}</span>
+                  <WInput aria-label={'Вес, подход ' + (i + 1)} id={'fw-' + i} className={'rounded-[var(--radius-control)] h-14 w-full px-3 text-[22px] text-center font-semibold num ' + fld(s, i)} placeholder={phW(s, i)} kg={s.w} onKg={v => setField(focusEx.id, i, { w: v })} />
+                  <input aria-label={'Повторения, подход ' + (i + 1)} id={'fr-' + i} inputMode="numeric" className={'rounded-[var(--radius-control)] h-14 w-full px-3 text-[22px] text-center font-semibold num ' + fld(s, i)} placeholder={phR(s, i)} value={s.r} onFocus={selAll} onChange={ev => setField(focusEx.id, i, { r: ev.target.value.replace(/[^0-9]/g, '') })} />
+                  {s.wu ? <span aria-label="RIR для разминки не нужен" className="h-14 flex items-center justify-center text-[20px] t-mut">—</span> : <input aria-label={'RIR, подход ' + (i + 1)} id={'frir-' + i} inputMode="numeric" maxLength={3} className={'rounded-[var(--radius-control)] h-14 w-full px-1 text-[22px] text-center font-semibold num ' + fld(s, i)} placeholder="—" value={rirText(s.rir)} onFocus={selAll} onChange={ev => setField(focusEx.id, i, { rir: parseRir(ev.target.value) })} />}
+                  {(!s.done && i === curIdx) ? mainBtn(focusEx, i, 'h-14 w-14', true) : <button aria-label="Подход выполнен" aria-pressed={s.done} onClick={() => toggleDone(focusEx, i)} className="h-14 w-14 rounded-full flex items-center justify-center border-2" style={{ background: s.done ? (s.wu ? 'var(--text-muted)' : ACCENT) : 'transparent', borderColor: s.done ? (s.wu ? 'var(--text-muted)' : ACCENT) : (i === sets.findIndex(x => !x.wu && !x.done) ? 'var(--border-accent)' : 'var(--border-subtle)'), color: 'var(--on-accent)' }}>
+                    {s.done && <span className="pop flex"><Icon n="check" size={26} /></span>}
+                  </button>}
+                </div>
+              </React.Fragment>
+            ))}
+          </div>
+          <div className="mt-4 rounded-[var(--radius-control)] bg-[var(--bg-control)] p-3">
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <div className="text-[11px] t-sec text-center mb-1">Вес{cs ? ', подход ' + (curIdx + 1) : ''}</div>
+                <div className="flex gap-2"><button aria-label="Уменьшить вес на шаг" disabled={!cs} onClick={() => adjW(-1)} className={q}>−{stepDisp(focusEx.step)}</button><button aria-label="Увеличить вес на шаг" disabled={!cs} onClick={() => adjW(1)} className={q}>+{stepDisp(focusEx.step)}</button></div>
+              </div>
+              <div>
+                <div className="text-[11px] t-sec text-center mb-1">Повторы</div>
+                <div className="flex gap-2"><button aria-label="Минус один повтор" disabled={!cs} onClick={() => adjR(-1)} className={q}>−1</button><button aria-label="Плюс один повтор" disabled={!cs} onClick={() => adjR(1)} className={q}>+1</button></div>
+              </div>
+            </div>
+            {!cs && <div className="text-[12px] t-sec text-center mt-2">Все подходы закрыты</div>}
+          </div>
+        </section>
+        <div className="flex gap-2">
+          <button disabled={fi <= 0} onClick={() => setFocus(day.exercises[fi - 1].id)} className={nav}><Icon n="arrowl" size={18} />Пред.</button>
+          <button disabled={fi >= n - 1} onClick={() => setFocus(day.exercises[fi + 1].id)} className={nav}>След.<Icon n="arrowr" size={18} /></button>
+        </div>
+        {summary && <SummarySheet d={buildSummary()} ci={ci} onClose={() => setSummary(false)} onCopy={() => copySummary(buildSummary())} onSave={v => saveCheckin(v, false)} onSkip={() => saveCheckin({ waterIntake: null, workoutRating: null, wellbeing: null }, true)} />}
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-3">
+      {/* Шапка: цикл и неделя в одной строке */}
+      <div className="relative z-30">
+        <button onClick={() => (menu ? closeMenu() : setMenu(true))} aria-haspopup="true" aria-expanded={menu} className="w-full h-12 rounded-[var(--radius-control)] bg-[var(--bg-card)] pl-3.5 pr-3 flex items-center gap-2.5 text-left">
+          <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ background: wk.color }} />
+          <span className="min-w-0 truncate text-[16px] font-semibold">Цикл {st.cycle} · Неделя {st.week}</span>
+          <span className="text-[14px] font-medium shrink-0" style={{ color: wk.color }}>{wk.name}</span>
+          <span className="ml-auto t-sec shrink-0"><Icon n="chevd" size={18} /></span>
+        </button>
+        {menu && (
+          <>
+            <button aria-label="Закрыть меню" className="fixed inset-0 z-20 cursor-default" onClick={closeMenu} />
+            <div className="absolute left-0 right-0 top-14 z-30 rounded-[var(--radius-card)] glass ring-1 ring-[color:var(--border-subtle)] p-2 shadow-[0_20px_50px_var(--shadow)]">
+              <div className="flex items-center gap-2 p-1">
+                <button aria-label="Предыдущий цикл" disabled={st.cycle <= 1} onClick={() => setSt(p => ({ ...p, cycle: p.cycle - 1 }))} className="w-11 h-11 rounded-[var(--radius-control)] bg-[var(--bg-control)] flex items-center justify-center"><Icon n="left" size={20} /></button>
+                <div className="flex-1 text-center leading-tight">
+                  <div className="text-[11px] font-medium t-sec">Цикл</div>
+                  <div className="num text-[20px] font-bold">{st.cycle}<span className="t-mut text-[14px] font-medium"> / {st.maxCycle}</span></div>
+                </div>
+                <button aria-label="Следующий цикл" disabled={st.cycle >= st.maxCycle} onClick={() => setSt(p => ({ ...p, cycle: p.cycle + 1 }))} className="w-11 h-11 rounded-[var(--radius-control)] bg-[var(--bg-control)] flex items-center justify-center"><Icon n="right" size={20} /></button>
+              </div>
+              <div className="mt-1 space-y-1">
+                {WEEKS.map(w => {
+                  const on = w.n === st.week;
+                  return (
+                    <button key={w.n} onClick={() => { setSt(p => ({ ...p, week: w.n })); closeMenu(); }} className="w-full h-12 rounded-[var(--radius-control)] px-3 flex items-center gap-3 text-left" style={{ background: on ? 'var(--accent-soft)' : 'transparent' }}>
+                      <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ background: w.color }} />
+                      <span className="text-[15px] font-semibold flex-1 min-w-0 truncate">Неделя {w.n} · {w.name}</span>
+                      <span className="num text-[13px] t-sec shrink-0">{w.lo}–{w.hi} повт.</span>
+                      <span className="w-5 shrink-0" style={{ color: w.color }}>{on && <Icon n="check" size={18} sw={3} />}</span>
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="h-px bg-[var(--border-subtle)] my-1.5" />
+              <div className="px-1 pb-1">
+                <div className="px-2 pb-1 text-[12px] t-mut">Единицы измерения</div>
+                <UnitsSwitch st={st} setSt={setSt} />
+              </div>
+              <div className="h-px bg-[var(--border-subtle)] my-1.5" />
+              <div className="px-3 pb-1 text-[12px] t-mut num">{(() => { const a = planStart(st, st.cycle, st.week); return 'План недели: ' + shortDate(a) + ' – ' + shortDate(addDays(a, 6)); })()}</div>
+              <button onClick={() => { setSt(p => shiftWeek(p)); notify('Неделя сдвинута на 7 дней'); closeMenu(); }} className="w-full h-11 rounded-[var(--radius-control)] px-3 flex items-center gap-3 text-[14px] font-medium" style={{ color: 'var(--text-primary)', touchAction: 'manipulation' }}>
+                <Icon n="cal" size={18} />Сдвинуть неделю на +7 дней
+              </button>
+              <button onClick={() => { if (!confirmNew) { setConfirmNew(true); return; } setSt(p => ({ ...p, cycle: p.maxCycle + 1, maxCycle: p.maxCycle + 1, week: 1 })); closeMenu(); }} className="w-full h-11 rounded-[var(--radius-control)] px-3 flex items-center gap-3 text-[14px] font-medium" style={{ color: confirmNew ? 'var(--accent)' : 'var(--text-primary)' }}>
+                <Icon n="plus" size={18} />{confirmNew ? 'Нажмите ещё раз: начать цикл ' + (st.maxCycle + 1) : 'Начать новый цикл'}
+              </button>
+            </div>
+          </>
+        )}
+      </div>
+
+      {/* День */}
+      <div className="seg p-1 flex gap-1">
+        {st.program.map(d => (
+          <button key={d.id} onClick={() => setSt(p => ({ ...p, day: d.id, mkActive: null }))} className={'flex-1 h-10 rounded-[var(--radius-control)] text-[14px] font-semibold px-1 truncate ' + (d.id === day.id ? 'seg-on' : 'seg-off')}>{d.name}</button>
+        ))}
+      </div>
+
+      {mk && (
+        <div className={cardCls + " px-4 py-3 flex items-center gap-3"} style={{ border: '1px solid var(--border-accent)' }}>
+          <div className="min-w-0 flex-1">
+            <div className="text-[12px] t-sec">Доработка · Ц{mk.c}·Н{mk.w}</div>
+            <div className="text-[15px] font-semibold truncate">{dayFull.name}: {mk.items.length} {plural(mk.items.length, 'упражнение', 'упражнения', 'упражнений')}</div>
+          </div>
+          <button onClick={() => setSt(p => ({ ...p, mkActive: null }))} className="shrink-0 h-9 px-3 rounded-[var(--radius-control)] bg-[var(--bg-control)] t-sec text-[13px] font-semibold">Выйти</button>
+        </div>
+      )}
+      {!mk && pendingMk.length > 0 && (
+        <div className={cardCls + " px-4 py-3"}>
+          <div className="text-[13px] font-semibold">Доработки</div>
+          <div className="divide-y divide-[color:var(--border-subtle)]">
+            {pendingMk.map(m => {
+              const t0 = today(), when = m.date === t0 ? 'сегодня' : m.date === addDays(t0, 1) ? 'завтра' : m.date < t0 ? 'с ' + longDate(m.date) : longDate(m.date);
+              return (
+                <div key={m.id} className="py-2.5 flex items-center gap-2">
+                  <div className="min-w-0 flex-1">
+                    <div className="text-[14px] font-medium truncate">{m.title}</div>
+                    <div className="text-[12px] t-sec truncate"><span className="num">{when}</span> · {m.items.map(it => it.name + ' ×' + it.left).join(', ')}</div>
+                  </div>
+                  <button onClick={() => openMk(m)} className="shrink-0 h-9 px-3 rounded-full text-[13px] font-semibold" style={{ background: 'var(--accent-soft)', color: 'var(--accent)', border: '1px solid var(--border-accent)' }}>Открыть</button>
+                  <button aria-label="Удалить доработку" onClick={() => removeMk(m.id)} className="shrink-0 w-9 h-9 rounded-[var(--radius-control)] bg-[var(--bg-control)] flex items-center justify-center" style={{ color: 'var(--danger)' }}><Icon n="trash" size={16} sw={1.75} /></button>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* Компактный прогресс */}
+      <div className={cardCls + " px-4 py-3"}>
+        <div className="flex items-baseline justify-between gap-3">
+          <div className="text-[13px] t-sec min-w-0 truncate">{dateLabel} · цель {wk.lo}–{wk.hi} повт.</div>
+          {total > 0 && done === total && <button onClick={() => setSummary(true)} className="shrink-0 h-8 px-3 rounded-full text-[13px] font-semibold" style={{ background: 'var(--accent-soft)', color: 'var(--accent)', border: '1px solid var(--border-accent)' }}>{ci ? 'Итоги' : 'Завершить'}</button>}
+          <div className="num shrink-0">
+            <span className="text-[20px] font-bold">{done}</span><span className="t-mut text-[14px]"> / {total}</span>
+            <span className="text-[13px] font-semibold ml-2" style={{ color: ACCENT }}>{pctDone}%</span>
+          </div>
+        </div>
+        <div className="h-2 rounded-full bg-[var(--border-subtle)] mt-2 overflow-hidden" role="progressbar" aria-valuemin={0} aria-valuemax={total} aria-valuenow={done} aria-label="Выполнено рабочих подходов">
+          <div className="h-full rounded-full" style={{ width: pctDone + '%', background: ACCENT, transition: 'width .4s ease' }} />
+        </div>
+      </div>
+
+      {/* Упражнения */}
+      {day.exercises.length === 0 && <div className={cardCls + " p-6 text-center t-sec"}>В этом дне пока нет упражнений. Добавьте их во вкладке «Программа».</div>}
+      {day.exercises.map(e => {
+        const { sets, sug, wIdx, wuIdx, phW, phR, curIdx, curW, fld, allDone, sub, dispName } = ctxOf(e);
+        const isCol = allDone && !!col[e.id];
+        const isDrag = !!drag && drag.id === e.id;
+        const tgt = drag && !isDrag ? dragOthers[drag.to] : null;
+        const showTop = !!tgt && tgt.id === e.id;
+        const showBottom = !!drag && !isDrag && drag.to === dragOthers.length && dragOthers.length > 0 && dragOthers[dragOthers.length - 1].id === e.id;
+        return (
+          <section key={e.id} ref={el => { cardRefs.current[e.id] = el; }} className={cardCls + " p-4 relative"} style={isDrag ? { transform: `translateY(${drag.dy}px) scale(1.015)`, zIndex: 25, boxShadow: '0 18px 40px var(--shadow)', borderColor: ACCENT, transition: 'none' } : undefined}>
+            {showTop && <div className="absolute -top-2 left-4 right-4 h-1 rounded-full pointer-events-none" style={{ background: ACCENT }} />}
+            {showBottom && <div className="absolute -bottom-2 left-4 right-4 h-1 rounded-full pointer-events-none" style={{ background: ACCENT }} />}
+            <div className="flex items-center gap-1">
+              <button aria-label="Перетащить упражнение, чтобы изменить порядок" onPointerDown={ev => startDrag(ev, e.id)} onPointerMove={moveDrag} onPointerUp={endDrag} onPointerCancel={endDrag} className="w-9 h-10 -ml-2 flex items-center justify-center t-mut shrink-0" style={{ touchAction: 'none', cursor: 'grab', userSelect: 'none' }}><Icon n="grip" size={20} /></button>
+              <h2 className="flex-1 min-w-0 text-[18px] font-semibold leading-snug"><button role="button" aria-expanded={!!histOpen[e.id]} aria-label={'История упражнения: ' + dispName} onClick={() => toggleHist(e.id)} className="w-full flex items-center gap-1.5" style={histBtnStyle}><span className="min-w-0">{dispName}</span><span style={{ color: 'var(--text-muted)', display: 'flex', flexShrink: 0 }}><Icon n="history" size={15} /></span></button></h2>
+              {allDone && <span className="shrink-0 flex items-center gap-1 text-[12px] font-semibold px-2.5 py-1 rounded-full" style={{ background: 'var(--accent-soft)', color: 'var(--accent)' }}><Icon n="check" size={13} sw={3} />Готово</span>}
+              <span className="shrink-0 num text-[12px] font-semibold px-2.5 py-1 rounded-full bg-[var(--border-subtle)] t-sec">+{fW(e.step)}<span className="u">{wLab()}</span></span>
+              <button aria-label="Режим одного упражнения" onClick={() => setFocus(e.id)} className="shrink-0 w-9 h-9 rounded-[var(--radius-control)] bg-[var(--bg-control)] t-sec flex items-center justify-center"><Icon n="expand" size={17} /></button>
+              {allDone && <button aria-label={isCol ? 'Развернуть упражнение' : 'Свернуть упражнение'} aria-expanded={!isCol} onClick={() => setCol(c => ({ ...c, [e.id]: !c[e.id] }))} className="shrink-0 w-9 h-9 rounded-[var(--radius-control)] bg-[var(--bg-control)] t-sec flex items-center justify-center"><span style={{ display: 'flex', transform: isCol ? 'none' : 'rotate(180deg)' }}><Icon n="chevd" size={18} /></span></button>}
+            </div>
+            <HistPanel items={histOpen[e.id] !== undefined ? exHistory(st, e, dispName, !!sub) : []} open={!!histOpen[e.id]} onClose={() => toggleHist(e.id)} name={dispName} />
+            <div className={'fold' + (!isCol ? ' open' : '')} aria-hidden={isCol}><div className="fold-in">
+            <div className="mt-1 flex items-center gap-2 flex-wrap">
+              {sub ? (
+                <>
+                  <span className="text-[12px] font-semibold px-2.5 py-1 rounded-full" style={{ background: 'var(--accent-soft)', color: 'var(--accent)' }}>Замена на сегодня</span>
+                  <button onClick={() => restoreSub(e)} className="h-8 px-3 rounded-full text-[12px] font-semibold bg-[var(--bg-control)] t-sec min-w-0 max-w-full truncate">Вернуть исходное: {e.name}</button>
+                </>
+              ) : (
+                <button onClick={() => setSubOpen(o => o === e.id ? null : e.id)} aria-expanded={subOpen === e.id} className="h-8 flex items-center gap-1 text-[12px] font-semibold t-mut"><Icon n="swap" size={13} />Заменить сегодня</button>
+              )}
+            </div>
+            {subOpen === e.id && !sub && <SubPanel ex={e} onPick={(n, m) => applySub(e, n, m)} onClose={() => setSubOpen(null)} />}
+            {sug && (
+              <div className="mt-1">
+                <button onClick={() => setPlanOpen(o => ({ ...o, [e.id]: !o[e.id] }))} aria-expanded={!!planOpen[e.id]} className="num max-w-full truncate h-8 px-3 rounded-full text-[13px] font-semibold flex items-center" style={{ background: 'var(--accent-soft)', color: 'var(--accent)' }}>
+                  {'План: ' + fW(sug.next) + ' ' + wLab() + ' × ' + sug.reps + (sug.kind === 'up' ? ' (+' + fW(e.step) + ')' : sug.kind === 'rep' ? ' (+1 повт.)' : ' · ' + sug.label)}
+                </button>
+                {planOpen[e.id] && <div className="text-[12px] t-sec mt-1.5 px-1" role="status">{sug.why}</div>}
+              </div>
+            )}
+            <div className="mt-1.5 flex items-center gap-2">
+            {(e.note || noteOpen[e.id]) ? (
+              <input autoFocus={!e.note} aria-label="Заметка к настройке тренажёра" id={`note-${e.id}`} className="flex-1 min-w-0 h-9 rounded-[var(--radius-control)] bg-[var(--bg-control)] px-3 text-[13px] t-pri border border-transparent focus:border-[color:var(--border-subtle)]" placeholder="Добавить заметку о настройке…" value={e.note || ''} onChange={ev => editNote(e.id, ev.target.value)} onBlur={() => { if (!e.note) setNoteOpen(o => ({ ...o, [e.id]: false })); }} />
+            ) : (
+              <button onClick={() => setNoteOpen(o => ({ ...o, [e.id]: true }))} className="h-8 flex items-center gap-1 text-[12px] font-semibold t-mut"><Icon n="plus" size={13} sw={2.4} />Заметка / настройки тренажёра</button>
+            )}
+            <span className="flex-1" style={{ display: (e.note || noteOpen[e.id]) ? 'none' : 'block' }} />
+            <DiscChip on={metaOf(e.id).on} onToggle={() => toggleDisc(e.id)} />
+            </div>
+            {metaOf(e.id).on && <DiscField id={`disc-${e.id}`} autoFocus={!metaOf(e.id).text} text={metaOf(e.id).text} onText={t => setMeta(e.id, { sessionNote: t })} />}
+            {sug && sug.hit && (
+              <div className="mt-2 rounded-[var(--radius-control)] p-3 flex gap-3" style={{ background: 'var(--accent-soft)' }}>
+                <span style={{ color: ACCENT }} className="mt-0.5"><Icon n="trend" size={20} /></span>
+                <div className="text-[14px] leading-snug">
+                  <div className="font-semibold">Цель прошлого цикла выполнена: рекомендуем +{fW(e.step)}<span className="u">{wLab()}</span></div>
+                  <div className="t-sec num">Цикл {sug.cycle}: {fW(sug.base)}<span className="u">{wLab()}</span> → сегодня {fW(sug.next)}<span className="u">{wLab()}</span></div>
+                </div>
+              </div>
+            )}
+            {sug && !sug.hit && sug.sets.length > 0 && (
+              <div className="mt-2 rounded-[var(--radius-control)] p-3 bg-[var(--bg-control)] text-[13px] leading-snug t-sec">
+                <span className="num">Цикл {sug.cycle}: {sug.sets.map(s => fW(num(s.w)) + '×' + fmtN(num(s.r))).join(' · ')}</span>
+                <div className="t-sec mt-0.5">Для прибавки веса нужно {sug.hi} повт. во всех рабочих подходах.</div>
+              </div>
+            )}
+            <div className="grid gap-2 mt-3 items-center text-[12px] font-medium t-sec px-1" style={{ gridTemplateColumns: '32px 1fr 1fr 56px 48px' }}>
+              <span>№</span><span className="text-center">{'Вес, ' + wLab()}</span><span className="text-center">Повт.</span><span className="text-center">RIR</span><span />
+            </div>
+            <div className="space-y-2 mt-1.5">
+              {sets.map((s, i) => (
+                <React.Fragment key={i}>
+                  {!s.wu && i > 0 && sets[i - 1].wu && <div className="flex items-center gap-2 py-0.5"><div className="h-px flex-1 bg-[var(--border-subtle)]" /><span className="text-[11px] font-medium t-sec">Рабочие подходы</span><div className="h-px flex-1 bg-[var(--border-subtle)]" /></div>}
+                  {i === 0 && s.done && s.rest > 0 && <RestChip sec={s.rest} label="Отдых перед упражнением" />}
+                  <div className={'grid gap-2 items-center' + (s.wu ? '' : '')} style={{ gridTemplateColumns: '32px 1fr 1fr 56px 48px' }}>
+                    <span aria-label={s.wu ? 'Разминочный подход ' + (wuIdx(i) + 1) : 'Рабочий подход ' + (wIdx(i) + 1)} className="num text-[14px] font-bold text-center" style={{ color: s.wu ? 'var(--text-muted)' : 'var(--text-primary)', opacity: s.done ? 0.72 : 1 }}>{s.wu ? 'Р' + (wuIdx(i) + 1) : wIdx(i) + 1}</span>
+                    <WInput aria-label={`Вес, подход ${i + 1}`} id={`w-${e.id}-${i}`} className={'rounded-[var(--radius-control)] h-12 w-full px-3 text-[17px] text-center font-semibold num ' + fld(s, i)} style={{ opacity: s.done ? 0.72 : 1 }} placeholder={phW(s, i)} kg={s.w} onKg={v => setField(e.id, i, { w: v })} />
+                    <input aria-label={`Повторения, подход ${i + 1}`} id={`r-${e.id}-${i}`} inputMode="numeric" className={'rounded-[var(--radius-control)] h-12 w-full px-3 text-[17px] text-center font-semibold num ' + fld(s, i)} style={{ opacity: s.done ? 0.72 : 1 }} placeholder={phR(s, i)} value={s.r} onFocus={selAll} onChange={ev => setField(e.id, i, { r: ev.target.value.replace(/[^0-9]/g, '') })} />
+                    {s.wu ? <span aria-label="RIR для разминки не нужен" className="h-12 flex items-center justify-center text-[18px] t-mut">—</span> : <input aria-label={`RIR, подход ${i + 1}`} id={`rir-${e.id}-${i}`} inputMode="numeric" maxLength={3} className={'rounded-[var(--radius-control)] h-12 w-full px-1 text-[18px] text-center font-semibold num ' + fld(s, i)} style={{ opacity: s.done ? 0.72 : 1 }} placeholder="—" value={rirText(s.rir)} onFocus={selAll} onChange={ev => setField(e.id, i, { rir: parseRir(ev.target.value) })} />}
+                    {(!s.done && i === curIdx) ? mainBtn(e, i, 'h-12 w-12', false) : <button aria-label="Подход выполнен" aria-pressed={s.done} onClick={() => toggleDone(e, i)} className="h-12 w-12 rounded-full flex items-center justify-center border-2" style={{ background: s.done ? (s.wu ? 'var(--text-muted)' : ACCENT) : 'transparent', borderColor: s.done ? (s.wu ? 'var(--text-muted)' : ACCENT) : (i === curW ? 'var(--border-accent)' : 'var(--border-subtle)'), color: 'var(--on-accent)' }}>
+                      {s.done && <span className="pop flex"><Icon n="check" size={24} sw={3} /></span>}
+                    </button>}
+                  </div>
+                  {(() => {
+                    const nxt = sets[i + 1];
+                    if (nxt && nxt.done && nxt.rest > 0) return <RestChip sec={nxt.rest} />;
+                    if (last && last.id === e.id && last.i === i && s.done && (sw.sec > 0 || sw.running) && !(nxt && nxt.done)) return <RestChip sec={sw.sec} live running={sw.running} color={ACCENT} label={i < sets.length - 1 ? 'Отдых' : 'Отдых до следующего'} />;
+                    return null;
+                  })()}
+                </React.Fragment>
+              ))}
+            </div>
+            <div className="flex gap-2 mt-3">
+              <button onClick={() => addSet(e.id)} className="flex-1 h-11 rounded-[var(--radius-control)] bg-[var(--bg-control)] text-[15px] font-semibold flex items-center justify-center gap-1.5"><Icon n="plus" size={17} />Подход</button>
+              <button onClick={() => delSet(e.id)} disabled={sets.filter(x => !x.wu).length <= 1} aria-label="Убрать последний рабочий подход" className="h-11 w-14 rounded-[var(--radius-control)] bg-[var(--bg-control)] flex items-center justify-center"><Icon n="minus" size={18} /></button>
+            </div>
+            </div></div>
+          </section>
+        );
+      })}
+      {day.exercises.length > 0 && <button onClick={finishPress} className="w-full h-12 rounded-[var(--radius-control)] font-semibold text-[15px] bg-[var(--bg-card)]" style={{ border: '1px solid var(--border-accent)', color: 'var(--accent)' }}>Закончить тренировку</button>}
+      {fin && <FinishDialog list={fin} busy={pendingMk.map(m => m.date)} onClose={() => setFin(null)} onNoTransfer={() => { setFin(null); setSummary(true); }} onPick={d => createMk(fin, d)} />}
+      {summary && <SummarySheet d={buildSummary()} ci={ci} onClose={() => setSummary(false)} onCopy={() => copySummary(buildSummary())} onSave={v => saveCheckin(v, false)} onSkip={() => saveCheckin({ waterIntake: null, workoutRating: null, wellbeing: null }, true)} />}
+      <h1 className="sr-only">Дневник тренировок</h1>
+    </div>
+  );
+}
+
+/* ---------- Вкладка «Программа» ---------- */
+function ProgramTab({ st, setSt }) {
+  const [confirm, setConfirm] = useState(false);
+  useEffect(() => { if (!confirm) return; const t = setTimeout(() => setConfirm(false), 4000); return () => clearTimeout(t); }, [confirm]);
+  const editEx = (dayId, id, patch) => setSt(p => ({ ...p, program: p.program.map(d => d.id !== dayId ? d : { ...d, exercises: d.exercises.map(e => e.id === id ? { ...e, ...patch } : e) }) }));
+  const delEx = (dayId, id) => setSt(p => ({ ...p, program: p.program.map(d => d.id !== dayId ? d : { ...d, exercises: d.exercises.filter(e => e.id !== id) }) }));
+  const addEx = dayId => setSt(p => ({ ...p, program: p.program.map(d => d.id !== dayId ? d : { ...d, exercises: [...d.exercises, ex('x' + uid(), 'Новое упражнение', 2.5)] }) }));
+  const editDay = (dayId, name) => setSt(p => ({ ...p, program: p.program.map(d => d.id === dayId ? { ...d, name } : d) }));
+  return (
+    <div className="space-y-3">
+      <div className="pt-2">
+        <div className="text-[13px] t-sec">Сплит из 3 дней</div>
+        <h1 className="h1">Программа</h1>
+      </div>
+      <section className={cardCls + " p-4"}>
+        <h2 className="text-[17px] font-semibold">Единицы измерения</h2>
+        <div className="text-[12px] t-sec mb-3">Данные всегда хранятся в кг и мл, переключатель меняет только показ и ввод.</div>
+        <UnitsSwitch st={st} setSt={setSt} />
+      </section>
+      {st.program.map(d => (
+        <section key={d.id} className={cardCls + " p-4 space-y-3"}>
+          <input aria-label="Название дня" id={`dn-${d.id}`} className="bg-transparent text-[22px] font-bold w-full border-b border-[color:var(--border-subtle)] pb-2 focus:border-[color:var(--border-subtle)]" value={d.name} onChange={e => editDay(d.id, e.target.value)} />
+          {d.exercises.map(e => (
+            <div key={e.id} className="bg-[var(--bg-control)] rounded-[var(--radius-control)] p-3 space-y-2">
+              <textarea rows={1} aria-label="Название упражнения" id={`en-${e.id}`} className="bg-transparent w-full text-[16px] font-medium leading-snug resize-none" style={{ fieldSizing: 'content' }} value={e.name} onChange={ev => editEx(d.id, e.id, { name: ev.target.value.replace(/\n/g, ' ') })} />
+              <input aria-label="Заметка к настройке тренажёра" id={`pn-${e.id}`} className="w-full h-9 rounded-[var(--radius-control)] bg-[var(--bg-control)] px-3 text-[13px] t-pri" placeholder="Добавить заметку о настройке…" value={e.note || ''} onChange={ev => editEx(d.id, e.id, { note: ev.target.value })} />
+              <div className="flex items-center gap-2">
+                <span className="text-[12px] font-medium t-sec mr-auto">Шаг прогрессии</span>
+                <button aria-label="Уменьшить шаг" onClick={() => editEx(d.id, e.id, { step: stepAdj(e.step, -1) })} className="w-10 h-10 rounded-[var(--radius-control)] bg-[var(--bg-control)] flex items-center justify-center"><Icon n="minus" size={16} /></button>
+                <span className="num w-16 text-center text-[17px] font-semibold">+{fW(e.step)}</span>
+                <button aria-label="Увеличить шаг" onClick={() => editEx(d.id, e.id, { step: stepAdj(e.step, 1) })} className="w-10 h-10 rounded-[var(--radius-control)] bg-[var(--bg-control)] flex items-center justify-center"><Icon n="plus" size={16} /></button>
+                <button aria-label="Удалить упражнение" onClick={() => delEx(d.id, e.id)} className="w-10 h-10 rounded-[var(--radius-control)] bg-[var(--danger-soft)] flex items-center justify-center text-[color:var(--danger)]"><Icon n="trash" size={17} /></button>
+              </div>
+              <div className="flex items-center gap-2">
+                <span className="text-[12px] font-medium t-sec mr-auto">Отдых между подходами, с</span>
+                <input aria-label="Отдых между подходами, секунд" id={`rs-${e.id}`} inputMode="numeric" maxLength={3} className="w-20 h-10 rounded-[var(--radius-control)] bg-[var(--bg-card)] text-center num text-[16px] font-semibold" placeholder={String(DEFAULT_REST)} value={e.restSec == null ? '' : e.restSec} onFocus={selAll} onChange={ev => editEx(d.id, e.id, { restSec: ev.target.value.replace(/[^0-9]/g, '').slice(0, 3) })} />
+              </div>
+            </div>
+          ))}
+          <button onClick={() => addEx(d.id)} className="w-full h-12 rounded-[var(--radius-control)] border border-dashed border-[color:var(--border-subtle)] text-[15px] font-semibold t-pri flex items-center justify-center gap-2"><Icon n="plus" size={18} />Добавить упражнение</button>
+        </section>
+      ))}
+      <section className={cardCls + " p-4"}>
+        <div className="text-[15px] font-semibold">Данные</div>
+        <p className="text-[13px] t-sec mt-1">Всё хранится в этом браузере. Сброс удалит тренировки, заметки и настройки без возможности вернуть.</p>
+        <button onClick={() => { if (!confirm) { setConfirm(true); return; } setSt(defaultState()); setConfirm(false); notify('Данные сброшены'); }} className="mt-3 w-full h-12 rounded-[var(--radius-control)] font-semibold" style={confirm ? { background: 'var(--danger)', color: 'var(--on-accent)', transition: 'background-color var(--dur) var(--ease), color var(--dur) var(--ease)' } : { background: 'var(--danger-soft)', color: 'var(--danger)', transition: 'background-color var(--dur) var(--ease), color var(--dur) var(--ease)' }}>{confirm ? 'Нажмите ещё раз: удалить всё' : 'Сбросить все данные'}</button>
+        {confirm && <button onClick={() => setConfirm(false)} className="mt-2 w-full h-10 text-[14px] font-medium t-sec">Отмена</button>}
+      </section>
+    </div>
+  );
+}
+
+/* ---------- Вкладка «Вне зала» ---------- */
+function OutTab({ st, setSt }) {
+  const [tag, setTag] = useState('sauna');
+  const [date, setDate] = useState(today());
+  const [amount, setAmount] = useState('');
+  const [text, setText] = useState('');
+  const t = TAGS.find(x => x.id === tag);
+  const add = () => {
+    if (!amount.trim() && !text.trim()) return;
+    setSt(p => ({ ...p, notes: [{ id: uid(), tag, date: date || today(), amount: amount.trim(), text: text.trim() }, ...p.notes] }));
+    setAmount(''); setText('');
+  };
+  const sorted = [...st.notes].sort((a, b) => b.date.localeCompare(a.date));
+  return (
+    <div className="space-y-3">
+      <div className="pt-2">
+        <div className="text-[13px] t-sec">Восстановление и быт</div>
+        <h1 className="h1">Вне зала</h1>
+      </div>
+      <section className={cardCls + " p-4 space-y-3"}>
+        <div className="flex flex-wrap gap-2">
+          {TAGS.map(x => {
+            const on = x.id === tag;
+            return (
+              <button key={x.id} onClick={() => setTag(x.id)} className="h-11 px-3.5 rounded-full flex items-center gap-2 text-[14px] font-semibold border" style={{ background: on ? 'var(--accent-soft)' : 'var(--bg-control)', borderColor: on ? 'var(--border-accent)' : 'transparent', color: on ? 'var(--accent)' : 'var(--text-secondary)' }}>
+                <Icon n={x.icon} size={17} />{x.name}
+              </button>
+            );
+          })}
+        </div>
+        <div className="grid grid-cols-2 gap-2">
+          <input aria-label="Дата" id="note-date" type="date" className={fieldCls + " num"} value={date} onChange={e => setDate(e.target.value)} />
+          <input aria-label="Длительность или объем" id="note-amount" className={fieldCls} placeholder={t.ph} value={amount} onChange={e => setAmount(e.target.value)} />
+        </div>
+        <textarea aria-label="Комментарий" id="note-text" rows={3} className="bg-[var(--bg-control)] rounded-[var(--radius-control)] w-full p-3 text-[16px] resize-none border border-transparent focus:border-[color:var(--border-subtle)]" placeholder="Комментарий: как прошло, как себя чувствуете" value={text} onChange={e => setText(e.target.value)} />
+        <button onClick={add} className="w-full h-13 py-3.5 rounded-[var(--radius-control)] font-semibold text-[16px] t-pri bg-[var(--bg-control)] ring-1 ring-[color:var(--border-accent)] flex items-center justify-center gap-2"><span style={{ color: ACCENT }} className="flex"><Icon n="plus" size={19} sw={2.6} /></span>Добавить заметку</button>
+      </section>
+      {sorted.length === 0 && <div className="text-center t-sec text-[14px] py-6">Заметок пока нет. Запишите баню, сон или домашний турник, и они попадут в отчёт для AI-тренера.</div>}
+      <div className="space-y-2">
+        {sorted.map(n => {
+          const tg = TAGS.find(x => x.id === n.tag) || TAGS[0];
+          return (
+            <div key={n.id} className={cardCls + " p-4 flex gap-3"}>
+              <span className="w-11 h-11 rounded-[var(--radius-control)] flex items-center justify-center shrink-0" style={{ background: 'var(--accent-soft)', color: tg.color }}><Icon n={tg.icon} size={21} /></span>
+              <div className="min-w-0 flex-1">
+                <div className="flex items-baseline justify-between gap-2">
+                  <span className="font-semibold text-[16px]">{tg.name}</span>
+                  <span className="num text-[12px] t-sec shrink-0">{ruDate(n.date)}</span>
+                </div>
+                {n.amount && <div className="text-[15px] font-medium" style={{ color: tg.color }}>{n.amount}</div>}
+                {n.text && <div className="text-[14px] t-sec mt-0.5 break-words">{n.text}</div>}
+              </div>
+              <button aria-label="Удалить заметку" onClick={() => setSt(p => ({ ...p, notes: p.notes.filter(x => x.id !== n.id) }))} className="self-start w-9 h-9 rounded-[var(--radius-control)] bg-[var(--danger-soft)] flex items-center justify-center text-[color:var(--danger)] shrink-0"><Icon n="trash" size={16} /></button>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+/* ---------- Вкладка «Аналитика» ---------- */
+const PERIODS = [['day', 'День'], ['week', 'Неделя'], ['month', 'Месяц'], ['cycle', 'Цикл']];
+const shortK = n => n >= 1000 ? (n / 1000).toFixed(1).replace('.', ',') + 'k' : String(Math.round(n));
+
+function BarsChart({ cur, prev, hasPrev }) {
+  const max = Math.max(1, ...cur, ...(hasPrev ? prev : [0]));
+  const H = 96, base = 116, gw = 320 / 3;
+  return (
+    <svg viewBox="0 0 320 140" className="w-full" role="img" aria-label="Тоннаж по неделям: текущий и прошлый цикл">
+      <line x1="0" y1={base} x2="320" y2={base} strokeWidth="1" style={{ stroke: 'var(--border-subtle)' }} />
+      {WEEKS.map((w, i) => {
+        const cx = gw * i + gw / 2;
+        const hc = cur[i] / max * H, hp = prev[i] / max * H;
+        return (
+          <g key={i}>
+            {hasPrev && <rect x={cx - 38} y={base - hp} width="34" height={Math.max(hp, 0)} rx="6" style={{ fill: 'var(--accent-low)' }} />}
+            <rect x={hasPrev ? cx + 4 : cx - 17} y={base - hc} width="34" height={Math.max(hc, 0)} rx="6" style={{ fill: 'var(--accent)' }} />
+            {hasPrev && prev[i] > 0 && <text x={cx - 21} y={base - hp - 5} textAnchor="middle" fontSize="10" style={{ fill: 'var(--text-secondary)' }}>{shortK(prev[i])}</text>}
+            {cur[i] > 0 && <text x={hasPrev ? cx + 21 : cx} y={base - hc - 5} textAnchor="middle" fontSize="10" fontWeight="600" style={{ fill: 'var(--text-primary)' }}>{shortK(cur[i])}</text>}
+            <text x={cx} y="134" textAnchor="middle" fontSize="11" style={{ fill: 'var(--text-secondary)' }}>Неделя {w.n}</text>
+          </g>
+        );
+      })}
+    </svg>
+  );
+}
+
+function LineChart({ pts }) {
+  if (!pts.length) return <div className="text-center text-[14px] t-sec py-8">Для этого упражнения пока нет выполненных подходов.</div>;
+  const W = 320, H = 150, L = 20, R = 20, T = 24, B = 34;
+  const vals = pts.map(p => p.v), mn = Math.min(...vals), mx = Math.max(...vals);
+  const lo = mn - (mx - mn || 5) * 0.3, hi = mx + (mx - mn || 5) * 0.3;
+  const X = i => pts.length === 1 ? W / 2 : L + (W - L - R) * i / (pts.length - 1);
+  const Y = v => T + (H - T - B) * (1 - (v - lo) / (hi - lo));
+  const path = pts.map((p, i) => (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(p.v).toFixed(1)).join(' ');
+  const showAll = pts.length <= 8;
+  return (
+    <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label="Динамика e1RM">
+      {[0, 1, 2].map(i => <line key={i} x1={L} x2={W - R} y1={T + (H - T - B) * i / 2} y2={T + (H - T - B) * i / 2} style={{ stroke: 'var(--border-subtle)' }} />)}
+      {pts.length > 1 && <path d={path} fill="none" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ stroke: 'var(--accent)' }} />}
+      {pts.map((p, i) => (
+        <g key={i}>
+          <circle cx={X(i)} cy={Y(p.v)} r={i === pts.length - 1 ? 6 : 4.5} strokeWidth="2" style={{ fill: 'var(--accent)', stroke: 'var(--bg-card)' }} />
+          {(showAll || i === pts.length - 1) && <text x={X(i)} y={Y(p.v) - 11} textAnchor="middle" fontSize="10.5" fontWeight="600" style={{ fill: 'var(--text-primary)' }}>{Math.round(p.v * 10) / 10}</text>}
+          {(showAll || i === 0 || i === pts.length - 1) && <text x={X(i)} y={H - 10} textAnchor="middle" fontSize="9.5" style={{ fill: 'var(--text-secondary)' }}>Ц{p.c}·Н{p.w}</text>}
+        </g>
+      ))}
+    </svg>
+  );
+}
+
+/* ---------- Карта мышц ---------- */
+const MUSCLES = { chest: 'Грудь', fdelt: 'Передняя дельта', sdelt: 'Средняя дельта', rdelt: 'Задняя дельта', biceps: 'Бицепс', triceps: 'Трицепс', lats: 'Широчайшие', upback: 'Верх спины', lback: 'Поясница', abs: 'Пресс', quads: 'Квадрицепсы', hams: 'Бицепс бедра', glutes: 'Ягодицы', calves: 'Икры' };
+const EX_MUSCLES = {
+  e1: { lats: 100, upback: 100, rdelt: 50, biceps: 50 },
+  e2: { calves: 100 },
+  e3: { triceps: 100 },
+  e4: { chest: 100, triceps: 60, fdelt: 40 },
+  e5: { rdelt: 100, upback: 50 },
+  e6: { calves: 100 },
+  e7: { chest: 100, fdelt: 30 },
+  e8: { quads: 100, glutes: 50 },
+  e9: { sdelt: 100 },
+  e10: { hams: 100, glutes: 60, lback: 40 },
+};
+const KW = [
+  [/румын|становая|deadlift/, { hams: 100, glutes: 60, lback: 40 }],
+  [/присед|squat|выпад|жим ног|разгибан[а-яё]* ног|гакк/, { quads: 100, glutes: 50 }],
+  [/икр|носк|calf/, { calves: 100 }],
+  [/ягодичн|мост/, { glutes: 100, hams: 40 }],
+  [/сгибан[а-яё]* ног|бицепс бедра|hamstring/, { hams: 100, glutes: 30 }],
+  [/брусья|отжиман/, { chest: 100, triceps: 60, fdelt: 40 }],
+  [/жим[а-яё]* [а-яё ]*(плеч|над головой|сидя)|армейск|арнольд/, { fdelt: 100, sdelt: 50, triceps: 40 }],
+  [/обратн[а-яё]* (бабочк|разводк)|задн[а-яё]* дельт|реверс|face ?pull|тяга к лицу/, { rdelt: 100, upback: 50 }],
+  [/бабочк|сведен|разводк|кроссовер|пек[- ]?дек|pec/, { chest: 100, fdelt: 30 }],
+  [/жим/, { chest: 100, triceps: 50, fdelt: 40 }],
+  [/трицепс|французск|разгибан[а-яё]* (рук|обратн|на блоке)|triceps/, { triceps: 100 }],
+  [/бицепс|сгибан[а-яё]* рук|молот|biceps|curl/, { biceps: 100 }],
+  [/подтягив|верхн[а-яё]* блок|тяга сверху/, { lats: 100, biceps: 50, upback: 40 }],
+  [/тяг|гребл|row/, { lats: 100, upback: 100, rdelt: 50, biceps: 50 }],
+  [/мах|разведен[а-яё]* в сторон|средн[а-яё]* дельт|lateral/, { sdelt: 100 }],
+  [/пресс|скрутив|планк|подъ[её]м ног|crunch/, { abs: 100 }],
+  [/гиперэкст|поясниц/, { lback: 100, glutes: 40, hams: 30 }],
+];
+const subMus = {};
+const ALTS = {
+  chest: [['Жим штанги лёжа', { chest: 100, triceps: 50, fdelt: 40 }], ['Жим гантелей лёжа', { chest: 100, triceps: 50, fdelt: 40 }], ['Жим в тренажёре сидя', { chest: 100, triceps: 50, fdelt: 30 }], ['Отжимания на брусьях', { chest: 100, triceps: 60, fdelt: 40 }], ['Сведение рук в кроссовере', { chest: 100, fdelt: 30 }]],
+  lats: [['Тяга верхнего блока', { lats: 100, biceps: 50, upback: 40 }], ['Подтягивания', { lats: 100, biceps: 50, upback: 40 }], ['Тяга горизонтального блока', { lats: 100, upback: 100, rdelt: 50, biceps: 50 }], ['Тяга гантели в наклоне', { lats: 100, upback: 100, rdelt: 50, biceps: 50 }], ['Тяга в рычажном тренажёре', { lats: 100, upback: 100, rdelt: 50, biceps: 50 }]],
+  upback: [['Тяга горизонтального блока', { lats: 100, upback: 100, rdelt: 50, biceps: 50 }], ['Тяга гантели в наклоне', { lats: 100, upback: 100, rdelt: 50, biceps: 50 }], ['Тяга в рычажном тренажёре', { lats: 100, upback: 100, rdelt: 50, biceps: 50 }], ['Тяга штанги в наклоне', { lats: 100, upback: 100, rdelt: 50, biceps: 50 }]],
+  rdelt: [['Обратная бабочка', { rdelt: 100, upback: 50 }], ['Тяга к лицу на блоке', { rdelt: 100, upback: 50 }], ['Разведения гантелей в наклоне', { rdelt: 100, upback: 50 }], ['Разведения на заднюю дельту в кроссовере', { rdelt: 100, upback: 50 }]],
+  fdelt: [['Жим гантелей сидя', { fdelt: 100, sdelt: 50, triceps: 40 }], ['Жим на плечи в тренажёре', { fdelt: 100, sdelt: 50, triceps: 40 }], ['Армейский жим', { fdelt: 100, sdelt: 50, triceps: 40 }], ['Подъёмы гантелей перед собой', { fdelt: 100 }]],
+  sdelt: [['Махи гантелями в стороны', { sdelt: 100 }], ['Махи на плечи в тренажёре', { sdelt: 100 }], ['Махи в кроссовере', { sdelt: 100 }], ['Тяга штанги к подбородку', { sdelt: 100, upback: 40 }]],
+  biceps: [['Сгибания рук со штангой', { biceps: 100 }], ['Сгибания рук с гантелями', { biceps: 100 }], ['Молотковые сгибания', { biceps: 100 }], ['Сгибания на блоке', { biceps: 100 }]],
+  triceps: [['Французский жим', { triceps: 100 }], ['Разгибания рук на блоке', { triceps: 100 }], ['Разгибания обратным хватом', { triceps: 100 }], ['Жим узким хватом', { triceps: 100, chest: 50, fdelt: 30 }]],
+  quads: [['Жим ногами', { quads: 100, glutes: 50 }], ['Гакк-присед', { quads: 100, glutes: 50 }], ['Выпады с гантелями', { quads: 100, glutes: 50 }], ['Фронтальный присед', { quads: 100, glutes: 50 }], ['Разгибания ног', { quads: 100 }]],
+  hams: [['Румынская тяга с гантелями', { hams: 100, glutes: 60, lback: 40 }], ['Сгибания ног лёжа', { hams: 100, glutes: 30 }], ['Сгибания ног сидя', { hams: 100, glutes: 30 }], ['Гиперэкстензия', { lback: 100, glutes: 40, hams: 30 }]],
+  glutes: [['Ягодичный мост', { glutes: 100, hams: 40 }], ['Выпады назад', { glutes: 100, quads: 60 }], ['Жим ногами высоко', { glutes: 100, quads: 60 }], ['Румынская тяга с гантелями', { hams: 100, glutes: 60, lback: 40 }]],
+  calves: [['Икры сидя', { calves: 100 }], ['Икры стоя', { calves: 100 }], ['Икры в жиме ногами', { calves: 100 }], ['Подъём на носки с гантелями', { calves: 100 }]],
+  abs: [['Скручивания', { abs: 100 }], ['Подъём ног в висе', { abs: 100 }], ['Планка', { abs: 100 }], ['Скручивания на блоке', { abs: 100 }]],
+  lback: [['Гиперэкстензия', { lback: 100, glutes: 40, hams: 30 }], ['Становая тяга', { hams: 100, glutes: 60, lback: 40 }], ['Наклоны со штангой', { lback: 100, glutes: 40, hams: 30 }]],
+};
+const exWeights = (id, name) => {
+  if (id && subMus[id]) return subMus[id];
+  const n = String(name || '').toLowerCase();
+  for (const [re, w] of KW) if (re.test(n)) return w;
+  return EX_MUSCLES[id] || null;
+};
+const muscleColor = v => v <= 0 ? 'var(--sil-fill)' : v < 5 ? 'var(--accent-low)' : v <= 12 ? 'var(--accent-mid)' : v <= 18 ? 'var(--accent)' : 'var(--accent-peak)';
+const loadLabel = v => v <= 0 ? 'Не тренируется' : v < 5 ? 'Низкий объём, поддерживающая нагрузка' : v <= 12 ? 'Оптимальный объём для роста' : 'Высокая нагрузка, риск перетренированности';
+const BODY = 'M100 44 L93 44 C93 50 92 54 91 58 C84 62 72 64 62 68 C52 71 45 78 43 90 C41 104 41 120 40 136 C39 152 36 176 33 196 C32 204 31 212 32 218 C34 224 41 224 42 217 C43 205 47 182 50 162 C52 150 55 138 57 128 C58 140 63 158 68 174 C71 184 72 194 70 204 C68 216 69 228 72 242 C74 262 73 284 74 302 C74 310 76 316 77 324 C77 342 73 356 75 372 C76 382 77 388 78 392 C78 397 74 398 74 398 L94 398 C95 394 95 388 95 384 C95 366 97 346 97 326 C99 304 100 270 100 240 Z';
+const BODY_LINE = BODY.replace('M100 44 L93 44', 'M93 44').replace(' Z', '');
+const SHAPES = {
+  front: [
+    ['chest', 'M63 80 C72 75 88 75 99 82 L99 111 C90 117 76 117 68 109 C62 101 60 89 63 80Z', true],
+    ['fdelt', 'M57 68 C63 70 66 76 65 84 C64 94 63 102 62 109 L52 109 C52 94 53 80 57 68Z', true],
+    ['sdelt', 'M57 68 C48 70 43 80 43 92 C43 101 45 106 48 109 L52 109 C52 94 53 80 57 68Z', true],
+    ['biceps', 'M46 113 C50 111 56 111 59 115 C61 129 59 145 56 159 C53 162 46 162 43 158 C41 143 42 125 46 113Z', true],
+    ['abs', 'M89 117 C95 115 105 115 111 117 L110 170 C106 183 94 183 90 170Z', false],
+    ['quads', 'M75 232 C80 226 94 226 99 232 C100 262 98 290 94 312 C88 318 80 318 76 312 C72 290 72 262 75 232Z', true],
+    ['calves', 'M78 332 C84 327 92 327 96 332 C97 352 94 372 91 386 L83 386 C79 372 77 352 78 332Z', true],
+  ],
+  back: [
+    ['upback', 'M100 58 C90 62 80 66 70 72 C76 86 84 104 100 118 C116 104 124 86 130 72 C120 66 110 62 100 58Z', false],
+    ['rdelt', 'M57 68 C48 70 43 80 43 92 C43 102 47 108 54 109 C60 103 64 90 62 76 C61 72 59 69 57 68Z', true],
+    ['triceps', 'M46 113 C50 111 57 111 59 115 C61 129 59 145 56 161 C53 163 46 163 43 159 C41 143 42 125 46 113Z', true],
+    ['lats', 'M66 96 C74 104 84 116 96 126 L96 160 C86 168 76 164 72 152 C68 134 66 114 66 96Z', true],
+    ['lback', 'M90 161 C96 159 104 159 110 161 L112 197 C106 203 94 203 88 197Z', false],
+    ['glutes', 'M72 205 C70 219 78 237 99 239 L99 203 C90 203 78 199 72 205Z', true],
+    ['hams', 'M75 245 C80 241 94 241 99 245 C100 270 98 296 94 314 C88 320 80 320 76 314 C72 296 72 268 75 245Z', true],
+    ['calves', 'M78 332 C84 326 92 326 96 332 C98 352 95 372 91 386 L83 386 C78 372 76 352 78 332Z', true],
+  ],
+};
+const FLIP = 'translate(200 0) scale(-1 1)';
+function BodyMap({ view, vols, sel, onSel }) {
+  return (
+    <svg viewBox="0 0 200 400" className="w-full max-w-[220px] mx-auto" role="group" aria-label={view === 'front' ? 'Вид спереди' : 'Вид сзади'}>
+      <defs>
+        <filter id="mglow" x="-40%" y="-40%" width="180%" height="180%">
+          <feGaussianBlur stdDeviation="3" result="b" />
+          <feMerge><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge>
+        </filter>
+        <linearGradient id="bodyg" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" style={{ stopColor: 'var(--bg-card)' }} />
+          <stop offset="1" style={{ stopColor: 'var(--bg-app)' }} />
+        </linearGradient>
+      </defs>
+      <g fill="url(#bodyg)">
+        <ellipse cx="100" cy="27" rx="14.5" ry="17.5" />
+        <path d={BODY} />
+        <path d={BODY} transform={FLIP} />
+      </g>
+      <g fill="none" style={{ stroke: "var(--sil-line)" }} strokeWidth="1" strokeLinejoin="round">
+        <ellipse cx="100" cy="27" rx="14.5" ry="17.5" />
+        <path d={BODY_LINE} />
+        <path d={BODY_LINE} transform={FLIP} />
+      </g>
+      {SHAPES[view].map(([id, d, mirror]) => {
+        const v = vols[id] ? vols[id].v : 0;
+        const p = { style: { fill: muscleColor(v), stroke: sel === id ? 'var(--accent-peak)' : (v > 0 ? 'var(--bg-app)' : 'var(--sil-line)') }, strokeWidth: sel === id ? 2.4 : 1, strokeLinejoin: 'round' };
+        return (
+          <g key={id} role="button" tabIndex={0} aria-label={MUSCLES[id] + ': ' + fmtN(v) + ' подх.' + (sel === id ? ', выбрано' : '')} aria-pressed={sel === id} filter={(v > 0 || sel === id) ? 'url(#mglow)' : undefined} onClick={() => onSel(id)} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSel(id); } }} style={{ cursor: 'pointer', outline: 'none', opacity: sel && sel !== id ? 0.45 : 1, transition: 'opacity .2s ease' }}>
+            <path d={d} {...p} />
+            {mirror && <path d={d} {...p} transform={FLIP} />}
+          </g>
+        );
+      })}
+      {view === 'front' && (
+        <g style={{ stroke: "var(--bg-app)" }} strokeWidth="1" pointerEvents="none" fill="none">
+          <path d="M100 117 L100 178" />
+          <path d="M90 134 C96 136 104 136 110 134" />
+          <path d="M90 150 C96 152 104 152 110 150" />
+          <path d="M91 165 C96 167 104 167 109 165" />
+        </g>
+      )}
+    </svg>
+  );
+}
+
+const installBus = { ev: null, subs: [] };
+try {
+  window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installBus.ev = e; installBus.subs.forEach(f => f()); });
+  window.addEventListener('appinstalled', () => { installBus.ev = null; installBus.subs.forEach(f => f()); });
+} catch (e) {}
+
+const BK_KEY = 'smart-training-diary-backup';
+const readBk = () => { try { const p = JSON.parse(localStorage.getItem(BK_KEY) || 'null'); if (p && typeof p === 'object') { const at = typeof p.lastBackupAt === 'string' || typeof p.lastBackupAt === 'number' ? new Date(p.lastBackupAt).getTime() : NaN; const c = Number(p.lastBackupWorkoutsCount); if (isFinite(at)) return { at, count: isFinite(c) && c >= 0 ? Math.floor(c) : 0 }; } } catch (e) {} return null; };
+const countWorkouts = state => {
+  let n = 0;
+  try {
+    for (let c = 1; c <= (state.maxCycle || state.cycle || 1); c++) for (let w = 1; w <= 3; w++) state.program.forEach(d => {
+      if (!d.exercises.length) return;
+      const ok = d.exercises.every(e => { const lg = state.logs[lk(c, w, e.id)]; const ws = ((lg && lg.sets) || []).filter(x => !isWarmupSet(x)); return ws.length > 0 && ws.every(x => x.done); });
+      if (ok) n += 1;
+    });
+  } catch (e) {}
+  return n;
+};
+
+function StatsTab({ st, setSt }) {
+  const [histK, setHistK] = useState(null);
+  const [histAll, setHistAll] = useState(false);
+  const wlist = useMemo(() => completedWorkouts(st), [st]);
+  const [bk, setBk] = useState(readBk);
+  const [canInstall, setCanInstall] = useState(!!installBus.ev);
+  useEffect(() => {
+    const f = () => setCanInstall(!!installBus.ev);
+    installBus.subs.push(f); f();
+    return () => { installBus.subs = installBus.subs.filter(x => x !== f); };
+  }, []);
+  const doInstall = async () => {
+    const ev = installBus.ev;
+    if (!ev) return;
+    try { await ev.prompt(); await ev.userChoice; } catch (e) {}
+    installBus.ev = null; setCanInstall(false);
+  };
+  const workoutsDone = useMemo(() => countWorkouts(st), [st]);
+  const markBackup = () => {
+    const at = Date.now(), count = countWorkouts(st);
+    setBk({ at, count });
+    try { localStorage.setItem(BK_KEY, JSON.stringify({ lastBackupAt: new Date(at).toISOString(), lastBackupWorkoutsCount: count })); } catch (e) {}
+  };
+  const bkDays = bk ? Math.max(0, Math.floor((Date.now() - bk.at) / 86400000)) : null;
+  const bkAdded = bk ? Math.max(0, workoutsDone - bk.count) : workoutsDone;
+  const bkDue = bk ? (bkDays >= 14 || bkAdded >= 5) : workoutsDone >= 3;
+  const plural = (n, a, b, c) => { const m = n % 100, k = n % 10; return (m > 10 && m < 15) ? c : k === 1 ? a : (k >= 2 && k <= 4) ? b : c; };
+  const bkLine = !bk ? 'Резервная копия ещё не сохранялась'
+    : 'Последняя копия: ' + new Date(bk.at).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short', year: 'numeric' }) + ' · ' + (bkDays === 0 ? 'сегодня' : bkDays + ' ' + plural(bkDays, 'день', 'дня', 'дней') + ' назад');
+  const bkHint = !bkDue ? '' : !bk ? 'Уже ' + workoutsDone + ' ' + plural(workoutsDone, 'завершённая тренировка', 'завершённые тренировки', 'завершённых тренировок') + ': сохраните копию.'
+    : bkDays >= 14 ? 'Прошло больше двух недель: обновите копию.' : 'С последней копии добавилось ' + bkAdded + ' ' + plural(bkAdded, 'тренировка', 'тренировки', 'тренировок') + ': обновите копию.';
+  const [selM, setSelM] = useState(null);
+  const [mView, setMView] = useState(null);
+  const [prOpen, setPrOpen] = useState(false);
+  const [dl, setDl] = useState(null);
+  const setBkMsg = m => { if (m) notify(m); };
+  const [bkText, setBkText] = useState('');
+  const [pending, setPending] = useState(null);
+  const [pasteOpen, setPasteOpen] = useState(false);
+  const [pasteVal, setPasteVal] = useState('');
+  const fileRef = useRef(null);
+  useEffect(() => {
+    let off = false;
+    try { if (window.claude && window.claude.use) window.claude.use('downloads').then(d => { if (!off) setDl(d || null); }).catch(() => {}); } catch (e) {}
+    return () => { off = true; };
+  }, []);
+  const [period, setPeriod] = useState('week');
+  const [chartEx, setChartEx] = useState(null);
+  const [report, setReport] = useState('');
+  const setMsg = m => { if (m) notify(m); };
+  const taRef = useRef(null);
+  const T = today();
+
+  const exMap = useMemo(() => { const m = {}; st.program.forEach(d => d.exercises.forEach(e => { m[e.id] = { name: e.name, day: d.name, note: e.note || '' }; })); return m; }, [st.program]);
+  const exName = id => (exMap[id] ? exMap[id].name : String(id).indexOf('sub|') === 0 ? String(id).slice(4) : 'Удалённое упражнение');
+  const all = useMemo(() => {
+    const out = [];
+    Object.keys(st.logs).forEach(k => {
+      const [c, w, id0] = k.split('|');
+      const sub = st.logs[k] && st.logs[k].sub && st.logs[k].sub.name ? st.logs[k].sub : null;
+      const id = sub ? 'sub|' + sub.name : id0;
+      if (sub) subMus[id] = sub.mus || null;
+      const sameW = Math.max(0, ...((st.logs[k] && st.logs[k].sets) || []).filter(x => x && !isWarmupSet(x) && x.done && num(x.w) > 0).map(x => num(x.w)));
+      let wuSeen = 0;
+      (st.logs[k].sets || []).forEach(s => {
+        const wuF = isWarmupSet(s);
+        const wuK = wuF ? wuSeen++ : 0;
+        const wt = num(s.w) || (!wuF && s.done ? (sameW || lastWorkW(st.logs, id0)) : (wuF && s.done && (sameW || lastWorkW(st.logs, id0)) ? Math.round((sameW || lastWorkW(st.logs, id0)) * (wuK === 0 ? 0.5 : 0.75) * 2) / 2 : 0)), r = num(s.r) || (!wuF && WEEKS[+w - 1] ? WEEKS[+w - 1].hi : 0);
+        if (s.done && ((wt > 0 && r > 0) || (!wuF && wt <= 0))) out.push({ z: wt <= 0, c: +c, w: +w, id, wt, r, rir: s.rir, d: s.d || '', e1: e1rm(wt, r), rest: s.rest > 0 ? s.rest : 0, wd: s.workDuration > 0 ? s.workDuration : 0, wu: wuF });
+      });
+    });
+    return out;
+  }, [st.logs]);
+
+  const inRange = d => period === 'day' ? d === T : period === 'week' ? (d >= addDays(T, -6) && d <= T) : (d >= addDays(T, -29) && d <= T);
+  const scope = all.filter(s => period === 'cycle' ? s.c === st.cycle : (s.d && inRange(s.d)));
+  const ton = a => a.reduce((t, s) => t + s.wt * s.r, 0);
+  const tonnage = ton(scope.filter(s => !s.wu));
+  const wuTon = ton(scope.filter(s => s.wu));
+  const work = scope.filter(s => !s.wu);
+  const best = work.length ? Math.max(...work.map(s => s.e1)) : 0;
+  const rirW = work.filter(s => typeof s.rir === 'number');
+  const avgRir = rirW.length ? rirW.reduce((t, s) => t + s.rir, 0) / rirW.length : null;
+  const rests = scope.filter(s => s.rest > 0);
+  const avgRest = rests.length ? Math.round(rests.reduce((t, s) => t + s.rest, 0) / rests.length) : null;
+
+  const byEx = {};
+  scope.forEach(s => { (byEx[s.id] = byEx[s.id] || []).push(s); });
+  const exRows = Object.keys(byEx).map(id => {
+    const a = byEx[id], wa = a.filter(s => !s.wu), wz = wa.filter(s => !s.z), top = wz.length ? wz.reduce((m, s) => s.e1 > m.e1 ? s : m, wz[0]) : null;
+    return { id, n: wa.length, wuN: a.length - wa.length, ton: ton(wa), top, w: a[0].w };
+  }).sort((a, b) => b.ton - a.ton);
+  const maxExTon = Math.max(1, ...exRows.map(r => r.ton));
+
+  const cyc = c => {
+    const a = all.filter(s => s.c === c);
+    const wt = [1, 2, 3].map(w => ton(a.filter(s => s.w === w)));
+    const be = {};
+    a.filter(s => !s.wu && !s.z).forEach(s => { if (!be[s.id] || s.e1 > be[s.id]) be[s.id] = s.e1; });
+    return { wt, total: wt.reduce((x, y) => x + y, 0), be, has: a.length > 0 };
+  };
+  const cur = cyc(st.cycle), prev = st.cycle > 1 ? cyc(st.cycle - 1) : null;
+  const hasPrev = !!(prev && prev.has);
+  const e1Deltas = hasPrev ? Object.keys(cur.be).filter(id => prev.be[id]).map(id => ({ id, p: pct(cur.be[id], prev.be[id]) })) : [];
+  const e1Avg = e1Deltas.length ? e1Deltas.reduce((t, x) => t + x.p, 0) / e1Deltas.length : null;
+
+  const chartIds = Array.from(new Set(all.filter(s => !s.wu && !s.z).map(s => s.id)));
+  const selEx = chartEx && chartIds.includes(chartEx) ? chartEx : (chartIds[0] || null);
+  const pts = useMemo(() => {
+    if (!selEx) return [];
+    const g = {};
+    all.filter(s => s.id === selEx && !s.wu && !s.z).forEach(s => { const k = s.c * 10 + s.w; if (!g[k] || s.e1 > g[k].v) g[k] = { c: s.c, w: s.w, v: s.e1 }; });
+    return Object.keys(g).map(Number).sort((a, b) => a - b).map(k => g[k]);
+  }, [all, selEx]);
+
+  const cycDates = scope.map(s => s.d).filter(Boolean).sort();
+  const noteRange = period === 'cycle' ? (cycDates.length ? [cycDates[0], cycDates[cycDates.length - 1]] : null) : period === 'day' ? [T, T] : period === 'week' ? [addDays(T, -6), T] : [addDays(T, -29), T];
+  const notesScope = noteRange ? st.notes.filter(n => n.date >= noteRange[0] && n.date <= noteRange[1]).sort((a, b) => a.date.localeCompare(b.date)) : [];
+  const periodLabel = period === 'day' ? 'День, ' + ruDate(T) : period === 'week' ? 'Неделя, ' + ruDate(addDays(T, -6)) + ' – ' + ruDate(T) : period === 'month' ? 'Месяц, ' + ruDate(addDays(T, -29)) + ' – ' + ruDate(T) : 'Цикл ' + st.cycle;
+
+  const buildReport = () => {
+    const wk = WEEKS[st.week - 1];
+    const L = [];
+    L.push('# Отчёт для AI-тренера (GymOtrYAd)');
+    L.push('Период анализа: ' + periodLabel);
+    L.push('Сейчас: цикл ' + st.cycle + ', неделя ' + st.week + ' (' + wk.name + ', цель ' + wk.lo + '–' + wk.hi + ' повт.)');
+    L.push('Схема: 3-недельная волна. Неделя 1 лёгкая (10–12 повт.), неделя 2 средняя (7–9), неделя 3 сложная (4–6). Сплит из 3 тренировок. RIR = повторения в запасе. e1RM по формуле Эпли: вес × (1 + повт. / 30).');
+    L.push('');
+    L.push('## Сводка за период');
+    L.push('- Выполнено подходов: ' + work.length + ' рабочих' + (scope.length - work.length ? ' и ' + (scope.length - work.length) + ' разминочных (разминка входит в тоннаж, но не в e1RM и прогрессию)' : ''));
+    L.push('- Тоннаж: ' + fmtKg(tonnage) + ' ' + wLab() + '');
+    L.push('- Лучший e1RM: ' + (best ? fW(best) + ' ' + wLab() + '' : '—'));
+    L.push('- Средний RIR: ' + (avgRir != null ? avgRir.toFixed(1).replace('.', ',') : '—'));
+    L.push('- Средний отдых между подходами: ' + (avgRest != null ? fmtTime(avgRest) : '—'));
+    L.push('');
+    L.push('## Тренировки');
+    if (!scope.length) L.push('Выполненных подходов за период нет.');
+    const byDate = {};
+    scope.forEach(s => { const k = (s.d || 'без даты') + '|' + s.c + '|' + s.w; ((byDate[k] = byDate[k] || {})[s.id] = (byDate[k][s.id] || [])).push(s); });
+    Object.keys(byDate).sort().forEach(k => {
+      const [d, c, w] = k.split('|');
+      L.push('### ' + (d === 'без даты' ? d : ruDate(d)) + ', цикл ' + c + ', неделя ' + w + ' (' + WEEKS[w - 1].name + ')');
+      Object.keys(byDate[k]).forEach(id => {
+        const a = byDate[k][id];
+        L.push('- ' + exName(id) + (exMap[id] ? ' [' + exMap[id].day + (exMap[id].note ? '; настройка: ' + exMap[id].note : '') + ']' : '') + ': ' + a.map(s => (s.wu ? 'W: ' : '') + fW(s.wt) + ' ' + wLab() + ' × ' + s.r + ' (' + (s.wu ? 'разминка' : (typeof s.rir === 'number' ? 'RIR ' + s.rir : 'RIR не указан')) + (s.wd > 0 ? ', время подхода ' + fmtTime(s.wd) : '') + (s.rest > 0 ? ', отдых перед подходом ' + fmtTime(s.rest) : '') + ')').join('; ') + '. Тоннаж ' + fmtKg(ton(a)) + ' ' + wLab() + ', лучший e1RM ' + (a.some(s => !s.wu) ? fmtN(Math.max(...a.filter(s => !s.wu).map(s => s.e1))) + ' ' + wLab() + '' : '—'));
+      });
+    });
+    L.push('');
+    L.push('## Динамика циклов');
+    L.push('Цикл ' + st.cycle + ': общий тоннаж ' + fmtKg(cur.total) + ' ' + wLab() + ' (по неделям: ' + cur.wt.map(fmtKg).join(' / ') + ')');
+    if (hasPrev) {
+      L.push('Цикл ' + (st.cycle - 1) + ': общий тоннаж ' + fmtKg(prev.total) + ' ' + wLab() + ' (по неделям: ' + prev.wt.map(fmtKg).join(' / ') + ')');
+      L.push('Изменение тоннажа: ' + fmtPct(pct(cur.total, prev.total)));
+      [0, 1, 2].forEach(i => { if (cur.wt[i] > 0 && prev.wt[i] > 0) L.push('- Неделя ' + (i + 1) + ' к такой же неделе прошлого цикла: ' + fmtPct(pct(cur.wt[i], prev.wt[i]))); });
+      if (e1Deltas.length) { L.push('Изменение лучшего e1RM по упражнениям:'); e1Deltas.forEach(x => L.push('- ' + exName(x.id) + ': ' + fW(prev.be[x.id]) + ' → ' + fW(cur.be[x.id]) + ' ' + wLab() + ' (' + fmtPct(x.p) + ')')); }
+    } else L.push('Данных прошлого цикла для сравнения пока нет.');
+    L.push('');
+    L.push('## Вне зала (восстановление и быт)');
+    if (!notesScope.length) L.push('Заметок за период нет.');
+    notesScope.forEach(n => { const tg = TAGS.find(x => x.id === n.tag); L.push('- ' + ruDate(n.date) + ', ' + (tg ? tg.name : n.tag) + (n.amount ? ': ' + n.amount : '') + (n.text ? '. ' + n.text : '')); });
+    L.push('');
+    L.push('## Что хочу получить');
+    L.push('Разбери динамику, оцени прогрессию и усталость с учётом сна, сауны и домашнего турника, и предложи, как скорректировать нагрузку и веса на следующую неделю и цикл.');
+    return L.join('\n');
+  };
+  const copyReport = () => {
+    const text = buildReport();
+    setReport(text);
+    const manual = () => { setMsg('Отчёт выделен ниже: скопируйте его вручную'); setTimeout(() => { if (taRef.current) { taRef.current.focus(); taRef.current.select(); } }, 60); };
+    try {
+      navigator.clipboard.writeText(text).then(() => { setMsg('Отчёт скопирован. Вставьте его в чат с ИИ'); }).catch(manual);
+    } catch (e) { manual(); }
+  };
+
+  const vols = {};
+  work.forEach(s => {
+    const w = exWeights(s.id, exName(s.id));
+    if (!w) return;
+    Object.keys(w).forEach(m => {
+      const o = vols[m] || (vols[m] = { v: 0, dir: 0, ind: 0, items: {} });
+      const it = o.items[s.id] || (o.items[s.id] = { id: s.id, sets: 0, pct: w[m], v: 0, ton: 0, bw: null });
+      it.sets += 1; it.v += w[m] / 100; o.v += w[m] / 100;
+      if (w[m] >= 100) o.dir += 1; else o.ind += w[m] / 100;
+      it.ton += s.wt * s.r;
+      if (!it.bw || s.e1 > it.bw.e1) it.bw = s;
+    });
+  });
+  const viewV = v => Array.from(new Set(SHAPES[v].map(x => x[0]))).reduce((t, m) => t + (vols[m] ? vols[m].v : 0), 0);
+  const mv = mView || (viewV('back') > viewV('front') ? 'back' : 'front');
+  const unmapped = Array.from(new Set(work.filter(s => !exWeights(s.id, exName(s.id))).map(s => s.id)));
+  const sumV = ids => ids.reduce((t, m) => t + (vols[m] ? vols[m].v : 0), 0);
+  const pushV = sumV(['chest', 'fdelt', 'sdelt', 'triceps']), pullV = sumV(['lats', 'upback', 'rdelt', 'biceps']);
+  const pushPct = pushV + pullV > 0 ? Math.round(pushV / (pushV + pullV) * 100) : null;
+  const prRows = st.program.flatMap(d => d.exercises).map(e => {
+    const a = all.filter(s => s.id === e.id && !s.wu && !s.z);
+    if (!a.length) return { id: e.id, name: e.name, none: true };
+    const be = a.reduce((m, s) => s.e1 > m.e1 ? s : m, a[0]);
+    const bw = a.reduce((m, s) => (s.wt > m.wt || (s.wt === m.wt && s.r > m.r)) ? s : m, a[0]);
+    const ses = {};
+    a.forEach(x => { const kk = x.c * 100 + x.w; ses[kk] = Math.max(ses[kk] || 0, x.e1); });
+    const hist = Object.keys(ses).map(Number).sort((p, q) => p - q).map(kk => Math.round(ses[kk] * 10) / 10);
+    return { id: e.id, name: e.name, be, bw, hist };
+  });
+  const noPrCount = prRows.filter(r => r.none).length;
+  const trainSet = {};
+  Object.keys(st.logs).forEach(k => ((st.logs[k] && st.logs[k].sets) || []).forEach(s => { if (s.done && s.d) trainSet[s.d] = true; }));
+  const outMap = {};
+  st.notes.forEach(n => { (outMap[n.date] = outMap[n.date] || []).push((TAGS.find(x => x.id === n.tag) || { name: '' }).name); });
+  const wdIdx = str => { const [y, m, d] = str.split('-').map(Number); return (new Date(y, m - 1, d).getDay() + 6) % 7; };
+  const hmStart = addDays(addDays(T, -wdIdx(T)), -49);
+  const hmWeeks = Array.from({ length: 8 }, (_, w) => Array.from({ length: 7 }, (_, d) => addDays(hmStart, w * 7 + d)));
+  const hmDays = hmWeeks.flat().filter(ds => ds <= T);
+  const trainCount = hmDays.filter(ds => trainSet[ds]).length;
+  const outCount = hmDays.filter(ds => outMap[ds]).length;
+  const trainingDays = new Set(scope.map(s => s.d).filter(Boolean)).size;
+
+  const backupJson = () => JSON.stringify({ app: 'smart-training-diary', version: 1, exportedAt: new Date().toISOString(), data: st }, null, 2);
+  const exportBackup = async () => {
+    const text = backupJson();
+    setBkText('');
+    if (dl) {
+      try {
+        const r = await dl.save({ filename: 'training-diary-' + today() + '.json', data: text });
+        setBkMsg(r.status === 'saved' ? 'Резервная копия сохранена' : 'Резервная копия отправлена');
+        markBackup();
+        return;
+      } catch (e) {
+        if (e && e.code === 'declined') { setBkMsg('Сохранение отменено'); return; }
+      }
+    }
+    setBkText(text);
+    try { await navigator.clipboard.writeText(text); markBackup(); setBkMsg('Скачивание здесь недоступно, копия скопирована в буфер. Вставьте её в заметки или сохраните как файл .json'); }
+    catch (e) { setBkMsg('Скачивание здесь недоступно. Скопируйте текст ниже и сохраните его как файл .json'); }
+  };
+  const exportCsv = async () => {
+    const text = buildCsv(st);
+    if (text.split('\r\n').filter(Boolean).length < 2) { setBkMsg('Пока нет выполненных подходов для экспорта'); return; }
+    setBkText('');
+    if (dl) {
+      try {
+        await dl.save({ filename: 'training-history-' + today() + '.csv', data: text });
+        setBkMsg('История сохранена в CSV');
+        return;
+      } catch (e) {
+        if (e && e.code === 'declined') { setBkMsg('Сохранение отменено'); return; }
+      }
+    }
+    setBkText(text);
+    try { await navigator.clipboard.writeText(text); setBkMsg('Скачивание здесь недоступно, CSV скопирован в буфер. Вставьте его в заметки и сохраните как файл .csv'); }
+    catch (e) { setBkMsg('Скачивание здесь недоступно. Скопируйте текст ниже и сохраните его как файл .csv'); }
+  };
+  const parseBackup = text => {
+    try {
+      const j = JSON.parse(text);
+      const d = j && j.data ? j.data : j;
+      if (!d || !Array.isArray(d.program) || !d.program.length || !d.logs || typeof d.logs !== 'object') throw new Error('bad');
+      const merged = migrate({ ...defaultState(), ...d, v: d.v || 1 });
+      merged.maxCycle = Math.max(merged.maxCycle || 1, merged.cycle || 1);
+      if (!merged.program.some(x => x.id === merged.day)) merged.day = merged.program[0].id;
+      if (!Array.isArray(merged.notes)) merged.notes = [];
+      setPending(merged); setBkMsg('');
+    } catch (e) { setPending(null); setBkMsg('Не удалось прочитать данные. Нужна резервная копия JSON из этого приложения.'); }
+  };
+  const onFile = ev => {
+    const f = ev.target.files && ev.target.files[0];
+    ev.target.value = '';
+    if (!f) return;
+    const rd = new FileReader();
+    rd.onload = () => parseBackup(String(rd.result));
+    rd.onerror = () => setBkMsg('Не удалось открыть файл');
+    rd.readAsText(f);
+  };
+  const countSets = s => Object.keys(s.logs).reduce((t, k) => t + (((s.logs[k] && s.logs[k].sets) || []).filter(x => x.done).length), 0);
+
+  const tiles = [
+    ['Тоннаж', fmtKg(tonnage), wLab(), wuTon > 0 ? 'разминка отдельно: ' + fmtKg(wuTon) + ' ' + wLab() : ''],
+    ['Подходов', String(work.length), ''],
+    ['Лучший e1RM', best ? fW(best) : '—', best ? wLab() : ''],
+    ['Средний RIR', avgRir != null ? avgRir.toFixed(1).replace('.', ',') : '—', ''],
+  ];
+  const wkColor = ACCENT;
+  return (
+    <div className="space-y-3">
+      <div className="pt-2">
+        <div className="text-[13px] t-sec">{periodLabel} · дней с тренировкой: {trainingDays}{avgRest != null ? ' · средний отдых ' + fmtTime(avgRest) : ''}</div>
+        <h1 className="h1">Аналитика</h1>
+      </div>
+      <div className="seg p-1 flex gap-1">
+        {PERIODS.map(([id, label]) => (
+          <button key={id} onClick={() => setPeriod(id)} className={'flex-1 h-11 rounded-[var(--radius-control)] text-[14px] font-semibold ' + (period === id ? 'seg-on' : 'seg-off')}>{label}</button>
+        ))}
+      </div>
+
+      <div className="grid grid-cols-2 gap-2">
+        {tiles.map(([l, v, u, sub]) => (
+          <div key={l} className={cardCls + " p-4"}>
+            <div className="text-[12px] t-sec">{l}</div>
+            <div className="num text-[30px] font-bold leading-tight mt-1">{v}<span className="text-[15px] t-sec font-medium"> {u}</span></div>
+            {sub && <div className="num text-[11px] t-mut mt-0.5">{sub}</div>}
+          </div>
+        ))}
+      </div>
+
+      <section className={cardCls + " p-4"}>
+        <h2 className="text-[17px] font-semibold mb-3">Упражнения за период</h2>
+        {exRows.length === 0 && <div className="text-[14px] t-sec py-3">За этот период нет выполненных подходов. Отметьте галочкой подходы в дневнике.</div>}
+        <div className="space-y-4">
+          {exRows.map(r => (
+            <div key={r.id}>
+              <div className="flex justify-between gap-3 items-baseline">
+                <span className="text-[15px] font-medium min-w-0 truncate">{exName(r.id)}</span>
+                <span className="num text-[14px] t-pri shrink-0">{fmtKg(r.ton)}<span className="u">{wLab()}</span></span>
+              </div>
+              <div className="h-1.5 rounded-full bg-[var(--border-subtle)] mt-1.5 overflow-hidden"><div className="h-full rounded-full" style={{ width: (r.ton / maxExTon * 100) + '%', background: ACCENT }} /></div>
+              <div className="num text-[12px] t-sec mt-1">{r.top ? 'Лучший подход ' + fW(r.top.wt) + '×' + r.top.r + ' · e1RM ' + fW(r.top.e1) + ' ' + wLab() + ' · ' + r.n + ' подх.' : r.n > 0 ? r.n + ' подх. без веса: впишите вес, чтобы считать e1RM' : 'Только разминка'}{r.wuN > 0 ? ' · разминка: ' + r.wuN : ''}</div>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section className={cardCls + " p-4 mt-3"}>
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <h2 className="text-[17px] font-semibold">Карта нагрузки</h2>
+            <div className="text-[12px] t-sec">Рабочие подходы по мышцам за период. Вспомогательная работа считается долей подхода.</div>
+          </div>
+          <div className="seg p-0.5 flex shrink-0">
+            {[['front', 'Спереди'], ['back', 'Сзади']].map(([id, l]) => (
+              <button key={id} onClick={() => setMView(id)} className={'h-9 px-3 rounded-[10px] text-[13px] font-semibold ' + (mv === id ? 'seg-on' : 'seg-off')}>{l}</button>
+            ))}
+          </div>
+        </div>
+        <div className="mt-3"><BodyMap view={mv} vols={vols} sel={selM} onSel={id => setSelM(p => p === id ? null : id)} /></div>
+        {work.length === 0 && scope.some(x => x.wu) && <div className="text-[12px] t-sec text-center mt-2">Подсвечиваются только рабочие подходы.</div>}
+        <div className="flex flex-wrap justify-center gap-x-3 gap-y-1.5 mt-2 text-[11px] t-sec">
+          {[['var(--sil-fill)', '0'], ['var(--accent-low)', '1–4'], ['var(--accent-mid)', '5–12'], ['var(--accent)', '13–18'], ['var(--accent-peak)', '>18']].map(([c, l]) => (
+            <span key={l} className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full" style={{ background: c, boxShadow: 'inset 0 0 0 1px var(--sil-line)' }} />{l}</span>
+          ))}
+        </div>
+        {selM ? (() => {
+          const o = vols[selM], v = o ? o.v : 0;
+          const items = o ? Object.values(o.items).sort((a, b) => b.v - a.v) : [];
+          const f1 = n => n.toFixed(1).replace('.', ',');
+          const seg = [['0', 'var(--sil-fill)'], ['1–4', 'var(--accent-low)'], ['5–12', 'var(--accent-mid)'], ['13–18', 'var(--accent)'], ['>18', 'var(--accent-peak)']];
+          const ai = v <= 0 ? 0 : v < 5 ? 1 : v <= 12 ? 2 : v <= 18 ? 3 : 4;
+          const tips = st.program.flatMap(d => d.exercises).map(x => ({ x, p: (exWeights(x.id, x.name) || {})[selM] || 0 })).filter(t => t.p > 0).sort((a, b) => b.p - a.p).slice(0, 2);
+          return (
+            <div key={selM} className="enter mt-3 rounded-[var(--radius-card)] bg-[var(--bg-card)] p-4" style={{ border: '1px solid var(--border-accent)' }} role="region" aria-label={'Мышца: ' + MUSCLES[selM]}>
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <div className="text-[18px] font-semibold truncate">{MUSCLES[selM]}</div>
+                  <div className="num text-[13px] t-sec">{f1(o ? o.dir : 0)} прямых · {f1(o ? o.ind : 0)} косвенных</div>
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  <div className="num text-[24px] font-bold leading-none">{fmtN(v)}<span className="u">подх.</span></div>
+                  <button aria-label="Закрыть карточку мышцы" onClick={() => setSelM(null)} className="w-9 h-9 rounded-[var(--radius-control)] bg-[var(--bg-control)] t-sec flex items-center justify-center"><Icon n="x" size={17} /></button>
+                </div>
+              </div>
+              <div className="mt-3 flex gap-1" role="img" aria-label={'Объём: ' + loadLabel(v)}>
+                {seg.map(([l, c], k) => <div key={l} className="flex-1 h-1.5 rounded-full" style={{ background: c, opacity: k === ai ? 1 : 0.35, boxShadow: k === ai ? '0 0 8px var(--glow-accent)' : 'none', outline: k === 0 ? '1px solid var(--sil-line)' : 'none' }} />)}
+              </div>
+              <div className="flex gap-1 mt-1">
+                {seg.map(([l], k) => <span key={l} className="num flex-1 text-center text-[10px]" style={{ color: k === ai ? 'var(--accent)' : 'var(--text-muted)', fontWeight: k === ai ? 600 : 500 }}>{l}</span>)}
+              </div>
+              <div className="text-[12px] t-sec mt-1.5">{loadLabel(v)}</div>
+              {items.length > 0 ? (
+                <div className="mt-2 divide-y divide-[color:var(--border-subtle)]">
+                  {items.map(it => (
+                    <div key={it.id} className="py-2.5 text-[14px]">
+                      <div className="flex justify-between items-baseline gap-3">
+                        <span className="min-w-0 truncate font-medium">{exName(it.id)}</span>
+                        <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full shrink-0" style={it.pct >= 100 ? { background: 'var(--accent-soft)', color: 'var(--accent)' } : { background: 'var(--bg-control)', color: 'var(--text-secondary)' }}>{it.pct >= 100 ? 'Основная' : 'Вспомогательная'}</span>
+                      </div>
+                      <div className="num text-[12px] t-sec mt-0.5">{it.sets} × {it.pct}% = {fmtN(it.v)} подх. · тоннаж {fmtKg(it.ton)}<span className="u">{wLab()}</span></div>
+                      {it.bw && <div className="num text-[12px] t-sec">Лучший: {fW(it.bw.wt)}<span className="u">{wLab()}</span> × {it.bw.r} · e1RM {fW(it.bw.e1)}<span className="u">{wLab()}</span></div>}
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="text-[13px] t-sec mt-3">
+                  За выбранный период эту мышцу не нагружали.
+                  {tips.length > 0 && <div className="mt-1">В программе её нагружает: <span className="t-pri">{tips.map(t => t.x.name).join(', ')}</span>.</div>}
+                </div>
+              )}
+            </div>
+          );
+        })() : <div className="mt-3 text-center text-[13px] t-sec">Нажмите на мышцу, чтобы увидеть подходы и упражнения.</div>}
+        {unmapped.length > 0 && <div className="text-[12px] t-sec mt-2 text-center">Не привязаны к мышцам: {unmapped.map(exName).join(', ')}</div>}
+      </section>
+
+      <section className={cardCls + " p-4"}>
+        <h2 className="text-[17px] font-semibold">Баланс движений</h2>
+        <div className="text-[12px] t-sec mb-3">Жим и тяга по подходам за период</div>
+        {pushPct == null ? <div className="text-[14px] t-sec py-2">Недостаточно данных за период.</div> : (
+          <>
+            <div className="flex h-3 rounded-full overflow-hidden bg-[var(--border-subtle)]">
+              <div style={{ width: pushPct + '%', background: ACCENT }} />
+              <div style={{ width: (100 - pushPct) + '%', background: 'var(--accent-mid)' }} />
+            </div>
+            <div className="flex justify-between mt-2 text-[15px]">
+              <span className="num font-semibold" style={{ color: ACCENT }}>Жим {pushPct}%</span>
+              <span className="num font-semibold" style={{ color: 'var(--text-secondary)' }}>Тяга {100 - pushPct}%</span>
+            </div>
+            <div className="num text-[12px] t-sec mt-1">Жим {fmtN(pushV)} · тяга {fmtN(pullV)} подх. с учётом вспомогательных мышц</div>
+          </>
+        )}
+      </section>
+
+      <section className={cardCls + " p-4"}>
+        <div className="flex items-center gap-2"><span style={{ color: ACCENT }}><Icon n="trophy" size={20} /></span><h2 className="text-[17px] font-semibold">Стена рекордов</h2></div>
+        <div className="text-[12px] t-sec mb-1">За всё время, только рабочие подходы</div>
+        <div>
+          {(() => {
+            const row = r => (
+            <div key={r.id} className={"py-3 flex items-center justify-between gap-3 border-t border-[color:var(--border-subtle)]" + (r.none ? "" : " first:border-t-0")}>
+              <div className="min-w-0">
+                <div className="text-[15px] font-medium truncate">{r.name}</div>
+                {r.none ? <div className="text-[12px] t-mut">Пока нет выполненных подходов</div> : <div className="num text-[12px] t-sec">Макс. вес {fW(r.bw.wt)} {wLab()} × {r.bw.r}{r.bw.d ? ' · ' + ruDate(r.bw.d) : ''}</div>}
+              </div>
+              {!r.none && <div className="flex items-center gap-3 shrink-0"><Spark v={r.hist} /><div className="text-right"><div className="num text-[22px] font-bold leading-none">{fW(r.be.e1)}</div><div className="text-[11px] t-sec mt-1">{'e1RM, ' + wLab()}</div></div></div>}
+            </div>
+            );
+            return (<>
+              {prRows.filter(r => !r.none).map(row)}
+              <div className={'fold' + (prOpen ? ' open' : '')} aria-hidden={!prOpen}><div className="fold-in">{prRows.filter(r => r.none).map(row)}</div></div>
+            </>);
+          })()}
+        </div>
+        {noPrCount > 0 && (
+          <button onClick={() => setPrOpen(o => !o)} className="w-full h-11 mt-2 rounded-[var(--radius-control)] bg-[var(--bg-control)] text-[13px] font-semibold t-sec flex items-center justify-center gap-1.5">
+            {prOpen ? 'Скрыть упражнения без рекордов' : 'Ещё ' + noPrCount + ' ' + ((noPrCount % 10 === 1 && noPrCount % 100 !== 11) ? 'упражнение' : ([2, 3, 4].includes(noPrCount % 10) && ![12, 13, 14].includes(noPrCount % 100)) ? 'упражнения' : 'упражнений') + ' без рекордов'}
+            <span style={{ display: 'flex', transform: prOpen ? 'rotate(180deg)' : 'none' }}><Icon n="chevd" size={16} /></span>
+          </button>
+        )}
+      </section>
+
+      <section className={cardCls + " p-4"}>
+        <h2 className="text-[17px] font-semibold">История тренировок</h2>
+        <div className="text-[12px] t-sec mb-1">{wlist.length ? 'Завершённые тренировки с итогами опроса' : 'Пока нет завершённых тренировок'}</div>
+        {wlist.length === 0 ? <div className="text-[13px] t-mut py-2">Когда закроете все рабочие подходы дня, тренировка появится здесь.</div> : (
+          <div className="divide-y divide-[color:var(--border-subtle)]">
+            {(histAll ? wlist : wlist.slice(0, 6)).map(w => {
+              const open = histK === w.key, c = w.ci, has = c && !c.skipped && (c.waterIntake || c.workoutRating || c.wellbeing);
+              return (
+                <div key={w.key}>
+                  <button aria-expanded={open} onClick={() => setHistK(open ? null : w.key)} className="w-full text-left py-3 flex items-center gap-3 min-h-[44px]">
+                    <div className="min-w-0 flex-1">
+                      <div className="text-[15px] font-medium truncate">{w.name}</div>
+                      <div className="text-[12px] t-sec num">{w.date ? ruDate(w.date) : '—'} · Ц{w.c}·Н{w.w}{w.partial ? ' · досрочно' : ''}</div>
+                    </div>
+                    <div className="shrink-0 flex items-center gap-2 num text-[13px] t-sec">
+                      {has && c.workoutRating ? <span className="flex items-center gap-0.5" style={{ color: 'var(--accent)' }}><StarGlyph on size={13} />{c.workoutRating}</span> : null}
+                      {has && c.wellbeing ? <span style={{ color: 'var(--accent)' }} className="flex"><Face v={c.wellbeing} size={17} /></span> : null}
+                      {has && c.waterIntake ? <span>{fmtWater(c.waterIntake)}</span> : null}
+                      <span className="t-mut flex" style={{ transform: open ? 'rotate(180deg)' : 'none', transition: 'transform var(--dur) var(--ease)' }}><Icon n="chevd" size={16} sw={1.75} /></span>
+                    </div>
+                  </button>
+                  {open && (
+                    <div className="enter pb-3">
+                      <div className="grid grid-cols-3 gap-2">
+                        <div className="rounded-[var(--radius-control)] bg-[var(--bg-control)] p-2.5"><div className="text-[11px] t-sec">Тоннаж</div><div className="num text-[16px] font-bold">{fmtKg(w.ton)}<span className="u">{wLab()}</span></div></div>
+                        <div className="rounded-[var(--radius-control)] bg-[var(--bg-control)] p-2.5"><div className="text-[11px] t-sec">Подходов</div><div className="num text-[16px] font-bold">{w.sets}</div></div>
+                        <div className="rounded-[var(--radius-control)] bg-[var(--bg-control)] p-2.5"><div className="text-[11px] t-sec">Время</div><div className="num text-[16px] font-bold">{w.mins > 0 ? w.mins : '—'}{w.mins > 0 ? <span className="u">мин</span> : null}</div></div>
+                      </div>
+                      {w.partial && <div className="mt-2 text-[12px] t-sec">Завершена досрочно: часть упражнений или подходов не выполнена.</div>}
+                      <div className="mt-2 rounded-[var(--radius-control)] bg-[var(--bg-control)] p-3">
+                        {!c ? <div className="text-[13px] t-mut">Опрос не заполнен</div> : c.skipped || !has ? <div className="text-[13px] t-mut">Опрос пропущен</div> : (
+                          <div className="grid gap-2 text-[13px]">
+                            <div className="flex items-center justify-between"><span className="t-sec">Вода</span><span className="num" style={{ color: c.waterIntake ? 'var(--text-primary)' : 'var(--text-muted)' }}>{c.waterIntake ? fmtWater(c.waterIntake) : '—'}</span></div>
+                            <div className="flex items-center justify-between"><span className="t-sec">Оценка тренировки</span>{c.workoutRating ? <span className="flex gap-0.5" style={{ color: 'var(--accent)' }} aria-label={c.workoutRating + ' из 5'}>{[1, 2, 3, 4, 5].map(n => <StarGlyph key={n} on={n <= c.workoutRating} size={15} />)}</span> : <span className="t-mut">—</span>}</div>
+                            <div className="flex items-center justify-between"><span className="t-sec">Самочувствие</span>{c.wellbeing ? <span className="flex items-center gap-1.5" style={{ color: 'var(--accent)' }}><Face v={c.wellbeing} size={17} />{WELL[c.wellbeing - 1]}</span> : <span className="t-mut">—</span>}</div>
+                          </div>
+                        )}
+                      </div>
+                      {w.mks.map(m => (
+                        <div key={m.id} className="mt-2 rounded-[var(--radius-control)] bg-[var(--bg-control)] p-3 text-[13px]">
+                          <div className="flex items-center justify-between"><span className="t-sec">Доработка</span><span className="num">{m.date ? ruDate(m.date) : '—'}</span></div>
+                          <div className="t-mut mt-1">{!m.ci ? 'Опрос не заполнен' : m.ci.skipped ? 'Опрос пропущен' : [m.ci.waterIntake ? fmtWater(m.ci.waterIntake) : '', m.ci.workoutRating ? 'оценка ' + m.ci.workoutRating + '/5' : '', m.ci.wellbeing ? WELL[m.ci.wellbeing - 1] : ''].filter(Boolean).join(' · ') || 'Опрос пропущен'}</div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
+        {wlist.length > 6 && <button onClick={() => setHistAll(a => !a)} className="mt-2 w-full h-10 rounded-[var(--radius-control)] bg-[var(--bg-control)] t-sec text-[13px] font-semibold">{histAll ? 'Свернуть' : 'Показать все (' + wlist.length + ')'}</button>}
+      </section>
+
+      <section className={cardCls + " p-4"}>
+        <h2 className="text-[17px] font-semibold">Календарь активности</h2>
+        <div className="text-[12px] t-sec mb-3">Последние 8 недель, столбцы начинаются с понедельника</div>
+        <div className="grid gap-1" style={{ gridTemplateColumns: '24px repeat(8, minmax(0, 1fr))' }}>
+          <span />
+          {hmWeeks.map((wk, w) => <span key={w} className="num text-[9px] t-mut text-center">{wk[0].slice(8) + '.' + wk[0].slice(5, 7)}</span>)}
+          {['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'].map((dn, d) => (
+            <React.Fragment key={d}>
+              <span className="text-[10px] t-mut self-center">{dn}</span>
+              {hmWeeks.map((wk, w) => {
+                const ds = wk[d], fut = ds > T, tr = !!trainSet[ds], ot = outMap[ds];
+                const bg = fut ? 'var(--bg-control)' : (tr && ot) ? 'var(--accent)' : tr ? 'var(--accent-mid)' : ot ? 'transparent' : 'var(--bg-control)';
+                const shadow = [tr && ot ? '0 0 12px var(--glow-accent)' : '', ds === T ? '0 0 0 1.5px var(--text-primary)' : ''].filter(Boolean).join(', ');
+                const bd = (ot && !tr && !fut) ? '1.5px solid var(--accent-mid)' : '1.5px solid transparent';
+                const label = ruDate(ds) + (tr ? ', тренировка' : '') + (ot ? ', ' + ot.join(', ') : '');
+                return <div key={w} title={label} aria-label={label} className="aspect-square rounded-md" style={{ border: bd, background: bg, opacity: fut ? 0.25 : 1, boxShadow: shadow || 'none' }} />;
+              })}
+            </React.Fragment>
+          ))}
+        </div>
+        <div className="flex flex-wrap gap-x-4 gap-y-1.5 mt-3 text-[12px] t-sec">
+          <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-sm" style={{ background: 'var(--accent-mid)' }} />Тренировка · {trainCount}</span>
+          <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-sm" style={{ background: 'transparent', border: '1.5px solid var(--accent-mid)' }} />Вне зала · {outCount}</span>
+          <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-sm" style={{ background: 'var(--accent)', boxShadow: '0 0 12px var(--glow-accent)' }} />Оба</span>
+        </div>
+      </section>
+
+
+      <section className={cardCls + " p-4"}>
+        <div className="flex items-start justify-between gap-3 mb-1">
+          <div>
+            <h2 className="text-[17px] font-semibold">Цикл {st.cycle}{prev ? ' к циклу ' + (st.cycle - 1) : ''}</h2>
+            <div className="text-[12px] t-sec">Тоннаж по неделям{hasPrev ? ': серый — прошлый цикл' : ''}</div>
+          </div>
+          {hasPrev && <span className="num text-[22px] font-bold" style={{ color: pct(cur.total, prev.total) >= 0 ? ACCENT : 'var(--danger)' }}>{fmtPct(pct(cur.total, prev.total))}</span>}
+        </div>
+        {cur.has || hasPrev ? <BarsChart cur={cur.wt} prev={prev ? prev.wt : [0, 0, 0]} hasPrev={hasPrev} /> : <div className="text-[14px] t-sec py-6 text-center">Пока нет данных по этому циклу.</div>}
+        {hasPrev && (
+          <div className="mt-2 divide-y divide-[color:var(--border-subtle)] border-t border-[color:var(--border-subtle)]">
+            {[0, 1, 2].map(i => (cur.wt[i] > 0 && prev.wt[i] > 0) ? (
+              <div key={i} className="flex justify-between py-2.5 text-[14px]">
+                <span className="flex items-center gap-2"><span className="w-2 h-2 rounded-full" style={{ background: WEEKS[i].color }} />Неделя {i + 1}</span>
+                <span className="num t-sec">{fmtKg(prev.wt[i])} → {fmtKg(cur.wt[i])}<span className="u">{wLab()}</span> <b className="ml-1" style={{ color: pct(cur.wt[i], prev.wt[i]) >= 0 ? ACCENT : 'var(--danger)' }}>{fmtPct(pct(cur.wt[i], prev.wt[i]))}</b></span>
+              </div>
+            ) : null)}
+            {e1Avg != null && (
+              <div className="flex justify-between py-2.5 text-[14px]">
+                <span>Средний e1RM</span>
+                <b className="num" style={{ color: e1Avg >= 0 ? ACCENT : 'var(--danger)' }}>{fmtPct(e1Avg)}</b>
+              </div>
+            )}
+          </div>
+        )}
+        {!hasPrev && <div className="text-[13px] t-sec mt-2">Сравнение появится, когда в предыдущем цикле будут выполненные подходы.</div>}
+      </section>
+
+      <section className={cardCls + " p-4 mt-3"}>
+        <h2 className="text-[17px] font-semibold">AI-тренер</h2>
+        <p className="text-[13px] t-sec mt-1">Структурированная сводка по тренировкам, весам, динамике циклов и заметкам «Вне зала» за выбранный период.</p>
+        <button onClick={copyReport} className="mt-3 w-full h-13 py-3.5 rounded-[var(--radius-control)] font-semibold text-[16px] t-pri bg-[var(--bg-control)] ring-1 ring-[color:var(--border-accent)] flex items-center justify-center gap-2"><span style={{ color: ACCENT }} className="flex"><Icon n="copy" size={19} /></span>Скопировать отчет для AI-тренера</button>
+        {report && <textarea ref={taRef} id="report-text" readOnly aria-label="Текст отчета" className="mt-3 w-full h-56 bg-[var(--bg-control)] rounded-[var(--radius-control)] p-3 text-[12px] leading-relaxed t-pri resize-none" value={report} onFocus={e => e.target.select()} />}
+      </section>
+
+      <section className={cardCls + " p-4 mt-3"}>
+        <h2 className="text-[17px] font-semibold">Резервная копия</h2>
+        <p className="text-[13px] t-sec mt-1">Перенос данных между телефоном и компьютером: сохраните файл на одном устройстве и загрузите на другом.</p>
+        <div className="num text-[13px] mt-3 px-3 py-2.5 leading-snug" role="status" style={{ borderRadius: 'var(--radius-control)', border: '1px solid ' + (bkDue ? 'var(--border-accent)' : 'transparent'), background: bkDue ? 'var(--accent-soft)' : 'var(--bg-control)', color: bkDue ? 'var(--accent)' : 'var(--text-secondary)', fontVariantNumeric: 'tabular-nums', transition: 'background var(--dur) var(--ease), color var(--dur) var(--ease), border-color var(--dur) var(--ease)' }}>
+          {bkLine}{bkHint && <div style={{ marginTop: 2 }}>{bkHint}</div>}
+        </div>
+        <div className="grid grid-cols-1 gap-2 mt-2">
+          <button onClick={exportBackup} className="h-12 rounded-[var(--radius-control)] bg-[var(--bg-control)] font-semibold text-[15px] flex items-center justify-center gap-2"><Icon n="download" size={18} />Скачать резервную копию (JSON)</button>
+          <button onClick={exportCsv} className="h-12 rounded-[var(--radius-control)] bg-[var(--bg-control)] font-semibold text-[15px] flex items-center justify-center gap-2"><Icon n="download" size={18} />Скачать историю (CSV)</button>
+          <button onClick={() => fileRef.current && fileRef.current.click()} className="h-12 rounded-[var(--radius-control)] bg-[var(--bg-control)] font-semibold text-[15px] flex items-center justify-center gap-2"><Icon n="upload" size={18} />Загрузить из файла</button>
+        </div>
+        {canInstall && <button onClick={doInstall} className="mt-2 w-full h-12 rounded-[var(--radius-control)] font-semibold text-[15px] flex items-center justify-center gap-2 t-pri" style={{ background: 'var(--bg-control)', border: '1px solid var(--border-accent)', touchAction: 'manipulation' }}><Icon n="download" size={18} />Установить на экран «Домой»</button>}
+        <input ref={fileRef} id="backup-file" type="file" accept=".json,application/json" className="hidden" onChange={onFile} />
+        {bkText && <textarea id="backup-text" readOnly aria-label="Текст резервной копии" className="mt-2 w-full h-40 bg-[var(--bg-control)] rounded-[var(--radius-control)] p-3 text-[11px] t-sec resize-none" value={bkText} onFocus={e => e.target.select()} />}
+        <button onClick={() => setPasteOpen(o => !o)} className="mt-2 text-[13px] font-semibold" style={{ color: ACCENT }}>{pasteOpen ? 'Скрыть ввод текста' : 'Или вставить текст копии'}</button>
+        {pasteOpen && (
+          <div className="mt-2 space-y-2">
+            <textarea id="backup-paste" aria-label="Вставьте текст резервной копии" className="w-full h-28 bg-[var(--bg-control)] rounded-[var(--radius-control)] p-3 text-[11px] resize-none" placeholder="Вставьте сюда JSON резервной копии" value={pasteVal} onChange={e => setPasteVal(e.target.value)} />
+            <button onClick={() => parseBackup(pasteVal)} disabled={!pasteVal.trim()} className="w-full h-11 rounded-[var(--radius-control)] bg-[var(--bg-control)] font-semibold text-[14px]">Проверить текст</button>
+          </div>
+        )}
+        {pending && (
+          <div className="mt-3 rounded-[var(--radius-control)] bg-[var(--bg-control)] p-3">
+            <div className="text-[14px] font-semibold">Заменить текущие данные?</div>
+            {(() => { const pv = backupPreview(pending); return <div className="text-[13px] t-sec mt-1 num">В копии: {pv.n} {plural(pv.n, 'тренировка', 'тренировки', 'тренировок')}, {pv.notes} {plural(pv.notes, 'заметка', 'заметки', 'заметок')} «Вне зала», последняя дата — {pv.last}. Данные на этом устройстве будут заменены.</div>; })()}
+            <div className="flex gap-2 mt-3">
+              <button onClick={() => setPending(null)} className="flex-1 h-11 rounded-[var(--radius-control)] bg-[var(--bg-control)] font-semibold">Отмена</button>
+              <button onClick={() => { setSt(sane(pending)); setPending(null); setPasteVal(''); setPasteOpen(false); setBkMsg('Данные загружены'); }} className="flex-1 h-11 rounded-[var(--radius-control)] font-semibold" style={{ color: 'var(--danger)', background: 'var(--danger-soft)' }}>Заменить текущие</button>
+            </div>
+          </div>
+        )}
+      </section>
+    </div>
+  );
+}
+
+/* ---------- Приложение ---------- */
+function Crash({ error }) {
+  const [armed, setArmed] = useState(false);
+  const [copied, setCopied] = useState('');
+  const text = String(error && (error.stack || error.message || error)).slice(0, 1200);
+  return (
+    <div className="gutter mx-auto max-w-md" style={{ paddingTop: 48 }}>
+      <h1 className="h1">Дневник не запустился</h1>
+      <p className="t-sec mt-2 text-[15px]">Ваши записи в браузере не тронуты. Текст ошибки:</p>
+      <pre className="mt-3 rounded-[var(--radius-control)] bg-[var(--bg-control)] p-3 text-[12px] t-sec" style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>{text}</pre>
+      <div className="mt-3 flex flex-col gap-2">
+        <button onClick={() => window.__recover && window.__recover('cache')} className="h-12 rounded-[var(--radius-control)] font-semibold" style={{ background: 'var(--accent)', color: 'var(--on-accent)' }}>Очистить кэш и перезагрузить</button>
+        <button onClick={() => { if (window.__copyData) window.__copyData().then(ok => setCopied(ok ? 'Данные скопированы' : 'Не удалось скопировать')); }} className="h-12 rounded-[var(--radius-control)] bg-[var(--bg-control)] font-semibold">{copied || 'Скопировать данные'}</button>
+        <button onClick={() => { if (!armed) { setArmed(true); return; } window.__recover && window.__recover('data'); }} className="h-12 rounded-[var(--radius-control)] font-semibold" style={armed ? { background: 'var(--danger)', color: 'var(--on-accent)' } : { background: 'var(--danger-soft)', color: 'var(--danger)' }}>{armed ? 'Нажмите ещё раз: удалить дневник' : 'Сбросить данные дневника'}</button>
+      </div>
+    </div>
+  );
+}
+class ErrorBoundary extends React.Component {
+  constructor(props) { super(props); this.state = { err: null }; }
+  static getDerivedStateFromError(err) { return { err }; }
+  componentDidCatch() { window.__booted = true; }
+  render() { return this.state.err ? <Crash error={this.state.err} /> : this.props.children; }
+}
+
+function App() {
+  const [st, setSt] = useState(load);
+  UNIT.sys = st.units === 'imperial' ? 'imperial' : 'metric';
+  const [tab, setTab] = useState('log');
+  const sw = useStopwatch();
+  const cyc = useSetCycle();
+  const [last, setLast] = useState(null);
+  useEffect(() => { window.__booted = true; }, []);
+  useEffect(() => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} }, [st]);
+  const color = ACCENT;
+  const [toast, setToast] = useState(null);
+  const tRef = useRef(0);
+  useEffect(() => { toastBus.fn = m => { clearTimeout(tRef.current); setToast({ m, k: Date.now() }); tRef.current = setTimeout(() => setToast(null), 2000); }; return () => { toastBus.fn = null; clearTimeout(tRef.current); }; }, []);
+  const [online, setOnline] = useState(() => { try { return navigator.onLine !== false; } catch (e) { return true; } });
+  useEffect(() => {
+    const on = () => setOnline(true), off = () => setOnline(false);
+    window.addEventListener('online', on); window.addEventListener('offline', off);
+    return () => { window.removeEventListener('online', on); window.removeEventListener('offline', off); };
+  }, []);
+  const tabs = [['log', 'Дневник', 'dumbbell'], ['program', 'Программа', 'list'], ['out', 'Вне зала', 'heart'], ['stats', 'Аналитика', 'chart']];
+  return (
+    <div>
+      {tab === 'log' && <RestPill cyc={cyc} />}
+      <main className="gutter mx-auto w-full max-w-md" style={{ paddingTop: tab === 'log' ? 76 : 20, paddingBottom: 'calc(96px + env(safe-area-inset-bottom, 0px))' }}>
+        {tab === 'log' && <LogTab st={st} setSt={setSt} sw={sw} cyc={cyc} last={last} setLast={setLast} />}
+        {tab === 'program' && <ProgramTab st={st} setSt={setSt} />}
+        {tab === 'out' && <OutTab st={st} setSt={setSt} />}
+        {tab === 'stats' && <StatsTab st={st} setSt={setSt} />}
+      </main>
+      <div className="fixed left-0 right-0 z-40 flex flex-col items-center gap-2 pointer-events-none gutter" style={{ bottom: 'calc(88px + env(safe-area-inset-bottom, 0px))' }} role="status" aria-live="polite">
+        {!online && <div className="enter rounded-full px-3 py-1.5 text-[12px] font-medium" style={{ color: 'var(--text-muted)', background: 'var(--bg-glass)', border: '1px solid var(--border-subtle)', WebkitBackdropFilter: 'blur(20px)', backdropFilter: 'blur(20px)' }}>Офлайн · данные сохраняются на устройстве</div>}
+        {toast && <div key={toast.k} className="enter glass rounded-[var(--radius-control)] px-4 py-2.5 text-[14px] font-medium max-w-md text-center" style={{ border: '1px solid var(--border-accent)' }}>{toast.m}</div>}
+      </div>
+      <nav className="fixed bottom-0 left-0 right-0 z-30 glass gutter" style={{ paddingBottom: 'calc(12px + env(safe-area-inset-bottom, 0px))', borderWidth: '1px 0 0 0' }} aria-label="Разделы">
+        <div className="mx-auto max-w-md grid grid-cols-4 pt-2">
+          {tabs.map(([id, label, icon]) => {
+            const on = tab === id;
+            return (
+              <button key={id} onClick={() => { setTab(id); window.scrollTo(0, 0); }} aria-current={on ? 'page' : undefined} className="flex flex-col items-center gap-1 py-1.5 rounded-[var(--radius-control)]" style={{ color: on ? color : 'var(--text-muted)' }}>
+                <Icon n={icon} size={26} sw={on ? 2.4 : 1.9} />
+                <span className="text-[10px] font-semibold whitespace-nowrap">{label}</span>
+              </button>
+            );
+          })}
+        </div>
+      </nav>
+    </div>
+  );
+}
+ReactDOM.createRoot(document.getElementById('root')).render(<ErrorBoundary><App /></ErrorBoundary>);
+</script>
