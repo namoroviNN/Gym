@@ -31,6 +31,7 @@ const VERDICT_ICON = { up: 'trend', down: 'warn', same: 'check', na: 'info' };
 function EditVerdict({ st, setSt, tab }) {
   const [card, setCard] = useState(null), [open, setOpen] = useState(false);
   const live = useRef(st), pend = useRef(null), y0 = useRef(0);
+  const shown = useRef(null); shown.current = card;
   live.current = st;
   const show = () => {
     const p = pend.current, s = live.current; pend.current = null; if (!p) return;
@@ -45,8 +46,10 @@ function EditVerdict({ st, setSt, tab }) {
       pend.current = { pid, hold: !!o.hold, note: o.note || '', prev: s, base: o.fix ? o.fix(progOf(s, pid)) : progOf(s, pid) };
       setCard(null);
     };
+    /* открыли библиотеку: карточка закрыла бы поиск. Прячем и покажем после закрытия одной оценкой со всем, что поменяют там */
+    rateBus.hide = () => { const c = shown.current; if (!c || pend.current) return; pend.current = { pid: c.pid, hold: true, note: c.note, prev: c.prev, base: c.base }; setCard(null); };
     rateBus.flush = () => { if (pend.current && pend.current.hold) show(); };
-    return () => { rateBus.fn = null; rateBus.flush = null; };
+    return () => { rateBus.fn = null; rateBus.hide = null; rateBus.flush = null; };
   }, []);
   const first = useRef(true);
   useEffect(() => {

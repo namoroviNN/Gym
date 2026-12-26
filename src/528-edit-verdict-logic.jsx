@@ -187,5 +187,5 @@ const rateEdit = (was, now, st) => {
   return { v, tie: v === 'same' && P > 0, title, did, sum, facts: facts.slice(0, sum ? 2 : 3), tip: v === 'up' || v === 'na' ? '' : tips[0] || '' };
 };
 /* Правка программы сообщает о себе сюда до изменения. hold — копить, пока открыта библиотека, и оценить всё сразу */
-const rateBus = { fn: null, flush: null };
+const rateBus = { fn: null, hide: null, flush: null };
 const rateNext = (pid, o) => { if (rateBus.fn) rateBus.fn(pid, o || {}); };
