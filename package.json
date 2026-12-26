@@ -1,0 +1,17 @@
+{
+  "name": "gymotryad",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "bundle": "node tools/bundle.mjs",
+    "bundle:check": "node tools/bundle.mjs --check",
+    "test": "node --test"
+  },
+  "devDependencies": {
+    "acorn": "8.19.2",
+    "esbuild": "0.28.2"
+  }
+}
