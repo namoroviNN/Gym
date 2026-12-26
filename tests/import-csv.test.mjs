@@ -56,6 +56,28 @@ describe('parseWorkoutCsv: Strong', () => {
   });
 });
 
+describe('parseWorkoutCsv: колонка Weight Unit', () => {
+  const weights = (hint, ...rows) => parseWorkoutCsv(csv('Date,Workout Name,Exercise Name,Set Order,Weight,Weight Unit,Reps',
+    ...rows.map(r => `2025-01-10,Legs,Squat,1,${r},5`)), hint).sessions[0].ex[0].sets.map(x => x.w);
+
+  test('единицы из файла важнее выбора пользователя', () => {
+    near(weights('kg', '220.462,lbs')[0], 100);
+    near(weights('kg', '220.462,LB')[0], 100);
+    assert.deepEqual(weights('lbs', '100,kg'), [100]);
+  });
+
+  test('в одном файле могут быть и килограммы, и фунты', () => {
+    const [a, b] = weights('kg', '100,kg', '220.462,lbs');
+    assert.equal(a, 100);
+    near(b, 100);
+  });
+
+  test('пустая единица: решает выбор пользователя', () => {
+    assert.deepEqual(weights('kg', '100,'), [100]);
+    near(weights('lbs', '100,')[0], 45.359);
+  });
+});
+
 describe('parseWorkoutCsv: разбор файла', () => {
   test('BOM, CRLF, кавычки, запятые и переносы внутри полей', () => {
     const out = parseWorkoutCsv('\uFEFF' + [STRONG, '2025-01-10,"Legs, ""heavy""\nday",Squat,1,100,5', ''].join('\r\n'));
@@ -90,12 +112,6 @@ describe('parseWorkoutCsv: разбор файла', () => {
 });
 
 describe('parseWorkoutCsv: найденные ошибки', () => {
-  test('колонка Weight Unit должна учитываться', { todo: 'ОШИБКА 2: единицы из файла игнорируются, фунты сохраняются как килограммы' }, () => {
-    const out = parseWorkoutCsv(csv('Date,Workout Name,Exercise Name,Set Order,Weight,Weight Unit,Reps',
-      '2025-01-10,Legs,Squat,1,220.462,lbs,5'), 'kg');
-    near(out.sessions[0].ex[0].sets[0].w, 100);
-  });
-
   test('дата месяц/день/год не должна давать несуществующий месяц', { todo: 'ОШИБКА 5: 12/31/2024 превращается в 2024-31-12' }, () => {
     const out = parseWorkoutCsv(csv(STRONG, '12/31/2024,A,Squat,1,90,5'));
     assert.equal(out.sessions[0].date, '2024-12-31');

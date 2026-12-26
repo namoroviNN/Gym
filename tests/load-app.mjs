@@ -1,11 +1,12 @@
 // Единственное место, которое знает, где лежит код приложения.
 // Тесты берут функции только отсюда: если код переедет, меняется один этот файл.
 //
-// app.jsx целиком в Node не запустить: там JSX и обращения к браузеру. Поэтому отсюда
-// берутся только нужные объявления верхнего уровня, без изменений, прямо из текста файла.
-import { readFileSync } from 'node:fs';
+// Приложение целиком в Node не запустить: там JSX и обращения к браузеру. Поэтому отсюда
+// берутся только нужные объявления верхнего уровня, без изменений, прямо из текста файлов src/.
+import { readFileSync, readdirSync } from 'node:fs';
 
-const APP = new URL('../app.jsx', import.meta.url);
+// Части склеиваются по порядку имён, так же как при сборке.
+const SRC = new URL('../src/', import.meta.url);
 
 const NAMES = [
   // числа и единицы веса
@@ -25,13 +26,14 @@ const NAMES = [
 function declaration(lines, name) {
   const re = new RegExp(`^(?:const|let|function) ${name}\\b`);
   const start = lines.findIndex(l => re.test(l));
-  if (start < 0) throw new Error(`В app.jsx не найдено объявление ${name}: обновите tests/load-app.mjs`);
+  if (start < 0) throw new Error(`В src/ не найдено объявление ${name}: обновите tests/load-app.mjs`);
   let end = start + 1;
   while (end < lines.length && (lines[end] === '' || /^[\s})\]]/.test(lines[end]))) end++;
   return lines.slice(start, end).join('\n');
 }
 
-const lines = readFileSync(APP, 'utf8').split(/\r?\n/);
+const lines = readdirSync(SRC).filter(f => f.endsWith('.jsx')).sort()
+  .flatMap(f => readFileSync(new URL(f, SRC), 'utf8').split(/\r?\n/));
 const code = [
   "'use strict';",
   // Вместо словарей: английский текст с подстановкой значений.

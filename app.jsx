@@ -243,7 +243,7 @@ const SET_FS = 'max(var(--fld),clamp(16px,4.6vw,17px))', SET_FS_F = 'max(var(--f
 /* Колонки строки подхода. Вес не уже, чем нужно числу «102,5» при этом размере цифр: место отдают повторы */
 const setCols = (n, fs, rir, ok) => n + ' minmax(calc(' + fs + '*2.95 + 6px),1fr) minmax(0,1fr) ' + rir + ' ' + ok;
 const SET_COLS = setCols('clamp(26px,8vw,32px)', SET_FS, 'clamp(42px,13vw,56px)', '48px'), SET_COLS_F = setCols('clamp(28px,8vw,36px)', SET_FS_F, 'clamp(44px,14vw,64px)', 'clamp(48px,15vw,56px)');
-const APP = { version: '1.77.1', dev: 'DgrD otrYAd', email: 'borys.horlynskyi@gmail.com', tg: 'namorovin' };
+const APP = { version: '1.77.2', dev: 'DgrD otrYAd', email: 'borys.horlynskyi@gmail.com', tg: 'namorovin' };
 const hostedPages = () => { try { return !!document.querySelector('link[rel="manifest"]') && /^https?:$/.test(window.location.protocol); } catch (e) { return false; } };
 const copyText = async t => { try { await navigator.clipboard.writeText(t); return true; } catch (e) { return false; } };
 /* ---------- Журнал ошибок: только на устройстве, без записей о тренировках. Пишет window.__logErr из index.html (работает и до запуска приложения) ---------- */
@@ -6661,7 +6661,7 @@ function parseWorkoutCsv(text, unitHint) {
   if (rows.length < 2) throw new Error('empty');
   const H = rows[0].map(h => h.trim().toLowerCase());
   const col = (...names) => { for (const n of names) { const i = H.indexOf(n); if (i >= 0) return i; } return -1; };
-  let src, iDate, iTitle, iEx, iW, iR, iType, iOrder, unit;
+  let src, iDate, iTitle, iEx, iW, iR, iType, iOrder, unit, iUnit = -1;
   if (col('exercise_title') >= 0) {
     src = 'Hevy'; iDate = col('start_time'); iTitle = col('title'); iEx = col('exercise_title'); iR = col('reps'); iType = col('set_type'); iOrder = col('set_index');
     iW = col('weight_kg'); unit = 'kg'; if (iW < 0) { iW = col('weight_lbs'); unit = 'lbs'; }
@@ -6669,10 +6669,12 @@ function parseWorkoutCsv(text, unitHint) {
     src = 'Strong'; iDate = col('date'); iTitle = col('workout name'); iEx = col('exercise name'); iR = col('reps'); iOrder = col('set order'); iType = -1;
     iW = col('weight (kg)'); unit = 'kg';
     if (iW < 0) { iW = col('weight (lbs)'); unit = 'lbs'; }
-    if (iW < 0) { iW = col('weight'); unit = unitHint === 'lbs' ? 'lbs' : 'kg'; }
+    if (iW < 0) { iW = col('weight'); iUnit = col('weight unit'); unit = unitHint === 'lbs' ? 'lbs' : 'kg'; }
   } else throw new Error('format');
   if (iDate < 0 || iEx < 0 || iR < 0) throw new Error('format');
-  const toKg = v => { const n = num(String(v || '').replace(',', '.')); return n > 0 ? (unit === 'lbs' ? r3(n / KG_LBS) : n) : 0; };
+  /* единицы из колонки «Weight Unit» важнее выбора пользователя; пусто или непонятно — берём его выбор */
+  const unitOf = r => { const u = iUnit >= 0 ? String(r[iUnit] || '').trim().toLowerCase() : ''; return /^lbs?$/.test(u) ? 'lbs' : /^kgs?$/.test(u) ? 'kg' : unit; };
+  const toKg = (v, u) => { const n = num(String(v || '').replace(',', '.')); return n > 0 ? (u === 'lbs' ? r3(n / KG_LBS) : n) : 0; };
   const byS = {};
   let nSets = 0;
   rows.slice(1).forEach(r => {
@@ -6686,7 +6688,7 @@ function parseWorkoutCsv(text, unitHint) {
     const ses = byS[key] || (byS[key] = { date, title: iTitle >= 0 ? String(r[iTitle] || '').slice(0, 80) : '', ex: [] });
     let ex = ses.ex.find(x => x.name === name);
     if (!ex) { ex = { name: name.slice(0, 80), sets: [] }; ses.ex.push(ex); }
-    ex.sets.push({ w: toKg(r[iW]), r: reps, wu });
+    ex.sets.push({ w: toKg(r[iW], unitOf(r)), r: reps, wu });
     nSets++;
   });
   const sessions = Object.values(byS).sort((a, b) => (a.date < b.date ? -1 : 1));
