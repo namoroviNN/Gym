@@ -133,10 +133,12 @@ describe('parseWorkoutCsv: даты через «/»', () => {
   });
 });
 
-describe('parseWorkoutCsv: найденные ошибки', () => {
-  test('подходы упражнения с названием длиннее 80 символов должны быть вместе', { todo: 'ОШИБКА 6: каждый подход становится отдельным упражнением' }, () => {
-    const name = 'x'.repeat(81);
-    const out = parseWorkoutCsv(csv(STRONG, `2025-01-10,A,${name},1,90,5`, `2025-01-10,A,${name},2,90,5`));
-    assert.equal(out.sessions[0].ex.length, 1);
+describe('parseWorkoutCsv: длинные названия упражнений', () => {
+  test('подходы упражнения с названием длиннее 80 символов остаются вместе', () => {
+    const name = 'x'.repeat(100);
+    const { sessions } = parseWorkoutCsv(csv(STRONG, `2025-01-10,A,${name},1,90,5`, `2025-01-10,A,${name},2,95,5`));
+    assert.equal(sessions[0].ex.length, 1);
+    assert.equal(sessions[0].ex[0].name, 'x'.repeat(80));
+    assert.deepEqual(sessions[0].ex[0].sets.map(x => x.w), [90, 95]);
   });
 });

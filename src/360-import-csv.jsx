@@ -69,7 +69,7 @@ function parseWorkoutCsv(text, unitHint) {
   const byS = {};
   let nSets = 0;
   rows.slice(1).forEach(r => {
-    const date = impDate(r[iDate], mdy); const name = String(r[iEx] || '').trim();
+    const date = impDate(r[iDate], mdy); const name = String(r[iEx] || '').trim().slice(0, 80); /* обрезаем до поиска, иначе длинное название не найдётся среди уже обрезанных */
     if (!date || !name) return;
     const reps = Math.round(num(r[iR])); if (!(reps > 0)) return;
     const type = iType >= 0 ? String(r[iType] || '').toLowerCase() : '';
@@ -78,7 +78,7 @@ function parseWorkoutCsv(text, unitHint) {
     const key = date + '|' + (iTitle >= 0 ? String(r[iTitle] || '') : '');
     const ses = byS[key] || (byS[key] = { date, title: iTitle >= 0 ? String(r[iTitle] || '').slice(0, 80) : '', ex: [] });
     let ex = ses.ex.find(x => x.name === name);
-    if (!ex) { ex = { name: name.slice(0, 80), sets: [] }; ses.ex.push(ex); }
+    if (!ex) { ex = { name, sets: [] }; ses.ex.push(ex); }
     ex.sets.push({ w: toKg(r[iW], unitOf(r)), r: reps, wu });
     nSets++;
   });
