@@ -243,7 +243,7 @@ const SET_FS = 'max(var(--fld),clamp(16px,4.6vw,17px))', SET_FS_F = 'max(var(--f
 /* Колонки строки подхода. Вес не уже, чем нужно числу «102,5» при этом размере цифр: место отдают повторы */
 const setCols = (n, fs, rir, ok) => n + ' minmax(calc(' + fs + '*2.95 + 6px),1fr) minmax(0,1fr) ' + rir + ' ' + ok;
 const SET_COLS = setCols('clamp(26px,8vw,32px)', SET_FS, 'clamp(42px,13vw,56px)', '48px'), SET_COLS_F = setCols('clamp(28px,8vw,36px)', SET_FS_F, 'clamp(44px,14vw,64px)', 'clamp(48px,15vw,56px)');
-const APP = { version: '1.77.6', dev: 'DgrD otrYAd', email: 'borys.horlynskyi@gmail.com', tg: 'namorovin' };
+const APP = { version: '1.77.7', dev: 'DgrD otrYAd', email: 'borys.horlynskyi@gmail.com', tg: 'namorovin' };
 const hostedPages = () => { try { return !!document.querySelector('link[rel="manifest"]') && /^https?:$/.test(window.location.protocol); } catch (e) { return false; } };
 const copyText = async t => { try { await navigator.clipboard.writeText(t); return true; } catch (e) { return false; } };
 /* ---------- Журнал ошибок: только на устройстве, без записей о тренировках. Пишет window.__logErr из index.html (работает и до запуска приложения) ---------- */
@@ -1113,43 +1113,61 @@ function loadTimer() {
     return t;
   } catch (e) { return idleTimer(); }
 }
-/* Свободный секундомер отдыха: считает вверх без потолка, время берётся из Date.now() */
+/* Перерисовать раз в секунду только тот компонент, который показывает время. ms() — сколько прошло: ждём ровно до смены цифры.
+   В App и LogTab не вызывать: вместе с ними пересчитывается весь экран, а это лишний расход батареи */
+function useEachSecond(ms, on) {
+  const [, redraw] = useState(0), get = useRef(ms);
+  get.current = ms;
+  useEffect(() => {
+    if (!on) return;
+    let id = 0;
+    const next = () => { id = setTimeout(() => { redraw(n => n + 1); next(); }, 1005 - get.current() % 1000); };
+    next();
+    return () => clearTimeout(id);
+  }, [on]);
+}
+const REST_MAX = 3600;
+/* Свободный секундомер отдыха: считает вверх без потолка, время берётся из Date.now().
+   sec и ms всегда точные на момент чтения, но сам секундомер экран не перерисовывает: для бегущих цифр есть useEachSecond */
 function useStopwatch() {
   const [t, setT] = useState(loadTimer);
-  const [now, setNow] = useState(Date.now());
+  const [, refresh] = useState(0);
   const ref = useRef(t);
-  const seen = useShared(TIMER_KEY, () => { const nt = loadTimer(); ref.current = nt; setT(nt); setNow(Date.now()); });
+  const seen = useShared(TIMER_KEY, () => { const nt = loadTimer(); ref.current = nt; setT(nt); });
   const commit = nt => {
     ref.current = nt;
     setT(nt);
     try { const s = JSON.stringify(nt); localStorage.setItem(TIMER_KEY, s); seen.current = s; } catch (e) { quiet(e); }
   };
   const running = t.startAt != null;
+  const ms = () => { const c = ref.current; return c.elapsedBase + (c.startAt != null ? Math.max(0, Date.now() - c.startAt) : 0); };
+  // через час отдых уже не считается тренировкой: один пересчёт экрана в этот момент
   useEffect(() => {
     if (!running) return;
-    const id = setInterval(() => setNow(Date.now()), 250);
-    return () => clearInterval(id);
-  }, [running]);
-  // возврат на вкладку и фокус окна: пересчёт сразу, без ожидания интервала
+    const left = (REST_MAX + 1) * 1000 - ms();
+    if (left <= 0) return;
+    const id = setTimeout(() => refresh(n => n + 1), left + 5);
+    return () => clearTimeout(id);
+  }, [t]);
+  // возврат на вкладку и фокус окна: пересчёт сразу
   useEffect(() => {
-    const on = () => { if (document.visibilityState === 'visible') setNow(Date.now()); };
+    const on = () => { if (document.visibilityState === 'visible') refresh(n => n + 1); };
     document.addEventListener('visibilitychange', on);
     window.addEventListener('focus', on);
     window.addEventListener('pageshow', on);
     on();
     return () => { document.removeEventListener('visibilitychange', on); window.removeEventListener('focus', on); window.removeEventListener('pageshow', on); };
   }, []);
-  const elapsedMs = t.elapsedBase + (t.startAt != null ? Math.max(0, now - t.startAt) : 0);
   return {
-    sec: Math.floor(elapsedMs / 1000), running,
+    ms, running,
+    get sec() { return Math.floor(ms() / 1000); },
     toggle() {
       const c = ref.current, n = Date.now();
       if (c.startAt != null) commit({ startAt: null, elapsedBase: c.elapsedBase + Math.max(0, n - c.startAt) });
       else commit({ startAt: n, elapsedBase: c.elapsedBase });
-      setNow(n);
     },
-    reset() { commit(idleTimer()); setNow(Date.now()); },
-    restart() { const n = Date.now(); commit({ startAt: n, elapsedBase: 0 }); setNow(n); },
+    reset() { commit(idleTimer()); },
+    restart() { commit({ startAt: Date.now(), elapsedBase: 0 }); },
   };
 }
 /* Цикл подхода: ожидание → в работе (секундомер) → ожидание. Отдых ничем не ограничен: его просто засекает секундомер sw и записывает в подход */
@@ -1168,37 +1186,20 @@ function loadCycle() {
 }
 function useSetCycle() {
   const [c, setC] = useState(loadCycle);
-  const [now, setNow] = useState(Date.now());
   const [tick, setTick] = useState(0);
   const ref = useRef(c);
-  const seen = useShared(CYC_KEY, () => { const nc = loadCycle(); ref.current = nc; setC(nc); setNow(Date.now()); });
+  const seen = useShared(CYC_KEY, () => { const nc = loadCycle(); ref.current = nc; setC(nc); });
   const commit = nc => { ref.current = nc; setC(nc); try { const s = JSON.stringify(nc); localStorage.setItem(CYC_KEY, s); seen.current = s; } catch (e) { quiet(e); } };
-  const syncRef = useRef(null);
-  syncRef.current = () => setNow(Date.now());
-  const active = c.phase === 'work';
-  useEffect(() => {
-    if (!active) return;
-    const id = setInterval(() => syncRef.current(), 250);
-    return () => clearInterval(id);
-  }, [active]);
-  useEffect(() => {
-    const on = () => { if (document.visibilityState === 'visible') syncRef.current(); };
-    document.addEventListener('visibilitychange', on);
-    window.addEventListener('focus', on);
-    window.addEventListener('pageshow', on);
-    on();
-    return () => { document.removeEventListener('visibilitychange', on); window.removeEventListener('focus', on); window.removeEventListener('pageshow', on); };
-  }, []);
+  const workMs = () => { const w = ref.current; return w.phase === 'work' && w.workStart != null ? Math.max(0, Date.now() - w.workStart) : 0; };
   return {
-    phase: c.phase, ex: c.ex, i: c.i, restSoFar: c.restSoFar, target: c.target, trans: !!c.trans, tick,
-    workSec: c.phase === 'work' && c.workStart != null ? Math.max(0, Math.floor((now - c.workStart) / 1000)) : 0,
-    startWork(ex, i, restSoFar) { const n = Date.now(); commit({ ...idleCycle(), phase: 'work', ex, i, workStart: n, restSoFar }); setNow(n); },
+    phase: c.phase, ex: c.ex, i: c.i, restSoFar: c.restSoFar, target: c.target, trans: !!c.trans, tick, workMs,
+    get workSec() { return Math.floor(workMs() / 1000); },
+    startWork(ex, i, restSoFar) { const n = Date.now(); commit({ ...idleCycle(), phase: 'work', ex, i, workStart: n, restSoFar }); },
     finishWork(target, trans) {
       const cur = ref.current, n = Date.now();
       const dur = cur.phase === 'work' && cur.workStart != null ? Math.max(0, Math.round((n - cur.workStart) / 1000)) : null;
       commit({ ...idleCycle(), target, trans: !!trans });
       setTick(t => t + 1);
-      setNow(n);
       return dur;
     },
     /* упражнение заменили в программе: идущий по нему подход снимается, цель отдыха переходит на новое */
@@ -1220,6 +1221,7 @@ const restShown = (cyc, sw) => cyc.phase === 'work' || (!!cyc.target && (sw.runn
 /* Кольцо отдыха заполняется до обычной паузы usual, дальше остаётся полным, а время идёт. У подхода нормы по времени нет — кольцо стоит */
 function RestPill({ cyc, sw, usual }) {
   const work = cyc.phase === 'work';
+  useEachSecond(work ? cyc.workMs : sw.ms, work || sw.running);
   if (!restShown(cyc, sw)) return null;
   const resting = !work;
   const paused = resting && !sw.running;
@@ -1956,6 +1958,11 @@ function RestChip({ sec, live, running, color, label = i18t("Rest") }) {
       <div className="h-px flex-1 bg-[var(--border-subtle)]" />
     </div>
   );
+}
+/* Идущий отдых: цифры обновляет сам, карточка упражнения вокруг не пересчитывается */
+function RestLive({ sw, label }) {
+  useEachSecond(sw.ms, sw.running);
+  return <RestChip sec={sw.sec} live running={sw.running} color={ACCENT} label={label} />;
 }
 
 /* Недобор повторов: если ближайший выполненный рабочий подход ниже нижней границы недели, следующий предлагает вес на шаг упражнения ниже */
@@ -2902,6 +2909,11 @@ function GuideStep({ label, unit, value, ph, onMinus, onPlus, down, up, children
     </div>
   );
 }
+/* Сколько длится отдых: цифры обновляет сам, экран вокруг не пересчитывается */
+function GuideRest({ sw }) {
+  useEachSecond(sw.ms, sw.running);
+  return <div className="num text-center mt-3" role="timer"><span className="text-[14px] t-sec">{i18t("Rest")}</span><span className="text-[22px] font-bold ms-2" style={{ color: 'var(--accent)' }}>{fmtTime(sw.sec)}</span></div>;
+}
 function GuideView({ odd, busyFor, restoreSub, st, setSt, day, wk, ci, last, setsOf, ctxOf, ssNext, sw, setField, adjust, toggleDone, finishPress, fillStart, startSkip, setStartSkip, working, stopWork, onSummary, pendingMk, openMk, safety }) {
   const live = guideLive(st);
   const [pick, setPick] = useState(null), [edit, setEdit] = useState(null), [noWu, setNoWu] = useState({}), [how, setHow] = useState(false), [other, setOther] = useState(false), [addW, setAddW] = useState({});
@@ -2957,7 +2969,7 @@ function GuideView({ odd, busyFor, restoreSub, st, setSt, day, wk, ci, last, set
   const inp = 'w-full h-14 rounded-[var(--radius-control)] bg-[var(--bg-card)] text-center num font-bold';
   const busy = edit || working ? null : busyFor(e);
   const lastEx = last && exs.find(x => x.id === last.id), lastSet = lastEx && setsOf(last.id)[last.i], canFix = !edit && !working && !!(lastSet && lastSet.done);
-  const small = typeof window !== 'undefined' && window.innerHeight < 620, resting = canFix && sw.sec > 0 && sw.sec <= 3600;
+  const small = typeof window !== 'undefined' && window.innerHeight < 620, resting = canFix && (sw.running || sw.sec > 0) && sw.sec <= REST_MAX;
   const inSt = { fontSize: 'max(var(--fld),var(--step,30px))', border: '1px solid var(--border-accent)' };
   const ask1 = odd.of(e, i, c.sets);
   const done = () => { if (odd.gate(e)) return; if (working) { stopWork(e, i); return; } toggleDone(e, i); setEdit(null); if (pick && pick !== e.id) setPick(null); if (pick) setPick(null); try { window.scrollTo(0, 0); } catch (err) { quiet(err); } };
@@ -2985,7 +2997,7 @@ function GuideView({ odd, busyFor, restoreSub, st, setSt, day, wk, ci, last, set
           <div className={ask1 ? 'mt-3' : ''}><OddAsk q={ask1} onFix={odd.fix} onOk={odd.ok} /></div>
           {!showW && <button onClick={() => setAddW(o => ({ ...o, [e.id]: true }))} className="mx-auto mt-2 h-10 px-3 text-[14px] font-semibold flex items-center gap-1 t-sec" style={tapStyle}><Icon n="plus" size={14} />{RQ('Добавить вес', 'Add weight')}</button>}
           <button onClick={done} data-gdone="1" className="mt-4 w-full h-14 rounded-[var(--radius-control)] text-[17px] font-bold flex items-center justify-center gap-2" style={{ ...tapStyle, ...btnPri }}><Icon n="check" size={20} sw={2.8} />{edit ? RQ('Сохранить', 'Save') : s.wu ? RQ('Разминка сделана', 'Warm-up done') : RQ('Подход сделан', 'Set done')}</button>
-          {resting && <div className="num text-center mt-3" role="timer"><span className="text-[14px] t-sec">{i18t("Rest")}</span><span className="text-[22px] font-bold ms-2" style={{ color: 'var(--accent)' }}>{fmtTime(sw.sec)}</span></div>}
+          {resting && <GuideRest sw={sw} />}
           {!edit && <p className={(resting ? 'mt-0.5' : 'mt-3') + " text-[14px] t-sec text-center leading-snug"}>{canFix ? (s.wu ? RQ('Отдохните около минуты и продолжайте', 'Rest about a minute, then go on') : RQ('Отдохните 2 минуты и делайте этот подход', 'Rest 2 minutes, then do this set')) : RQ('Сделайте подход и нажмите кнопку', 'Do the set, then press the button')}</p>}
         </>)}
       </section>
@@ -3182,7 +3194,7 @@ function ExerciseCard({ askNow, busy, grip, gName, gripOpen, noLast, toggleGrip,
                     const nr = !nxt ? 0 : nxt.done ? nxt.rest : nxt.was ? nxt.was.rest : 0, sd = s.done || s.was, nd = nxt && (nxt.done || nxt.was);
                     if (nr > 0) return <RestChip sec={nr} />;
                     if (last && last.id === e.id && last.i === i && sd && cyc.phase === 'work' && cyc.restSoFar > 0 && !nd) return <RestChip sec={cyc.restSoFar} label={cyc.ex && ssTrans(cyc.ex, cyc.i) ? i18t("Switch") : i < sets.length - 1 ? i18t("Rest") : i18t("Rest until next")} />;
-                    if (last && last.id === e.id && last.i === i && sd && cyc.phase !== 'work' && (sw.sec > 0 || sw.running) && !nd) return <RestChip sec={sw.sec} live running={sw.running} color={ACCENT} label={cyc.trans ? i18t("Switch") : i < sets.length - 1 ? i18t("Rest") : i18t("Rest until next")} />;
+                    if (last && last.id === e.id && last.i === i && sd && cyc.phase !== 'work' && (sw.sec > 0 || sw.running) && !nd) return <RestLive sw={sw} label={cyc.trans ? i18t("Switch") : i < sets.length - 1 ? i18t("Rest") : i18t("Rest until next")} />;
                     return null;
                   })()}
                 </React.Fragment>
@@ -3275,7 +3287,7 @@ function LogTab({ st, setSt, sw, cyc, last, setLast, moveSets }) {
     const first = !DIARY_MEM.seen; DIARY_MEM.seen = true;
     try {
       const setsOf = id => getSets(st.logs, st.cycle, st.week, id);
-      const live = cyc.phase === 'work' || (!!cyc.target && sw.sec > 0 && sw.sec <= 3600);
+      const live = cyc.phase === 'work' || (!!cyc.target && sw.sec > 0 && sw.sec <= REST_MAX);
       if (first ? !live : !(live || day.exercises.some(x => setsOf(x.id).some(y => y.done)))) return;
       const c = resumeCell(day.exercises, setsOf, cyc, last);
       if (!c) return;
@@ -3391,7 +3403,7 @@ function LogTab({ st, setSt, sw, cyc, last, setLast, moveSets }) {
   /* отдых до подхода: секундомер с конца прошлого подхода этой тренировки; у первого подхода дня и при простое больше часа отдыха нет */
   const restFor = () => {
     const any = day.exercises.some(x2 => getSets(st.logs, st.cycle, st.week, x2.id).some(x => x.done || x.was));
-    return any && sw.sec > 0 && sw.sec <= 3600 ? sw.sec : null;
+    return any && sw.sec > 0 && sw.sec <= REST_MAX ? sw.sec : null;
   };
   /* суперсеты: круг подходов, переход внутри круга пишется отдельно от отдыха между кругами */
   const ssEditable = !mkCand;
@@ -3656,7 +3668,7 @@ function LogTab({ st, setSt, sw, cyc, last, setLast, moveSets }) {
     if (wUnit() === 'lbs') { const nl = Math.max(0, Math.round(b * KG_LBS * 2) / 2 + dir * lbsStep(e.step)); setField(e.id, i, { w: nl > 0 ? kgStr(nl / KG_LBS) : '' }); return; }
     const v = Math.max(0, Math.round((b + dir * e.step) * 100) / 100); setField(e.id, i, { w: v > 0 ? String(v).replace('.', ',') : '' });
   };
-  const on = workoutOn(st, { working: cyc.phase === 'work', resting: sw.running && sw.sec <= 3600 });
+  const on = workoutOn(st, { working: cyc.phase === 'work', resting: sw.running && sw.sec <= REST_MAX });
   const sheets = (<>
     {fin && <FinishDialog list={fin} busy={pendingMk.map(m => m.date)} onClose={() => setFin(null)} onNoTransfer={() => { setFin(null); setSummary(true); }} onPick={d => createMk(fin, d)} />}
     {nextInfo && <NextSheet st={st} setSt={setSt} info={nextInfo} onClose={() => setNextInfo(null)} />}
@@ -12176,7 +12188,7 @@ function App() {
   const setTodaySeg = v => { setTodaySegRaw(v); try { localStorage.setItem('diary-today-seg', v); } catch (e) { quiet(e); } };
   const todayCardio = bothMode && t === 'log' && todaySeg === 'cardio';
   const gymLog = t === 'log' && !todayCardio;
-  const underway = cyc.phase === 'work' || (sw.running && sw.sec <= 3600) || guideLive(st), training = gymLog && underway;
+  const underway = cyc.phase === 'work' || (sw.running && sw.sec <= REST_MAX) || guideLive(st), training = gymLog && underway;
   useAwake(training && st.awake !== false);
   /* «Назад»: с любой вкладки — на первую, с первой — выход; посреди тренировки сначала переспросим */
   const home = cardioMode ? 'c-log' : 'log', [leave, setLeave] = useState(false);

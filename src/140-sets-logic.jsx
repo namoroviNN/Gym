@@ -31,6 +31,11 @@ function RestChip({ sec, live, running, color, label = i18t("Rest") }) {
     </div>
   );
 }
+/* Идущий отдых: цифры обновляет сам, карточка упражнения вокруг не пересчитывается */
+function RestLive({ sw, label }) {
+  useEachSecond(sw.ms, sw.running);
+  return <RestChip sec={sw.sec} live running={sw.running} color={ACCENT} label={label} />;
+}
 
 /* Недобор повторов: если ближайший выполненный рабочий подход ниже нижней границы недели, следующий предлагает вес на шаг упражнения ниже */
 function lowRepAdjust(sets, i, step, lo, unit) {
