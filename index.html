@@ -37,10 +37,11 @@
 --radius-card:24px;--radius-control:14px;--radius-pill:999px;
 --glow-accent:rgba(182,157,248,.35);--sil-fill:rgba(245,243,250,.08);--sil-line:rgba(245,243,250,.16);--shadow:rgba(0,0,0,.5)}
 body{background:var(--bg-app);color:var(--text-primary);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text",Inter,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
-.gutter{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.gutter{padding-left:max(var(--gut,16px),env(safe-area-inset-left,0px));padding-right:max(var(--gut,16px),env(safe-area-inset-right,0px))}
 .num{font-variant-numeric:tabular-nums}
 /* на самых узких экранах кнопка остаётся значком, чтобы хватило места названию */
 @media (max-width:359px){.wide-only{display:none}}
+.dock-s{display:none}@media (max-width:374px){.dock-l{display:none}.dock-s{display:inline}}
 .cur-f{border-color:var(--accent)!important;box-shadow:0 0 0 3px var(--accent-soft)}
 .set-now{isolation:isolate}.set-now::before{content:"";position:absolute;inset:-6px -4px;z-index:-1;border-radius:calc(var(--radius-control) + 6px);background:linear-gradient(90deg,transparent,var(--accent-soft));border:1px solid var(--border-accent);pointer-events:none;animation:fade-in var(--dur) var(--ease)}
 .streak-fire{display:flex}
@@ -49,6 +50,7 @@ body{background:var(--bg-app);color:var(--text-primary);font-family:-apple-syste
 @media (prefers-reduced-motion:reduce){.streak-fire.pop{animation:none}}
 /* плитки: две колонки, всё остальное — во всю ширину */
 .tg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;grid-auto-flow:dense}.tg>*{grid-column:1/-1;margin-top:0!important;margin-bottom:0!important;min-width:0}.tg>.tl{grid-column:auto}
+.ua-back .page,.ua-back .enter{animation:none!important}
 @keyframes streak-pop{0%{transform:scale(.7)}55%{transform:scale(1.22)}100%{transform:none}}
 @keyframes fade-in{from{opacity:0}}@keyframes now-bar{0%,100%{transform:scaleY(.38)}50%{transform:scaleY(1)}}@keyframes now-ping{0%{transform:scale(1);opacity:.8}100%{transform:scale(1.2);opacity:0}}
 /* идущий подход: волна в центре, пульс мягко уходит наружу; плоско и в цвете темы, галочка остаётся только у сделанных */
@@ -62,8 +64,16 @@ body{background:var(--bg-app);color:var(--text-primary);font-family:-apple-syste
 button{cursor:pointer;transition:transform var(--t-press) var(--ease),background-color var(--dur) var(--ease),color var(--dur) var(--ease),border-color var(--dur) var(--ease),opacity var(--dur) var(--ease)}
 button:active:not(:disabled),[role=button]:active,label[for]:active{transform:scale(.96)}
 button:disabled{opacity:.35;cursor:default}
-input,textarea,select{font:inherit;color:var(--text-primary);outline:none}
-input::placeholder,textarea::placeholder{color:var(--text-muted)}input,textarea,select,[contenteditable]{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}body:has([role="dialog"][aria-modal="true"]) .toast-wrap{top:calc(env(safe-area-inset-top,0px) + 10px)!important;bottom:auto!important}
+/* Поля ввода не мельче 16 px: иначе iPhone, когда в поле ставят курсор, увеличивает страницу и обратно не возвращает.
+   Правило лежит в слое base, чтобы классы размера были сильнее: вне слоя font:inherit делал 14 px почти все поля.
+   --fld — наименьший размер; когда интерфейс или карточку уменьшают, он растёт, и на экране остаются те же 16 px.
+   Не поместившееся название кончается многоточием, а не обрывком буквы; полю даты на узком экране нужно место, айфон пишет «25 дек. 2026 г.» */
+:root{--fld:16px}
+@layer base{input,textarea,select{font:inherit;font-size:var(--fld)}input[inputmode]{font-weight:600}}
+input,textarea,select{color:var(--text-primary);outline:none}
+input:not([inputmode],[type=date],[type=time]),input:placeholder-shown{text-overflow:ellipsis}
+input[type=date]{padding-inline:clamp(4px,calc(4px + (100vw - 320px)*.15),12px);letter-spacing:clamp(-.4px,calc((100vw - 375px)*.008),0px)}
+input::placeholder,textarea::placeholder{color:var(--text-muted)}input,textarea,select,[contenteditable]{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}body{--toast-b:88px}body:has([data-dock]){--toast-b:166px}.toast-wrap{bottom:calc(var(--toast-b,88px) + env(safe-area-inset-bottom,0px));transition:bottom var(--t-open) var(--ease)}.toast-wrap>*{text-wrap:balance}body:has([data-msgtop]) .toast-wrap{top:calc(env(safe-area-inset-top,0px) + 10px);bottom:auto}body:has([data-msgtop]):has([data-rest]) .toast-wrap{top:calc(env(safe-area-inset-top,0px) + 84px)}body:has([role="dialog"][aria-modal="true"]) .toast-wrap{top:calc(env(safe-area-inset-top,0px) + 10px);bottom:auto}
 input:focus-visible,textarea:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 a:focus-visible,[role=button]:focus-visible,[role=switch]:focus-visible,[role=radio]:focus-visible,[role=tab]:focus-visible,[role=option]:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 [tabindex="-1"]:focus{outline:none}
@@ -71,6 +81,12 @@ a:focus-visible,[role=button]:focus-visible,[role=switch]:focus-visible,[role=ra
 .skip:focus-visible{top:calc(8px + env(safe-area-inset-top,0px))}
 @media (pointer:coarse){:where(button,[role=button],[role=switch],[role=radio],[role=tab],[role=option]):where(:not(.absolute,.fixed,.sticky,.sr-only)){position:relative}:where(button,[role=button],[role=switch],[role=radio],[role=tab],[role=option])::after{content:"";position:absolute;left:50%;top:50%;width:100%;height:100%;min-width:44px;min-height:44px;transform:translate(-50%,-50%)}}
 input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none}
+/* Прокрутка строго по одной оси. У кнопок есть невидимое поле 44 px: из-за него ряд был выше самого себя, и айфон тянул его вверх-вниз.
+   Страница под окном стоит на месте: .veil — слой окна, палец по нему ничего не двигает, а список внутри прокручивается сам.
+   overflow:hidden на странице для этого не годится: в Safari 26 и в приложении с экрана «Домой» он не держит */
+.overflow-x-auto{overflow-y:hidden}.overflow-y-auto{overflow-x:hidden;overscroll-behavior-y:contain}
+.veil{margin:0!important;touch-action:pinch-zoom;-webkit-tap-highlight-color:transparent}
+.veil .overflow-x-auto:not(.overflow-y-auto *){touch-action:pan-x pinch-zoom}.veil .overflow-x-auto:not(.overflow-y-auto *)>*{touch-action:inherit!important}
 /* iPhone рисует поле даты шире ячейки, и оно налезает на соседа: без системного вида размер слушается сетки */
 input[type=date]{color-scheme:dark;-webkit-appearance:none;appearance:none;min-width:0;max-width:100%}input[type=date]::-webkit-date-and-time-value{text-align:start;margin:0}
 .glass{background:var(--bg-glass);border:1px solid var(--border-subtle);-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%)}
@@ -98,7 +114,7 @@ button,a,input,select,textarea,[role=button],summary{touch-action:manipulation;-
 @keyframes page{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}@keyframes fade-out{to{opacity:0}}@keyframes sheet-out{to{opacity:0;transform:translateY(20px) scale(.985)}}@keyframes pop-out{to{opacity:0;transform:translateY(6px) scale(.97)}}.leaving{pointer-events:none!important;animation:fade-out var(--t-exit) var(--ease-exit) forwards}.leaving [role=dialog]>.enter,.leaving [role=dialog].enter,.leaving>.enter,.leaving .sheet,.leaving[role=dialog]>div{animation:sheet-out var(--t-exit) var(--ease-exit) forwards}.leaving[role=menu],.leaving[data-exit]{animation:pop-out var(--t-exit) var(--ease-exit) forwards}@keyframes enter{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 .h1{font-size:30px;font-weight:700;letter-spacing:-.02em;line-height:1.15}
 @media print{nav,.fixed{display:none!important}.min-h-screen{min-height:0!important}main{padding-bottom:0!important}}
-@media (prefers-reduced-motion:reduce){.skip{transition:none}button{transition:none}.pop{animation:none}.enter,.page,.leaving,.leaving *{animation:none!important}[role=dialog]>.enter,.sheet{animation:none}.fold,.fold.open,.hist,.hist.open,.seg-on,.seg-off{transition:none}}
+@media (prefers-reduced-motion:reduce){.skip{transition:none}.toast-wrap{transition:none}button{transition:none}.pop{animation:none}.enter,.page,.leaving,.leaving *{animation:none!important}[role=dialog]>.enter,.sheet{animation:none}.fold,.fold.open,.hist,.hist.open,.seg-on,.seg-off{transition:none}}
 .grid-cols-1{grid-template-columns:repeat(1,minmax(0,1fr))}.grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}.grid-cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}.grid-cols-4{grid-template-columns:repeat(4,minmax(0,1fr))}.grid-cols-5{grid-template-columns:repeat(5,minmax(0,1fr))}.grid-cols-6{grid-template-columns:repeat(6,minmax(0,1fr))}.grid-cols-7{grid-template-columns:repeat(7,minmax(0,1fr))}.grid-cols-8{grid-template-columns:repeat(8,minmax(0,1fr))}
 [dir=rtl] .rtl-flip{transform:scaleX(-1)}
 [dir=rtl] .num,[dir=rtl] .tm{direction:ltr;unicode-bidi:isolate}
@@ -197,7 +213,7 @@ button,a,input,select,textarea,[role=button],summary{touch-action:manipulation;-
 })();
 </script>
 <script src="/vendor.js"></script>
-<script>window.__LOCALE_URL={de:"/de.ddadaea8c5.json"};</script><script src="/app.a3bc88acd7.js"></script>
+<script>window.__LOCALE_URL={de:"/de.1cce53582a.json"};</script><script src="/app.ff6cd36a15.js"></script>
 
 <script>
 /* Статистика посещений Vercel: только счётчик открытий, без записей дневника. Грузится после запуска приложения, чтобы ничему не мешать */
