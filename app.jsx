@@ -243,7 +243,7 @@ const SET_FS = 'max(var(--fld),clamp(16px,4.6vw,17px))', SET_FS_F = 'max(var(--f
 /* Колонки строки подхода. Вес не уже, чем нужно числу «102,5» при этом размере цифр: место отдают повторы */
 const setCols = (n, fs, rir, ok) => n + ' minmax(calc(' + fs + '*2.95 + 6px),1fr) minmax(0,1fr) ' + rir + ' ' + ok;
 const SET_COLS = setCols('clamp(26px,8vw,32px)', SET_FS, 'clamp(42px,13vw,56px)', '48px'), SET_COLS_F = setCols('clamp(28px,8vw,36px)', SET_FS_F, 'clamp(44px,14vw,64px)', 'clamp(48px,15vw,56px)');
-const APP = { version: '1.78.2', dev: 'DgrD otrYAd', email: 'borys.horlynskyi@gmail.com', tg: 'namorovin' };
+const APP = { version: '1.78.4', dev: 'DgrD otrYAd', email: 'borys.horlynskyi@gmail.com', tg: 'namorovin' };
 const hostedPages = () => { try { return !!document.querySelector('link[rel="manifest"]') && /^https?:$/.test(window.location.protocol); } catch (e) { return false; } };
 const copyText = async t => { try { await navigator.clipboard.writeText(t); return true; } catch (e) { return false; } };
 /* ---------- Журнал ошибок: только на устройстве, без записей о тренировках. Пишет window.__logErr из index.html (работает и до запуска приложения) ---------- */
@@ -2007,7 +2007,8 @@ function BarbellPic({ list, bar, ghost, onTake }) {
           </g>
         </g>
       ))}
-      {list.length > 0 && <g style={at(d, x + 0.5, LOCK)}><rect x={0} y={Y - 9} width={LOCK} height={18} rx={2.5} fill="#3A3A45" stroke="rgba(255,255,255,.22)" strokeWidth={0.8} /><rect x={LOCK / 2 - 1.25} y={Y - 14} width={2.5} height={6} rx={1.2} fill="#8D8F9D" /></g>}
+      {/* замок: ключ по набору блинов, поэтому после каждой замены он надевается заново, вслед за блинами */}
+      {list.length > 0 && <g key={'lock' + list.join('-')} style={at(d, x + 0.5, LOCK)}><g className="plate-on lock-on" style={{ '--from': d * 46 + 'px' }}><rect x={0} y={Y - 9} width={LOCK} height={18} rx={2.5} fill="#3A3A45" stroke="rgba(255,255,255,.22)" strokeWidth={0.8} /><rect x={LOCK / 2 - 1.25} y={Y - 14} width={2.5} height={6} rx={1.2} fill="#8D8F9D" /></g></g>}
       <text x={M + d * (IN + LEN / 2)} y={140} fill="var(--text-primary)" style={label}>{sum ? fmtN(sum) : '0'}</text>
     </g>
   );
