@@ -21,7 +21,7 @@ const orderHit = (p, c) => {
   return hard.length ? { lvl: 2, ms: hard } : soft.length ? { lvl: 1, ms: soft } : { lvl: 0, ms: [] };
 };
 /* Пресс, поясница и хват не главные в приседе или тяге, но держат в них вес */
-const orderStab = (p, c) => !p.w || !c.w || p.multi ? '' : c.heavy && /^(abs|lback)$/.test(p.main[0]) ? 'core' : p.main[0] === 'fore' && (isRowW(c.w) || (c.heavy && c.w.hams >= 50)) ? 'grip' : '';
+const orderStab = (p, c) => !p.w || !c.w || p.multi ? '' : c.heavy && /^(abs|obl|lback)$/.test(p.main[0]) ? 'core' : p.main[0] === 'fore' && (isRowW(c.w) || (c.heavy && c.w.hams >= 50)) ? 'grip' : '';
 const stabTxt = k => k === 'core' ? RQ('Уставший корпус хуже держит спину в тяжёлых упражнениях.', 'A tired core holds your back worse in heavy lifts.') : RQ('Уставший хват ограничит вес в тягах.', 'A tired grip will limit your pulling weight.');
 const orderReview = exs => {
   const xs = (exs || []).map(orderItem), n = xs.length;

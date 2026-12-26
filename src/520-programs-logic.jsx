@@ -60,7 +60,7 @@ function tplEdited(state, id) {
 /* Разбор собственной программы: из неё собираются «Преимущества» и «Минусы», поэтому они меняются вместе с программой */
 const MAJOR_M = ['chest', 'lats', 'upback', 'fdelt', 'sdelt', 'biceps', 'triceps', 'quads', 'hams'];
 const MINOR_M = ['rdelt', 'glutes', 'calves', 'abs', 'lback'];
-const LEG_M = ['quads', 'hams', 'glutes', 'calves'];
+const LEG_M = ['quads', 'hams', 'glutes', 'calves', 'add', 'abd'];
 /* Базовые жимы и тяги: многосуставные на грудь или плечи с трицепсом и на спину с бицепсом. Махи, разгибания, сгибания и сведения сюда не входят */
 const isPressW = w => (w.chest >= 50 || w.fdelt >= 60) && w.triceps >= 30;
 const isRowW = w => (w.lats >= 60 || w.upback >= 60) && w.biceps >= 30;

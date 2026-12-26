@@ -28,7 +28,7 @@ const progLoad = (prog, st) => {
     d.exercises.forEach(e => {
       const w = exWeights(e.id, e.name), s = editSets(st, e); if (!w) return;
       o.total += s; o.n++;
-      Object.keys(w).forEach(m => { const v = w[m] >= 60 ? s : w[m] >= 30 ? s / 2 : 0; if (!v) return; o.vol[m] = (o.vol[m] || 0) + v; dv[m] = (dv[m] || 0) + v; if (w[m] >= 60) dir[m] = (dir[m] || 0) + s; });
+      Object.keys(w).forEach(m => { const v = w[m] >= 60 ? s : w[m] >= 30 && !EXTRA_M.includes(m) ? s / 2 : 0; if (!v) return; o.vol[m] = (o.vol[m] || 0) + v; dv[m] = (dv[m] || 0) + v; if (w[m] >= 60) dir[m] = (dir[m] || 0) + s; });
       if (isPressW(w)) o.press += s; else if (isRowW(w)) o.row += s; else if (LEG_M.includes(Object.keys(w).sort((a, b) => w[b] - w[a])[0])) o.legs += s;
     });
     o.days.push({ id: d.id, name: d.name, vol: dv, dir, ex: d.exercises.length });
@@ -127,12 +127,12 @@ const rateEdit = (was, now, st) => {
   /* недельный объём */
   if (gone.length || came.length || dGone.length) {
     const va = m => A.vol[m] || 0, vb = m => B.vol[m] || 0, D = m => vb(m) - va(m), big = m => MAJOR_M.includes(m);
-    const ch = [...MAJOR_M, ...MINOR_M].filter(m => Math.abs(D(m)) >= 1).sort((x, y) => Math.abs(D(y)) - Math.abs(D(x)) || (big(y) ? 1 : 0) - (big(x) ? 1 : 0));
+    const extra = m => EXTRA_M.includes(m), ch = [...MAJOR_M, ...MINOR_M, ...EXTRA_M].filter(m => Math.abs(D(m)) >= 1).sort((x, y) => Math.abs(D(y)) - Math.abs(D(x)) || (big(y) ? 1 : 0) - (big(x) ? 1 : 0));
     if (ch.length) sum = ch.slice(0, 3).map(m => lowCase(MUSCLES[m]) + ' ' + setNum(va(m)) + '\u00a0→\u00a0' + setNum(vb(m))).join(', ');
     const pick = f => ch.filter(f);
-    const none = pick(m => big(m) && va(m) > 0 && !vb(m)), noneS = pick(m => !big(m) && va(m) >= 3 && !vb(m)), dropS = pick(m => !big(m) && va(m) >= VOL.low && vb(m) > 0 && vb(m) < VOL.low);
+    const none = pick(m => big(m) && va(m) > 0 && !vb(m)), noneS = pick(m => !big(m) && va(m) >= 3 && !vb(m)), dropS = pick(m => !big(m) && !extra(m) && va(m) >= VOL.low && vb(m) > 0 && vb(m) < VOL.low);
     const drop = pick(m => big(m) && va(m) >= VOL.low && vb(m) > 0 && vb(m) < VOL.low), worse = pick(m => big(m) && va(m) < VOL.low && D(m) < 0 && vb(m) > 0);
-    const fill = pick(m => va(m) < VOL.low && vb(m) >= VOL.low), some = pick(m => D(m) > 0 && vb(m) < VOL.low), more = pick(m => va(m) >= VOL.low && va(m) < VOL.good && D(m) > 0), less = pick(m => big(m) && D(m) < 0 && vb(m) >= VOL.low && vb(m) < VOL.good), over = pick(m => va(m) <= VOL.max && vb(m) > VOL.max);
+    const fill = pick(m => !extra(m) && va(m) < VOL.low && vb(m) >= VOL.low), some = pick(m => !extra(m) && D(m) > 0 && vb(m) < VOL.low), more = pick(m => !extra(m) && va(m) >= VOL.low && va(m) < VOL.good && D(m) > 0), less = pick(m => big(m) && D(m) < 0 && vb(m) >= VOL.low && vb(m) < VOL.good), over = pick(m => va(m) <= VOL.max && vb(m) > VOL.max);
     const M = (s, p, xs, t) => { if (xs.length) add(s, p, tpl(t, { m: musAll(xs) })); };
     M(-1, 3, none, RQ('Совсем без работы остаётся: {m}', 'Left with no work at all: {m}'));
     M(-1, mass ? 2 : 1, drop, RQ('Станет маловато, меньше 5 подходов в неделю: {m}', 'Getting low, under 5 sets a week: {m}'));
@@ -140,6 +140,7 @@ const rateEdit = (was, now, st) => {
     M(-1, 1, worse, RQ('Подходов и так было мало, стало ещё меньше: {m}', 'Sets were already low, now even lower: {m}'));
     M(-1, 1, noneS, RQ('Без отдельной работы остаётся: {m}', 'No direct work left for: {m}'));
     M(-1, 2, over, RQ('Больше 20 подходов в неделю: {m}. Прибавка уже небольшая, а восстанавливаться труднее', 'Over 20 sets a week: {m}. Little extra gain, harder to recover'));
+    M(1, 1, pick(m => extra(m) && !va(m) && vb(m) > 0), RQ('Появилась отдельная работа: {m}', 'Now gets direct work: {m}'));
     M(1, 2, fill, RQ('Теперь подходов хватает: {m}', 'Now gets enough sets: {m}'));
     M(1, 1, some, RQ('Стало больше работы, но до 5 подходов в неделю ещё не хватает: {m}', 'More work, but still under 5 sets a week: {m}'));
     M(1, mass ? 1 : 0, more, RQ('Больше подходов, значит, и рост быстрее: {m}', 'More sets, so faster growth: {m}'));

@@ -36,7 +36,7 @@ function cycleSessions(state, c) {
 }
 const sessMuscles = (state, dayId) => {
   const day = state.program.find(x => x.id === dayId); const m = {};
-  (day ? day.exercises : []).forEach(e => { const w = exWeights(e.id, e.name) || {}; Object.keys(w).forEach(k => { m[k] = (m[k] || 0) + w[k]; }); });
+  (day ? day.exercises : []).forEach(e => { const w = exWeights(e.id, e.name) || {}; Object.keys(w).forEach(k => { if (w[k] >= 60 || !EXTRA_M.includes(k)) m[k] = (m[k] || 0) + w[k]; }); });
   return m;
 };
 const overlapOf = (a, b) => { const ks = new Set([...Object.keys(a), ...Object.keys(b)]); let mn = 0, mx = 0; const both = []; ks.forEach(k => { const x = a[k] || 0, y = b[k] || 0; mn += Math.min(x, y); mx += Math.max(x, y); if (x >= 100 && y >= 100) both.push(k); }); return { r: mx ? mn / mx : 0, both }; };

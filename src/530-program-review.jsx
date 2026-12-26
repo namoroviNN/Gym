@@ -30,6 +30,8 @@ function analyzeMain(pr, state, mx, exp) {
   if (days >= 3 && twice.length >= 3) pros.push(i18t("Good frequency: {{list}} train on two or more days a week", { list: nm(twice) }));
   if (push >= 2 && pull >= 2 && Math.max(push, pull) <= Math.min(push, pull) * 1.5) pros.push(tpl(RQ('Базовые жимы и тяги сбалансированы: жимов {a}, тяг {b}', 'Compound presses and pulls are balanced: {a} and {b}'), { a: push, b: pull }));
   if (legs >= 3) pros.push(i18t("Legs get solid work: {{e}}", { e: i18p("plural.exercises", legs) }) + (calves > 0 ? tpl(RQ(', из них на икры: {n}', ', {n} of them for calves'), { n: calves }) : ''));
+  const extra = EXTRA_M.filter(m => freq[m]);
+  if (extra.length) pros.push(tpl(RQ('Есть отдельная работа и на мелкие мышцы: {m}', 'Smaller muscles get direct work too: {m}'), { m: musAll(extra, 4) }));
   if (days > 0 && days <= 3) pros.push(i18t("Few training days a week ({{n}}): easy to fit in and to recover from", { n: days }));
   else if (days > 0 && total / days <= 4.5 && mins <= 60) pros.push(i18t("Short sessions: about {{m}} min", { m: mins }));
   if (done > 0) pros.push(i18t("Your history is kept here: {{w}}", { w: i18p("plural.workouts", done) }));
