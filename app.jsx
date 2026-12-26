@@ -243,7 +243,7 @@ const SET_FS = 'max(var(--fld),clamp(16px,4.6vw,17px))', SET_FS_F = 'max(var(--f
 /* Колонки строки подхода. Вес не уже, чем нужно числу «102,5» при этом размере цифр: место отдают повторы */
 const setCols = (n, fs, rir, ok) => n + ' minmax(calc(' + fs + '*2.95 + 6px),1fr) minmax(0,1fr) ' + rir + ' ' + ok;
 const SET_COLS = setCols('clamp(26px,8vw,32px)', SET_FS, 'clamp(42px,13vw,56px)', '48px'), SET_COLS_F = setCols('clamp(28px,8vw,36px)', SET_FS_F, 'clamp(44px,14vw,64px)', 'clamp(48px,15vw,56px)');
-const APP = { version: '1.85.0', dev: 'DgrD otrYAd', email: 'borys.horlynskyi@gmail.com', tg: 'namorovin' };
+const APP = { version: '1.85.1', dev: 'DgrD otrYAd', email: 'borys.horlynskyi@gmail.com', tg: 'namorovin' };
 const hostedPages = () => { try { return !!document.querySelector('link[rel="manifest"]') && /^https?:$/.test(window.location.protocol); } catch (e) { return false; } };
 const copyText = async t => { try { await navigator.clipboard.writeText(t); return true; } catch (e) { return false; } };
 /* ---------- Журнал ошибок: только на устройстве, без записей о тренировках. Пишет window.__logErr из index.html (работает и до запуска приложения) ---------- */
@@ -10837,6 +10837,24 @@ function fairPast(st, d) {
   return null;
 }
 const sameTxt = () => RQ('за те же тренировки', 'for the same workouts');
+/* ---------- Имена упражнений в аналитике ----------
+   Упражнение убрали из программы, а подходы остались: имя берём из истории программы, затем из начальной и готовых программ */
+const _lost = { raw: null, m: {} };
+const lostName = id => {
+  let raw = ''; try { raw = localStorage.getItem(PH_KEY) || ''; } catch (e) { quiet(e); }
+  if (_lost.raw !== raw) { const m = {}; readPH().forEach(x => x.program.forEach(d => { if (d && Array.isArray(d.exercises)) exsAll(d).forEach(e => { if (e && e.id != null && e.name) m[e.id] = String(e.name); }); })); _lost.raw = raw; _lost.m = m; }
+  if (_lost.m[id]) return trName(_lost.m[id], CUR.res);
+  if (DEF_LIB[id] && LIB_BY_ID[DEF_LIB[id]]) return i18t(LIB_BY_ID[DEF_LIB[id]].name);
+  for (const t of PROG_TPL) for (let di = 0; di < t.split.length; di++) { const i = t.split[di].ex.findIndex((x, k) => tplExId(t, di, k) === id); if (i >= 0) return i18t(t.split[di].ex[i][0]); }
+  return '';
+};
+/* Одно и то же упражнение может стоять в двух тренировках или прийти заменой: записи раздельные, а в аналитике это одна строка.
+   ids — номера в порядке важности, nameOf — имя или '' (безымянные не объединяем). Ответ: номер → номер, под которым его показывать */
+const mergeByName = (ids, nameOf) => {
+  const by = {}, out = {};
+  ids.forEach(id => { if (id in out) return; const n = String(nameOf(id) || '').trim().toLowerCase().replace(/ё/g, 'е').replace(/\s+/g, ' '); out[id] = n ? (by[n] = by[n] || id) : id; });
+  return out;
+};
 function collectSets(st) {
     const out = [];
     Object.keys(st.logs || {}).forEach(k => {
@@ -10865,7 +10883,7 @@ function weekReview(st, mon, T) {
   const end = addDays(mon, 6), pm = addDays(mon, -7), pe = addDays(mon, -1);
   const inR = (d, a, b) => !!d && d >= a && d <= b;
   const sets = setsBook(st).all, names = exNames(st);
-  const nameOf = id => String(id).indexOf('sub|') === 0 ? String(id).slice(4) : (names[baseId(id)] ? gripName(names[baseId(id)], idGrip(id)) : i18t("Deleted exercise"));
+  const nameOf = id => String(id).indexOf('sub|') === 0 ? String(id).slice(4) : (names[baseId(id)] || lostName(baseId(id)) ? gripName(names[baseId(id)] || lostName(baseId(id)), idGrip(id)) : i18t("Deleted exercise"));
   const agg = (a, b) => {
     const ws = sets.filter(s => inR(s.d, a, b)), work = ws.filter(s => !s.wu), rirs = work.filter(s => typeof s.rir === 'number');
     return { sets: work.length, ton: Math.round(work.reduce((t, s) => t + s.wt * s.r, 0)), days: new Set(ws.map(s => s.d)).size, rir: rirs.length ? rirs.reduce((t, s) => t + s.rir, 0) / rirs.length : null };
@@ -11452,6 +11470,7 @@ function MuscleCard({ T, all, plan, avg, day, exName, onClose, onSel, sel, setSt
                 <span className="text-[12px] font-semibold px-2 py-0.5 rounded-full shrink-0" style={it.pct >= 100 ? { background: 'var(--accent-soft)', color: 'var(--accent)' } : { background: 'var(--bg-control)', color: 'var(--text-secondary)' }}>{it.pct >= 100 ? i18t("Primary") : i18t("Supporting")}</span>
               </div>
               <div className="num text-[13px] t-sec mt-0.5">{it.sets} × {it.pct}% = {fmtN(it.v)} {' '}{i18t("sets · volume")}{' '}{fmtKg(it.ton)}<span className="u">{wLab()}</span></div>
+              {it.days.size > 1 && it.days.size < 5 && <div data-days="" className="num text-[13px] t-sec">{RQ('Дни: ', 'Days: ')}{[...it.days].sort().map(fmtDM).join(', ')}</div>}
               {it.bw && <div className="num text-[13px] t-sec">{i18t("Best:")}{' '}{fW(it.bw.wt)}<span className="u">{wLab()}</span> × {it.bw.r} · {E1()} {fE(it.bw.e1)}<span className="u">{wLab()}</span></div>}
               {id === 'chest' && <div className="text-[13px]" style={{ color: part && accent(it) === part ? 'var(--accent)' : 'var(--text-secondary)' }}>{RQ('Акцент: ', 'Focus: ')}{mapName(accent(it))}</div>}
             </div>
@@ -11989,8 +12008,14 @@ function StatsTab({ st, setSt }) {
   const T = today(), mon = mondayOf(T); /* «Неделя» — календарная, как «Эта неделя» и недельный разбор */
 
   const exMap = useMemo(() => { const m = {}; allDays(st).forEach(d => d.exercises.forEach(e => { const rn = ssRunOf(d.exercises, e.id); m[e.id] = { name: e.name, day: d.name, note: e.note || '', ss: rn ? rn.filter(x => x.id !== e.id).map(x => x.name).join(' + ') : '' }; })); return m; }, [st.program, st.programs]);
-  const exName = id => (exMap[baseId(id)] ? gripName(exMap[baseId(id)].name, idGrip(id)) : String(id).indexOf('sub|') === 0 ? String(id).slice(4) : i18t("Deleted exercise"));
-  const all = setsBook(st).all;
+  const nameOr = id => { const b = baseId(id), n = exMap[b] ? exMap[b].name : String(id).indexOf('sub|') === 0 ? '' : lostName(b); return n ? gripName(n, idGrip(id)) : String(id).indexOf('sub|') === 0 ? String(id).slice(4) : ''; };
+  const exName = id => nameOr(id) || i18t("Deleted exercise");
+  /* одно упражнение из разных тренировок — под одним номером; главным становится то, что стоит в программе сейчас */
+  const [all, sameAs] = useMemo(() => {
+    const raw = setsBook(st).all, mine = st.program.flatMap(d => d.exercises.map(e => e.id));
+    const m = mergeByName([...mine, ...Object.keys(exMap), ...new Set(raw.map(s => s.id))], nameOr);
+    return [raw.map(s => (m[s.id] === s.id ? s : { ...s, id: m[s.id] })), m];
+  }, [st.logs, st.program, st.programs, exMap]);
 
   const inRange = d => period === 'day' ? d === T : period === 'week' ? (d >= mon && d <= T) : (d >= addDays(T, -29) && d <= T);
   const otherIds = new Set(); { const mine = new Set(st.program.flatMap(d => exsAll(d).map(e => e.id))); allDays(st).forEach(d => d.exercises.forEach(e => { if (!mine.has(e.id)) otherIds.add(e.id); })); }
@@ -12055,7 +12080,8 @@ function StatsTab({ st, setSt }) {
     if (!w) return;
     Object.keys(w).forEach(m => {
       const o = vols[m] || (vols[m] = { v: 0, dir: 0, ind: 0, items: {} });
-      const it = o.items[s.id] || (o.items[s.id] = { id: s.id, sets: 0, pct: w[m], v: 0, ton: 0, bw: null });
+      const it = o.items[s.id] || (o.items[s.id] = { id: s.id, sets: 0, pct: w[m], v: 0, ton: 0, bw: null, days: new Set() });
+      if (s.d) it.days.add(s.d);
       it.sets += 1; it.v += w[m] / 100; o.v += w[m] / 100;
       if (w[m] >= 100) o.dir += 1; else o.ind += w[m] / 100;
       it.ton += s.wt * s.r;
@@ -12071,9 +12097,9 @@ function StatsTab({ st, setSt }) {
   const sumV = ids => ids.reduce((t, m) => t + (vols[m] ? vols[m].v : 0), 0);
   const pushV = sumV(['chest', 'fdelt', 'sdelt', 'triceps']), pullV = sumV(['lats', 'upback', 'rdelt', 'biceps']);
   const pushPct = pushV + pullV > 0 ? Math.round(pushV / (pushV + pullV) * 100) : null;
-  const prRows = allDays(st).flatMap(d => d.exercises).filter(e => !otherIds.has(e.id) || all.some(s => s.id0 === e.id && s.id.indexOf('sub|') !== 0)).flatMap(e => {
+  const prRows = allDays(st).flatMap(d => d.exercises).filter(e => sameAs[e.id] === e.id && (!otherIds.has(e.id) || all.some(s => baseId(s.id) === e.id))).flatMap(e => {
     /* каждый хват — своя строка рекорда */
-    const ids = Array.from(new Set(all.filter(s => s.id0 === e.id && s.id !== e.id && baseId(s.id) === e.id).map(s => s.id)));
+    const ids = Array.from(new Set(all.filter(s => s.id !== e.id && baseId(s.id) === e.id).map(s => s.id)));
     return (ids.length && !all.some(s => s.id === e.id) ? [] : [e]).concat(ids.map(id => ({ ...e, id, name: gripName(e.name, idGrip(id)) })));
   }).map(e => {
     const a = all.filter(s => s.id === e.id && !s.wu && !s.z);

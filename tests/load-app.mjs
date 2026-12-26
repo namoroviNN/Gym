@@ -17,6 +17,8 @@ const NAMES = [
   'bodyParts',
   // отдых мышц
   'pad', 'toStr', 'addDays', 'dayDiff', 'restDays', 'muscleRest', 'muscleWeeks',
+  // одно упражнение под разными номерами
+  'mergeByName',
   // недели цикла
   'PER_MAXW', 'PER_TYPES', 'PER_PRESETS', 'cloneW', 'normPer', 'PER', 'perFlat', 'WEEKS', 'applyPer', 'NW',
   // подсказка веса
@@ -53,7 +55,7 @@ const code = [
   "const LOC = () => 'en-US';",
   ...NAMES.map(n => declaration(lines, n)),
   'applyPer(null);',
-  'return { suggestion, stepDown, renameOld, migrate, parseWorkoutCsv, applyPer, WEEKS, platesFor, normPlates, unmarkSets, canRetick, healSets, lastMark, sleepHours, sleepAvg, fmtD, fE, bodyParts, muscleRest, muscleWeeks, UNIT };',
+  'return { suggestion, stepDown, renameOld, migrate, parseWorkoutCsv, applyPer, WEEKS, platesFor, normPlates, unmarkSets, canRetick, healSets, lastMark, sleepHours, sleepAvg, fmtD, fE, bodyParts, muscleRest, muscleWeeks, mergeByName, UNIT };',
 ].join('\n');
 
-export const { suggestion, stepDown, renameOld, migrate, parseWorkoutCsv, applyPer, WEEKS, platesFor, normPlates, unmarkSets, canRetick, healSets, lastMark, sleepHours, sleepAvg, fmtD, fE, bodyParts, muscleRest, muscleWeeks, UNIT } = new Function(code)();
+export const { suggestion, stepDown, renameOld, migrate, parseWorkoutCsv, applyPer, WEEKS, platesFor, normPlates, unmarkSets, canRetick, healSets, lastMark, sleepHours, sleepAvg, fmtD, fE, bodyParts, muscleRest, muscleWeeks, mergeByName, UNIT } = new Function(code)();

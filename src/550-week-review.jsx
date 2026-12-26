@@ -26,7 +26,7 @@ function weekReview(st, mon, T) {
   const end = addDays(mon, 6), pm = addDays(mon, -7), pe = addDays(mon, -1);
   const inR = (d, a, b) => !!d && d >= a && d <= b;
   const sets = setsBook(st).all, names = exNames(st);
-  const nameOf = id => String(id).indexOf('sub|') === 0 ? String(id).slice(4) : (names[baseId(id)] ? gripName(names[baseId(id)], idGrip(id)) : i18t("Deleted exercise"));
+  const nameOf = id => String(id).indexOf('sub|') === 0 ? String(id).slice(4) : (names[baseId(id)] || lostName(baseId(id)) ? gripName(names[baseId(id)] || lostName(baseId(id)), idGrip(id)) : i18t("Deleted exercise"));
   const agg = (a, b) => {
     const ws = sets.filter(s => inR(s.d, a, b)), work = ws.filter(s => !s.wu), rirs = work.filter(s => typeof s.rir === 'number');
     return { sets: work.length, ton: Math.round(work.reduce((t, s) => t + s.wt * s.r, 0)), days: new Set(ws.map(s => s.d)).size, rir: rirs.length ? rirs.reduce((t, s) => t + s.rir, 0) / rirs.length : null };

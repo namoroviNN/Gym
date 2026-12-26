@@ -81,8 +81,14 @@ function StatsTab({ st, setSt }) {
   const T = today(), mon = mondayOf(T); /* «Неделя» — календарная, как «Эта неделя» и недельный разбор */
 
   const exMap = useMemo(() => { const m = {}; allDays(st).forEach(d => d.exercises.forEach(e => { const rn = ssRunOf(d.exercises, e.id); m[e.id] = { name: e.name, day: d.name, note: e.note || '', ss: rn ? rn.filter(x => x.id !== e.id).map(x => x.name).join(' + ') : '' }; })); return m; }, [st.program, st.programs]);
-  const exName = id => (exMap[baseId(id)] ? gripName(exMap[baseId(id)].name, idGrip(id)) : String(id).indexOf('sub|') === 0 ? String(id).slice(4) : i18t("Deleted exercise"));
-  const all = setsBook(st).all;
+  const nameOr = id => { const b = baseId(id), n = exMap[b] ? exMap[b].name : String(id).indexOf('sub|') === 0 ? '' : lostName(b); return n ? gripName(n, idGrip(id)) : String(id).indexOf('sub|') === 0 ? String(id).slice(4) : ''; };
+  const exName = id => nameOr(id) || i18t("Deleted exercise");
+  /* одно упражнение из разных тренировок — под одним номером; главным становится то, что стоит в программе сейчас */
+  const [all, sameAs] = useMemo(() => {
+    const raw = setsBook(st).all, mine = st.program.flatMap(d => d.exercises.map(e => e.id));
+    const m = mergeByName([...mine, ...Object.keys(exMap), ...new Set(raw.map(s => s.id))], nameOr);
+    return [raw.map(s => (m[s.id] === s.id ? s : { ...s, id: m[s.id] })), m];
+  }, [st.logs, st.program, st.programs, exMap]);
 
   const inRange = d => period === 'day' ? d === T : period === 'week' ? (d >= mon && d <= T) : (d >= addDays(T, -29) && d <= T);
   const otherIds = new Set(); { const mine = new Set(st.program.flatMap(d => exsAll(d).map(e => e.id))); allDays(st).forEach(d => d.exercises.forEach(e => { if (!mine.has(e.id)) otherIds.add(e.id); })); }
@@ -147,7 +153,8 @@ function StatsTab({ st, setSt }) {
     if (!w) return;
     Object.keys(w).forEach(m => {
       const o = vols[m] || (vols[m] = { v: 0, dir: 0, ind: 0, items: {} });
-      const it = o.items[s.id] || (o.items[s.id] = { id: s.id, sets: 0, pct: w[m], v: 0, ton: 0, bw: null });
+      const it = o.items[s.id] || (o.items[s.id] = { id: s.id, sets: 0, pct: w[m], v: 0, ton: 0, bw: null, days: new Set() });
+      if (s.d) it.days.add(s.d);
       it.sets += 1; it.v += w[m] / 100; o.v += w[m] / 100;
       if (w[m] >= 100) o.dir += 1; else o.ind += w[m] / 100;
       it.ton += s.wt * s.r;
@@ -163,9 +170,9 @@ function StatsTab({ st, setSt }) {
   const sumV = ids => ids.reduce((t, m) => t + (vols[m] ? vols[m].v : 0), 0);
   const pushV = sumV(['chest', 'fdelt', 'sdelt', 'triceps']), pullV = sumV(['lats', 'upback', 'rdelt', 'biceps']);
   const pushPct = pushV + pullV > 0 ? Math.round(pushV / (pushV + pullV) * 100) : null;
-  const prRows = allDays(st).flatMap(d => d.exercises).filter(e => !otherIds.has(e.id) || all.some(s => s.id0 === e.id && s.id.indexOf('sub|') !== 0)).flatMap(e => {
+  const prRows = allDays(st).flatMap(d => d.exercises).filter(e => sameAs[e.id] === e.id && (!otherIds.has(e.id) || all.some(s => baseId(s.id) === e.id))).flatMap(e => {
     /* каждый хват — своя строка рекорда */
-    const ids = Array.from(new Set(all.filter(s => s.id0 === e.id && s.id !== e.id && baseId(s.id) === e.id).map(s => s.id)));
+    const ids = Array.from(new Set(all.filter(s => s.id !== e.id && baseId(s.id) === e.id).map(s => s.id)));
     return (ids.length && !all.some(s => s.id === e.id) ? [] : [e]).concat(ids.map(id => ({ ...e, id, name: gripName(e.name, idGrip(id)) })));
   }).map(e => {
     const a = all.filter(s => s.id === e.id && !s.wu && !s.z);
