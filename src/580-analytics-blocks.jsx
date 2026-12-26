@@ -30,7 +30,7 @@ function PeriodExercisesBlock({ exName, exRows, maxExTon }) {
                     <span className="num text-[14px] t-pri shrink-0">{fmtKg(r.ton)}<span className="u">{wLab()}</span></span>
                   </div>
                   <div className="h-1.5 rounded-full bg-[var(--border-subtle)] mt-1.5 overflow-hidden"><div className="h-full rounded-full" style={{ width: (r.ton / maxExTon * 100) + '%', background: ACCENT }} /></div>
-                  <div className="num text-[13px] t-sec mt-1">{r.top ? i18t("Best set ") + fW(r.top.wt) + '×' + r.top.r + ' · ' + E1() + ' ' + fW(r.top.e1) + ' ' + wLab() + ' · ' + i18t("{{n}} sets", { n: r.n }) : r.n > 0 ? r.n + i18t(" sets without weight: enter weight to calculate e1RM") : i18t("Warm-up only")}{r.wuN > 0 ? i18t(" · warm-up: ") + r.wuN : ''}</div>
+                  <div className="num text-[13px] t-sec mt-1">{r.top ? i18t("Best set ") + fW(r.top.wt) + '×' + r.top.r + ' · ' + E1() + ' ' + fE(r.top.e1) + ' ' + wLab() + ' · ' + i18t("{{n}} sets", { n: r.n }) : r.n > 0 ? r.n + i18t(" sets without weight: enter weight to calculate e1RM") : i18t("Warm-up only")}{r.wuN > 0 ? i18t(" · warm-up: ") + r.wuN : ''}</div>
                 </div>
               ))}
             </div>
@@ -126,7 +126,7 @@ function MuscleCard({ avg, day, exName, onClose, onSel, sel, st, val, vols }) {
                 <span className="text-[12px] font-semibold px-2 py-0.5 rounded-full shrink-0" style={it.pct >= 100 ? { background: 'var(--accent-soft)', color: 'var(--accent)' } : { background: 'var(--bg-control)', color: 'var(--text-secondary)' }}>{it.pct >= 100 ? i18t("Primary") : i18t("Supporting")}</span>
               </div>
               <div className="num text-[13px] t-sec mt-0.5">{it.sets} × {it.pct}% = {fmtN(it.v)} {' '}{i18t("sets · volume")}{' '}{fmtKg(it.ton)}<span className="u">{wLab()}</span></div>
-              {it.bw && <div className="num text-[13px] t-sec">{i18t("Best:")}{' '}{fW(it.bw.wt)}<span className="u">{wLab()}</span> × {it.bw.r} · {E1()} {fW(it.bw.e1)}<span className="u">{wLab()}</span></div>}
+              {it.bw && <div className="num text-[13px] t-sec">{i18t("Best:")}{' '}{fW(it.bw.wt)}<span className="u">{wLab()}</span> × {it.bw.r} · {E1()} {fE(it.bw.e1)}<span className="u">{wLab()}</span></div>}
               {id === 'chest' && <div className="text-[13px]" style={{ color: part && accent(it) === part ? 'var(--accent)' : 'var(--text-secondary)' }}>{RQ('Акцент: ', 'Focus: ')}{mapName(accent(it))}</div>}
             </div>
           ))}
@@ -212,7 +212,7 @@ function PrWall({ noPrCount, prOpen, prRows, setPrOpen }) {
                 const row = r => (
                 <div key={r.id} data-best={r.id} className={"py-3 border-t border-[color:var(--border-subtle)]" + (r.none ? "" : " first:border-t-0")}>
                   <div className="flex items-baseline justify-between gap-3"><span className="min-w-0 text-[15px] font-medium leading-snug break-words" style={HYPH()} lang={LOC()}>{r.name}</span>{!r.none && <span className="num shrink-0 text-[15px] font-semibold">{fW(r.bw.wt) + '\u00a0' + wLab() + ' × ' + r.bw.r}</span>}</div>
-                  {r.none ? <div className="text-[13px] t-mut">{i18t("No completed sets yet")}</div> : <div className="mt-0.5 flex items-center justify-between gap-3 num text-[13px] t-sec"><span>{r.bw.d ? fmtD(r.bw.d) : ''}</span><span className="flex items-center gap-2"><span className="wide-only"><Spark v={r.hist} /></span><span>{E1() + ' ' + fW(r.be.e1)}</span></span></div>}
+                  {r.none ? <div className="text-[13px] t-mut">{i18t("No completed sets yet")}</div> : <div className="mt-0.5 flex items-center justify-between gap-3 num text-[13px] t-sec"><span>{r.bw.d ? fmtD(r.bw.d) : ''}</span><span className="flex items-center gap-2"><span className="wide-only"><Spark v={r.hist} /></span><span>{E1() + ' ' + fE(r.be.e1)}</span></span></div>}
                 </div>
                 );
                 return (<>
@@ -245,7 +245,7 @@ function HistoryBlock({ histAll, histK, setHistAll, setHistK, wlist }) {
                       <button aria-expanded={open} onClick={() => setHistK(open ? null : w.key)} className="w-full text-start py-3 flex items-center gap-3 min-h-[44px]">
                         <div className="min-w-0 flex-1">
                           <div className="text-[15px] font-medium leading-snug break-words">{w.name}</div>
-                          <div className="text-[13px] t-sec num">{w.date ? fmtD(w.date) : '—'} {' '}{i18t("· C")}{w.c}{i18t("·W")}{w.w}{w.partial ? i18t(" · early") : ''}</div>
+                          <div className="text-[13px] t-sec num">{(w.date ? fmtD(w.date) : '—') + ' · ' + i18t("Cycle {{c}}, week {{w}}", { c: w.c, w: w.w })}{w.partial ? i18t(" · early") : ''}</div>
                         </div>
                         <div className="shrink-0 flex items-center gap-2 num text-[13px] t-sec">
                           {has && c.workoutRating ? <span className="flex items-center gap-0.5" style={{ color: 'var(--accent)' }}><StarGlyph on size={13} />{c.workoutRating}</span> : null}
@@ -294,12 +294,12 @@ function ActivityBlock({ T, cardCount, cardSet, hmWeeks, outCount, outMap, st, t
     <section className={cardCls + " p-4"}>
             <h2 className="text-[17px] font-semibold">{i18t("Activity calendar")}</h2>
             <div className="text-[13px] t-sec mb-3">{RQ('Последние 8 недель, слева — дата понедельника', 'Last 8 weeks, Monday date on the left')}</div>
-            <div className="grid gap-1" style={{ gridTemplateColumns: '40px repeat(7, minmax(0, 1fr))' }}>
+            <div className="grid gap-1" style={{ gridTemplateColumns: '48px repeat(7, minmax(0, 1fr))' }}>
               <span />
               {[0, 1, 2, 3, 4, 5, 6].map(d => <span key={d} className={'text-center text-[11px] font-medium mb-0.5 ' + (d >= 5 ? 't-mut' : 't-sec')}>{weekdayShort(d)}</span>)}
               {hmWeeks.map((wk, w) => (
                 <React.Fragment key={w}>
-                  <span className="num text-[12px] t-sec self-center">{wk[0].slice(8) + '.' + wk[0].slice(5, 7)}</span>
+                  <span className="num text-[11px] t-sec self-center whitespace-nowrap">{fmtDM(wk[0])}</span>
                   {[0, 1, 2, 3, 4, 5, 6].map(d => {
                     const ds = wk[d], fut = ds > T, tr = !!trainSet[ds], ot = outMap[ds], cd = !!cardSet[ds];
                     const bg = fut ? 'transparent' : (tr && ot) ? 'var(--accent)' : tr ? 'var(--accent-mid)' : ot ? 'transparent' : 'var(--bg-control)';

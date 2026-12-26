@@ -79,7 +79,7 @@ function NoteFields({ v, set, pre, keep }) {
 const noteWhen = (ms, date) => {
   if (!(ms > 0)) return '';
   const d = new Date(ms), t = d.toLocaleTimeString(LOC(), { hour: '2-digit', minute: '2-digit' });
-  return toStr(d) === date ? t : d.toLocaleDateString(LOC(), { day: '2-digit', month: '2-digit', ...(d.getFullYear() !== Number(date.slice(0, 4)) ? { year: 'numeric' } : {}) }) + ', ' + t;
+  return toStr(d) === date ? t : fmtD(toStr(d)) + ', ' + t;
 };
 function NoteTimes({ n }) {
   const a = noteWhen(n.at, n.date), b = noteWhen(n.ed, n.date);
@@ -190,5 +190,4 @@ function OutTab({ st, setSt }) {
 
 /* ---------- Вкладка «Аналитика» ---------- */
 const PERIODS = [L10('day', "Day"), L10('week', "Week"), L10('month', "Month"), L10('cycle', "Cycle")];
-const shortK = n => n >= 1000 ? csvDec((n / 1000).toFixed(1)) + 'k' : String(Math.round(n));
 

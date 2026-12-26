@@ -107,12 +107,12 @@ function HomeCalendar({ h, setH }) {
   return (
     <div className="mt-4">
       <div className="text-[13px] t-sec mb-1.5">{RQ('Последние 4 недели', 'Last 4 weeks')}</div>
-      <div className="grid gap-1" style={{ gridTemplateColumns: '40px repeat(7, minmax(0, 1fr))' }} role="group" aria-label={RQ('Выполнение за последние 4 недели', 'Completion over the last 4 weeks')}>
+      <div className="grid gap-1" style={{ gridTemplateColumns: '48px repeat(7, minmax(0, 1fr))' }} role="group" aria-label={RQ('Выполнение за последние 4 недели', 'Completion over the last 4 weeks')}>
         <span />
         {Array.from({ length: 7 }, (_, i) => { let w = ''; try { w = new Intl.DateTimeFormat(LOC(), { weekday: 'short' }).format(new Date(2024, 0, 1 + i)).replace('.', ''); } catch (e) { quiet(e); } return <span key={'w' + i} aria-hidden="true" className={'text-center text-[12px] font-medium mb-0.5 ' + (i >= 5 ? 't-mut' : 't-sec')}>{w}</span>; })}
         {[0, 1, 2, 3].map(r => (
           <React.Fragment key={r}>
-            <span className="num text-[12px] t-sec self-center" aria-hidden="true">{cells[r * 7].d.slice(8) + '.' + cells[r * 7].d.slice(5, 7)}</span>
+            <span className="num text-[11px] t-sec self-center whitespace-nowrap" aria-hidden="true">{fmtDM(cells[r * 7].d)}</span>
             {cells.slice(r * 7, r * 7 + 7).map(c => c.fut
               ? <span key={c.d} aria-hidden="true" className="h-8 rounded-[8px]" style={{ border: '1px dashed var(--border-subtle)' }} />
               : <button key={c.d} onClick={() => setSel(v => v === c.d ? null : c.d)} aria-expanded={sel === c.d} aria-controls="home-day" aria-label={full(c.d) + ': ' + (c.x ? of(c.x) : RQ('нет записей', 'no records'))} className="relative h-8 rounded-[8px] flex items-center justify-center" style={{ ...tapStyle, background: 'var(--bg-control)', boxShadow: sel === c.d ? '0 0 0 2px var(--bg-card), 0 0 0 4px var(--text-primary)' : c.d === T ? 'inset 0 0 0 1.5px var(--accent)' : 'none' }}>

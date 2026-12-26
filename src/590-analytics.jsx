@@ -55,7 +55,7 @@ function StatsTab({ st, setSt }) {
   const bkDue = bk ? (bkDays >= 14 || bkAdded >= 5) : workoutsDone >= 3;
   const plural = (n, a, b, c) => { const m = n % 100, k = n % 10; return (m > 10 && m < 15) ? c : k === 1 ? a : (k >= 2 && k <= 4) ? b : c; };
   const bkLine = !bk ? i18t("No backup saved yet")
-    : i18t("Last backup: {{d}} · {{ago}}", { d: new Date(bk.at).toLocaleDateString(LOC(), { day: 'numeric', month: 'short', year: 'numeric' }), ago: bkDays === 0 ? i18t("today") : i18p("plural.daysAgo", bkDays) });
+    : i18t("Last backup: {{d}} · {{ago}}", { d: fmtD(toStr(new Date(bk.at))), ago: bkDays === 0 ? i18t("today") : i18p("plural.daysAgo", bkDays) });
   const bkHint = !bkDue ? '' : !bk ? i18p("plural.hintDone", workoutsDone)
     : bkDays >= 14 ? i18t("More than two weeks have passed: update your backup.") : i18p("plural.hintAdded", bkAdded);
   const [selM, setSelM] = useState(null);
@@ -258,7 +258,7 @@ function StatsTab({ st, setSt }) {
   const tiles = [
     [i18t("Volume"), fmtKg(tonnage), wLab(), wuTon > 0 ? i18t("warm-up separately: ") + fmtKg(wuTon) + ' ' + wLab() : ''],
     [i18t("Sets"), String(work.length), ''],
-    [i18t("Best e1RM"), best ? fW(best) : '—', best ? wLab() : ''],
+    [i18t("Best e1RM"), best ? fE(best) : '—', best ? wLab() : ''],
     [i18t("Average RIR"), avgRir != null ? avgRir.toFixed(1).replace('.', ',') : '—', ''],
   ];
   const wkColor = ACCENT;

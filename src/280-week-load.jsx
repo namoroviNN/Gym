@@ -1,3 +1,5 @@
+/* Для чего схема: оценка «10/10» стояла у четырёх из пяти и выбрать не помогала */
+const PER_FOR = { wave: () => RQ('Сила и рост мышц', 'Strength and size'), wave4: () => RQ('То же и неделя отдыха', 'Same, plus a rest week'), hyper: () => RQ('Рост мышц', 'Muscle growth'), strength: () => RQ('Сила', 'Strength'), flat: () => RQ('Проще всего', 'Simplest') };
 /* Настройка периодизации активной программы: схема, свои недели и оценка */
 function PeriodCard({ st, setSt }) {
   const p = normPer(st.per);
@@ -12,15 +14,16 @@ function PeriodCard({ st, setSt }) {
   const rv = perReview(p);
   const typeName = t => weekTypeName(t);
   const stepBtn = (lab, on, dis, ic) => <button onClick={on} disabled={dis} aria-label={lab} className="w-8 h-8 rounded-full bg-[var(--bg-card)] flex items-center justify-center t-sec disabled:opacity-40" style={tapStyle}><Icon n={ic} size={14} /></button>;
-  const badge = sc => <span className="shrink-0 h-6 min-w-[30px] px-1.5 rounded-full text-[13px] font-bold num inline-flex items-center justify-center" style={sc >= 7 ? { background: 'var(--accent-soft)', color: 'var(--accent)' } : { background: 'var(--bg-card)', color: 'var(--text-secondary)', border: '1px solid var(--border-subtle)' }}>{sc}/10</span>;
+  const badge = txt => <span className="shrink-0 h-6 min-w-[30px] px-1.5 rounded-full text-[13px] font-bold num inline-flex items-center justify-center" style={rv.score >= 7 ? { background: 'var(--accent-soft)', color: 'var(--accent)' } : { background: 'var(--bg-card)', color: 'var(--text-secondary)', border: '1px solid var(--border-subtle)' }}>{txt}</span>;
   return (
-    <FoldCard tile tileSub={i18p("plural.weeks", p.w.length) + ' · ' + rv.score + '/10'} id="per-body" icon="trend" title={i18t("Periodization")} sub={perName(p) + ' · ' + i18p("plural.weeks", p.w.length) + ' · ' + rv.score + '/10'}>
+    <FoldCard tile tileSub={i18p("plural.weeks", p.w.length) + ' · ' + rv.verdict.toLowerCase()} id="per-body" icon="trend" title={i18t("Periodization")} sub={perName(p) + ' · ' + i18p("plural.weeks", p.w.length) + ' · ' + rv.verdict.toLowerCase()}>
       <p className="text-[14px] t-sec leading-snug">{i18t("Rep ranges for each week of a cycle. Weight suggestions and progression use them. Saved for this program only.")}</p>
       <p className="text-[14px] t-mut leading-snug mt-1">{i18t("Picking a week type fills in a typical range: light 10–12, medium 7–9, hard 4–6, deload 10–12 with lighter weights.")}</p>
       <div className="grid grid-cols-2 gap-2 mt-3" role="radiogroup" aria-label={i18t("Periodization")}>
         {PER_PRESETS.map(x => <button key={x.id} role="radio" aria-checked={p.preset === x.id} onClick={() => set({ preset: x.id })} className={'min-h-[56px] px-3 py-2 rounded-[var(--radius-control)] text-start ' + (p.preset === x.id ? 'seg-on' : 'bg-[var(--bg-control)]')} style={tapStyle}>
           <span className="block text-[14px] font-semibold leading-tight">{i18t(x.name)}</span>
-          <span className="mt-1 flex items-end justify-between gap-1"><span className="min-w-0 text-[14px] t-sec num leading-snug">{x.w.map((r, k) => <React.Fragment key={k}>{k > 0 ? ' / ' : ''}<span className="whitespace-nowrap">{r[0]}–{r[1]}</span></React.Fragment>)}</span>{badge(perReview({ preset: x.id }).score)}</span>
+          <span className="mt-1 flex items-end justify-between gap-1"><span className="min-w-0 text-[14px] t-sec num leading-snug">{x.w.map((r, k) => <React.Fragment key={k}>{k > 0 ? ' / ' : ''}<span className="whitespace-nowrap">{r[0]}–{r[1]}</span></React.Fragment>)}</span></span>
+          <span className="block mt-0.5 text-[13px] t-sec">{PER_FOR[x.id]()}</span>
         </button>)}
       </div>
       {cur && <p className="text-[14px] t-sec leading-snug mt-2">{i18t(cur.about)}</p>}
@@ -44,7 +47,7 @@ function PeriodCard({ st, setSt }) {
       </div>
       {p.w.length < PER_MAXW && <button onClick={addWeek} className="mt-2 w-full h-10 rounded-[var(--radius-control)] text-[14px] font-semibold flex items-center justify-center gap-1.5" style={btnSoft}><Icon n="plus" size={15} />{i18t("Add week")}</button>}
       <div className="mt-3 rounded-[var(--radius-control)] p-3" style={{ background: 'var(--bg-control)' }}>
-        <div className="flex items-center justify-between gap-2"><span className="text-[14px] font-semibold">{i18t("Cycle review")}</span><span className="flex items-center gap-2"><span className="text-[13px] t-sec">{rv.verdict}</span>{badge(rv.score)}</span></div>
+        <div className="flex items-center justify-between gap-2"><span className="text-[14px] font-semibold">{i18t("Cycle review")}</span><span className="flex items-center gap-2">{badge(rv.verdict)}</span></div>
         <div className="mt-2 space-y-1.5">
           {rv.hints.map((h, k) => (
             <div key={k} className="rounded-[10px] overflow-hidden" style={{ background: 'var(--bg-card)', borderLeft: '3px solid ' + (h.lvl === 'warn' ? 'var(--accent)' : h.lvl === 'ok' ? 'var(--accent-mid)' : 'var(--border-subtle)') }}>

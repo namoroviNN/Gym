@@ -21,7 +21,10 @@ const decSep = () => { const l = LOC(); return _decMemo[l] || (_decMemo[l] = (1.
 const csvSep = () => (decSep() === ',' ? ';' : ',');
 const csvDec = t => String(t).replace('.', decSep());
 const repDate = s => (CUR.res === 'ru' ? ruDate(s) : (s || '—'));
-const fmtD = s => { if (!s) return '—'; try { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString(LOC(), { day: '2-digit', month: '2-digit', year: 'numeric' }); } catch (e) { return s; } };
+/* Дата везде одна: «26 дек.», а год добавляется, только если он не нынешний */
+const fmtD = s => { if (!s) return '—'; try { const [y, m, d] = s.split('-').map(Number), o = { day: 'numeric', month: 'short' }; if (y !== new Date().getFullYear()) o.year = 'numeric'; return new Date(y, m - 1, d).toLocaleDateString(LOC(), o).replace(/\s*г\.$/, ''); } catch (e) { return s; } };
+/* то же без года: для осей и календарей, где соседние даты и так понятны */
+const fmtDM = s => new Date(s + 'T00:00').toLocaleDateString(LOC(), { day: 'numeric', month: 'short' });
 const num = v => { const n = parseFloat(String(v).replace(',', '.')); return isFinite(n) ? n : 0; };
 const fmtN = n => (Math.round(n * 100) / 100).toLocaleString(LOC());
 /* Единицы: всё хранится в кг и мл, меняется только показ и ввод. UNIT.sys выставляется в App при каждом рендере. */
@@ -44,6 +47,8 @@ function parseWeightInput(value, unit) {
   return unit === 'lbs' ? r3(Math.round(v * 2) / 2 / KG_LBS) : v;
 }
 const fW = kg => formatWeight(kg, wUnit());
+/* рассчитанный вес (расч. максимум): десятых достаточно, «66,67» выглядит точнее, чем есть. Вписанный вес показывает fW, без округления */
+const fE = kg => { const v = Number(kg); return !isFinite(v) ? '—' : wUnit() === 'lbs' ? formatWeight(v, 'lbs') : fmtN(Math.round(v * 10) / 10); };
 const kgStr = kg => String(r3(kg)).replace('.', ',');
 /* шаг для lbs: ближайшее кратное 2,5 lbs, не меньше 2,5 */
 const lbsStep = stepKg => Math.max(2.5, Math.round(stepKg * KG_LBS / 2.5) * 2.5);

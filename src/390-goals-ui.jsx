@@ -103,7 +103,7 @@ function GoalRow({ st, setSt, g, c, onEdit }) {
             <div className="num text-[13px] t-sec">{kindLab(g.kind)}{' · '}{g.due ? i18t("until {{d}}", { d: gDate(g.due) }) : i18t("no deadline")}</div>
           </div>
           <div className="flex items-center gap-2.5 shrink-0"><Spark v={c.hist} />
-            <div className="text-end"><div className="num text-[20px] font-bold leading-none">{fW(c.cur)}</div><div className="num text-[12px] t-sec mt-1">{i18t("of {{v}} {{u}}", { v: fW(g.target), u: wLab() })}</div></div>
+            <div className="text-end"><div className="num text-[20px] font-bold leading-none">{gW(g, c.cur)}</div><div className="num text-[12px] t-sec mt-1">{i18t("of {{v}} {{u}}", { v: fW(g.target), u: wLab() })}</div></div>
           </div>
         </div>
         <div className="mt-2.5"><GoalBar p={c.progress} /></div>
@@ -118,7 +118,7 @@ function GoalRow({ st, setSt, g, c, onEdit }) {
           <div className="num text-[13px] t-sec">{c.hasPace ? i18t("Pace: +{{v}} {{u}}/wk", { v: paceStr(c.slopeWk), u: wLab() }) : i18t("At least 3 sessions over 3 weeks are needed for a forecast")}</div>
           {c.needWk != null && <div className="num text-[13px] t-sec">{i18t("Needs +{{v}} {{u}}/wk to make the deadline", { v: paceStr(c.needWk), u: wLab() })}</div>}
           {c.daysLeft != null && c.daysLeft > 0 && <div className="num text-[13px] t-sec">{i18t("{{n}} d left", { n: c.daysLeft })}</div>}
-          <div className="num text-[13px] t-mut">{i18t("Started at {{v}} {{u}}", { v: fW(c.base), u: wLab() })}{' · '}{i18t("created {{d}}", { d: gDate(g.created) })}</div>
+          <div className="num text-[13px] t-mut">{i18t("Started at {{v}} {{u}}", { v: gW(g, c.base), u: wLab() })}{' · '}{i18t("created {{d}}", { d: gDate(g.created) })}</div>
         </div>
         <div className="flex gap-2 mt-2">
           <button onClick={onEdit} className="flex-1 h-11 rounded-[var(--radius-control)] bg-[var(--bg-control)] text-[14px] font-semibold" style={goalTapStyle}>{i18t("Edit goal")}</button>
@@ -197,7 +197,7 @@ function GoalLine({ st, name }) {
         return (
           <div key={g.id} className="rounded-[var(--radius-control)] px-3 py-2" style={{ background: 'var(--bg-control)', border: '1px solid var(--border-subtle)' }}>
             <div className="flex items-center justify-between gap-2">
-              <span className="num text-[13px] t-sec flex items-center gap-1.5 min-w-0"><span style={{ color: 'var(--accent)', display: 'flex' }}><Icon n="trend" size={13} /></span><span className="truncate">{i18t("Goal: {{k}} {{v}} / {{t}} {{u}}", { k: kindLab(g.kind), v: fW(c.cur), t: fW(g.target), u: wLab() })}</span></span>
+              <span className="num text-[13px] t-sec flex items-center gap-1.5 min-w-0"><span style={{ color: 'var(--accent)', display: 'flex' }}><Icon n="trend" size={13} /></span><span className="truncate">{i18t("Goal: {{k}} {{v}} / {{t}} {{u}}", { k: kindLab(g.kind), v: gW(g, c.cur), t: fW(g.target), u: wLab() })}</span></span>
               <span className="num text-[13px] font-semibold shrink-0" style={{ color: 'var(--accent)' }}>{Math.round(c.progress * 100)}%</span>
             </div>
             <div className="mt-1.5"><GoalBar p={c.progress} /></div>

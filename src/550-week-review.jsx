@@ -88,7 +88,7 @@ function reviewLines(r) {
     L.push(i18t("Sets") + ': ' + r.cur.sets + ' · ' + i18t("Volume") + ': ' + fmtKg(r.cur.ton) + ' ' + wLab() + (volNote(r) ? ' (' + volNote(r, true) + ')' : ''));
     if (r.cur.rir != null) L.push(i18t("Average RIR") + ': ' + fmtN(Math.round(r.cur.rir * 10) / 10));
   }
-  if (r.records.length) L.push(i18t("New e1RM records") + ': ' + r.records.map(x => x.name + ' ' + fW(x.was) + ' → ' + fW(x.e1) + ' ' + wLab()).join('; '));
+  if (r.records.length) L.push(i18t("New e1RM records") + ': ' + r.records.map(x => x.name + ' ' + fE(x.was) + ' → ' + fE(x.e1) + ' ' + wLab()).join('; '));
   if (r.cs.n > 0 || r.cp.n > 0) L.push(i18t("Cardio") + ': ' + i18t("{{n}} min", { n: r.cs.min }) + ', ' + i18t("sessions: {{n}}", { n: r.cs.n }) + (r.cs.km > 0 ? ', ' + fDist(r.cs.km) + ' ' + dLab() : '') + (r.cs.kcal > 0 ? ', ' + fmtN(r.cs.kcal) + ' ' + i18t("kcal") : '') + ((r.g.min > 0 || r.g.sessions > 0) ? ' · ' + (r.cardioHit ? i18t("goal met") : r.ended ? i18t("goal not met") : RQ('цель пока не выполнена', 'goal not met yet')) : ''));
   if (r.rating) L.push(i18t("Workout rating") + ': ' + fmtN(Math.round(r.rating.a * 10) / 10) + '/5');
   if (r.well) L.push(i18t("Well-being") + ': ' + fmtN(Math.round(r.well.a * 10) / 10) + '/5');

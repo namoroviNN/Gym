@@ -21,7 +21,7 @@ function CardioData({ st, setSt }) {
   const n = total();
   const days = bk ? Math.max(0, Math.floor((Date.now() - bk.at) / 86400000)) : null;
   const due = bk ? (days >= 14 || n - bk.count >= 5) : n >= 5;
-  const line = !bk ? i18t("No backup saved yet") : i18t("Last backup: {{d}} · {{ago}}", { d: new Date(bk.at).toLocaleDateString(LOC(), { day: 'numeric', month: 'short', year: 'numeric' }), ago: days === 0 ? i18t("today") : i18p("plural.daysAgo", days) });
+  const line = !bk ? i18t("No backup saved yet") : i18t("Last backup: {{d}} · {{ago}}", { d: fmtD(toStr(new Date(bk.at))), ago: days === 0 ? i18t("today") : i18p("plural.daysAgo", days) });
   const hint = !due || !bk ? '' : days >= 14 ? i18t("More than two weeks have passed: update your backup.") : i18t("New entries since the last backup: {{n}}.", { n: n - bk.count });
   const exportBackup = async () => {
     const text = JSON.stringify({ app: 'smart-training-diary', version: 1, exportedAt: new Date().toISOString(), data: st }, null, 2);
