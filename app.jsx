@@ -243,7 +243,7 @@ const SET_FS = 'max(var(--fld),clamp(16px,4.6vw,17px))', SET_FS_F = 'max(var(--f
 /* Колонки строки подхода. Вес не уже, чем нужно числу «102,5» при этом размере цифр: место отдают повторы */
 const setCols = (n, fs, rir, ok) => n + ' minmax(calc(' + fs + '*2.95 + 6px),1fr) minmax(0,1fr) ' + rir + ' ' + ok;
 const SET_COLS = setCols('clamp(26px,8vw,32px)', SET_FS, 'clamp(42px,13vw,56px)', '48px'), SET_COLS_F = setCols('clamp(28px,8vw,36px)', SET_FS_F, 'clamp(44px,14vw,64px)', 'clamp(48px,15vw,56px)');
-const APP = { version: '1.77.0', dev: 'DgrD otrYAd', email: 'borys.horlynskyi@gmail.com', tg: 'namorovin' };
+const APP = { version: '1.77.1', dev: 'DgrD otrYAd', email: 'borys.horlynskyi@gmail.com', tg: 'namorovin' };
 const hostedPages = () => { try { return !!document.querySelector('link[rel="manifest"]') && /^https?:$/.test(window.location.protocol); } catch (e) { return false; } };
 const copyText = async t => { try { await navigator.clipboard.writeText(t); return true; } catch (e) { return false; } };
 /* ---------- Журнал ошибок: только на устройстве, без записей о тренировках. Пишет window.__logErr из index.html (работает и до запуска приложения) ---------- */
@@ -492,13 +492,14 @@ function sessionSpan(marks) {
   return { mins: Math.round(ms / 60000), date: main[main.length - 1].d || '', split: parts.length > 1 };
 }
 function renameOld(s) {
-  return { ...s, program: s.program.map(d => ({ ...d, exercises: d.exercises.map(x => x.name === 'Обратный трицепс / разгибания обратным хватом' ? { ...x, name: i18t("Reverse-grip extensions") } : x) })) };
+  return { ...s, program: s.program.map(d => !d || !Array.isArray(d.exercises) ? d : ({ ...d, exercises: d.exercises.map(x => x && x.name === 'Обратный трицепс / разгибания обратным хватом' ? { ...x, name: i18t("Reverse-grip extensions") } : x) })) };
 }
 function migrate(s) {
   if (s.v >= 2) return s;
   const logs = {};
   Object.keys(s.logs).forEach(k => {
-    const e = s.logs[k], sets = (e && e.sets) || [];
+    /* повреждённые подходы пропускаются: ошибка здесь обнулила бы весь дневник (см. catch в load) */
+    const e = s.logs[k], sets = e && Array.isArray(e.sets) ? e.sets.filter(x => x && typeof x === 'object') : [];
     if (sets.length && !sets.some(x => x.wu)) {
       const wu = [0, 1].map(() => ({ w: '', r: '', rir: null, done: false, d: null, wu: true }));
       const work = [...sets];
