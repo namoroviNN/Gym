@@ -62,6 +62,8 @@ function useStopwatch() {
       else commit({ startAt: n, elapsedBase: c.elapsedBase });
     },
     reset() { commit(idleTimer()); },
+    /* отдых идёт с момента at: сняли или вернули галочку */
+    startFrom(at) { commit({ startAt: Math.min(at, Date.now()), elapsedBase: 0 }); },
     restart() { commit({ startAt: Date.now(), elapsedBase: 0 }); },
   };
 }
@@ -106,6 +108,7 @@ function useSetCycle() {
       if (n === -1) commit({ ...idleCycle(), target: tg, trans: !!c0.trans }); else if (n !== c0.i || tg !== c0.target) commit({ ...c0, i: n, target: tg });
     },
     cancel() { commit({ ...idleCycle(), target: ref.current.target, trans: !!ref.current.trans }); },
+    aim(target) { if (ref.current.phase !== 'work') commit({ ...idleCycle(), target }); },
     clear() { commit(idleCycle()); },
   };
 }

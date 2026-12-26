@@ -19,6 +19,8 @@ const NAMES = [
   'renameOld', 'migrate',
   // блины на штангу
   'PLATES', 'BAR_MAX', 'platesFor', 'normPlates',
+  // снятая галочка
+  'BACK_MS', 'markOf', 'laterDone', 'unmarked', 'unmarkSets', 'canRetick', 'healSets', 'lastMark',
   // импорт CSV
   'parseCsvText', 'MON', 'SLASH_DATE', 'monthFirst', 'impDate', 'parseWorkoutCsv',
 ];
@@ -43,7 +45,7 @@ const code = [
   "const LOC = () => 'en-US';",
   ...NAMES.map(n => declaration(lines, n)),
   'applyPer(null);',
-  'return { suggestion, stepDown, renameOld, migrate, parseWorkoutCsv, applyPer, WEEKS, platesFor, normPlates };',
+  'return { suggestion, stepDown, renameOld, migrate, parseWorkoutCsv, applyPer, WEEKS, platesFor, normPlates, unmarkSets, canRetick, healSets, lastMark };',
 ].join('\n');
 
-export const { suggestion, stepDown, renameOld, migrate, parseWorkoutCsv, applyPer, WEEKS, platesFor, normPlates } = new Function(code)();
+export const { suggestion, stepDown, renameOld, migrate, parseWorkoutCsv, applyPer, WEEKS, platesFor, normPlates, unmarkSets, canRetick, healSets, lastMark } = new Function(code)();

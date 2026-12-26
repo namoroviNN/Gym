@@ -121,6 +121,7 @@ function sane(s) {
   const src = s.logs && typeof s.logs === 'object' ? s.logs : {};
   Object.keys(src).forEach(k => { const e = src[k]; if (e && Array.isArray(e.sets)) logs[k] = { ...(e.grip && !GRIPS[e.grip] ? (({ grip, ...q }) => q)(e) : e), sets: e.sets.filter(x => x && typeof x === 'object').map(x => ({ ...x, wu: isWarmupSet(x), w: (x.w === 0 || x.w === '0' || x.w == null) ? '' : x.w })) }; });
   const cycle = Math.max(1, Math.floor(nm(s.cycle)) || 1);
+  program.forEach(d => { if (!(s.checkins || {})[cycle + '|' + s.week + '|' + d.id]) exsAll(d).forEach(e => { const k = lk(cycle, s.week, e.id); if (logs[k]) logs[k] = { ...logs[k], sets: healSets(logs[k].sets) }; }); });
   const progId = typeof s.progId === 'string' && s.progId.length > 0 && s.progId.length < 40 ? s.progId : 'main';
   const programs = {};
   if (s.programs && typeof s.programs === 'object' && !Array.isArray(s.programs)) Object.keys(s.programs).forEach(id => {

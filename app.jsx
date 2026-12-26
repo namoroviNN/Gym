@@ -243,7 +243,7 @@ const SET_FS = 'max(var(--fld),clamp(16px,4.6vw,17px))', SET_FS_F = 'max(var(--f
 /* Колонки строки подхода. Вес не уже, чем нужно числу «102,5» при этом размере цифр: место отдают повторы */
 const setCols = (n, fs, rir, ok) => n + ' minmax(calc(' + fs + '*2.95 + 6px),1fr) minmax(0,1fr) ' + rir + ' ' + ok;
 const SET_COLS = setCols('clamp(26px,8vw,32px)', SET_FS, 'clamp(42px,13vw,56px)', '48px'), SET_COLS_F = setCols('clamp(28px,8vw,36px)', SET_FS_F, 'clamp(44px,14vw,64px)', 'clamp(48px,15vw,56px)');
-const APP = { version: '1.78.0', dev: 'DgrD otrYAd', email: 'borys.horlynskyi@gmail.com', tg: 'namorovin' };
+const APP = { version: '1.78.1', dev: 'DgrD otrYAd', email: 'borys.horlynskyi@gmail.com', tg: 'namorovin' };
 const hostedPages = () => { try { return !!document.querySelector('link[rel="manifest"]') && /^https?:$/.test(window.location.protocol); } catch (e) { return false; } };
 const copyText = async t => { try { await navigator.clipboard.writeText(t); return true; } catch (e) { return false; } };
 /* ---------- Журнал ошибок: только на устройстве, без записей о тренировках. Пишет window.__logErr из index.html (работает и до запуска приложения) ---------- */
@@ -605,6 +605,7 @@ function sane(s) {
   const src = s.logs && typeof s.logs === 'object' ? s.logs : {};
   Object.keys(src).forEach(k => { const e = src[k]; if (e && Array.isArray(e.sets)) logs[k] = { ...(e.grip && !GRIPS[e.grip] ? (({ grip, ...q }) => q)(e) : e), sets: e.sets.filter(x => x && typeof x === 'object').map(x => ({ ...x, wu: isWarmupSet(x), w: (x.w === 0 || x.w === '0' || x.w == null) ? '' : x.w })) }; });
   const cycle = Math.max(1, Math.floor(nm(s.cycle)) || 1);
+  program.forEach(d => { if (!(s.checkins || {})[cycle + '|' + s.week + '|' + d.id]) exsAll(d).forEach(e => { const k = lk(cycle, s.week, e.id); if (logs[k]) logs[k] = { ...logs[k], sets: healSets(logs[k].sets) }; }); });
   const progId = typeof s.progId === 'string' && s.progId.length > 0 && s.progId.length < 40 ? s.progId : 'main';
   const programs = {};
   if (s.programs && typeof s.programs === 'object' && !Array.isArray(s.programs)) Object.keys(s.programs).forEach(id => {
@@ -1167,6 +1168,8 @@ function useStopwatch() {
       else commit({ startAt: n, elapsedBase: c.elapsedBase });
     },
     reset() { commit(idleTimer()); },
+    /* отдых идёт с момента at: сняли или вернули галочку */
+    startFrom(at) { commit({ startAt: Math.min(at, Date.now()), elapsedBase: 0 }); },
     restart() { commit({ startAt: Date.now(), elapsedBase: 0 }); },
   };
 }
@@ -1211,6 +1214,7 @@ function useSetCycle() {
       if (n === -1) commit({ ...idleCycle(), target: tg, trans: !!c0.trans }); else if (n !== c0.i || tg !== c0.target) commit({ ...c0, i: n, target: tg });
     },
     cancel() { commit({ ...idleCycle(), target: ref.current.target, trans: !!ref.current.trans }); },
+    aim(target) { if (ref.current.phase !== 'work') commit({ ...idleCycle(), target }); },
     clear() { commit(idleCycle()); },
   };
 }
@@ -2288,6 +2292,34 @@ const localDownloads = {
     return { status: 'saved' };
   },
 };
+/* ---------- Снятая галочка ----------
+   Случайную отметку можно снять, и всё станет как до неё: вес и повторы, строки отдыха, очередь подходов, секундомер.
+   Если же после снятого подхода есть сделанные, это правка уже выполненного: он остаётся на своём месте, а прежние дата и отдых ждут в was.
+   tk — только что снятая отметка: вернули галочку в течение двух минут — значит, правили цифры, и дата с отдыхом восстанавливаются */
+const BACK_MS = 120000;
+const markOf = x => ({ d: x.d, t: x.t, rest: x.rest, trans: x.trans, workDuration: x.workDuration });
+const laterDone = (sets, i) => sets.some((x, j) => j > i && x.done);
+/* pre — что было в полях до отметки (w, r) и что она туда подставила (fw, fr); поменяли вручную — не трогаем */
+const unmarked = (x, now) => {
+  const { was, pre, tk, ...o } = x, p = pre || {};
+  return { ...o, w: pre && x.w === p.fw ? p.w : x.w, r: pre && x.r === p.fr ? p.r : x.r, done: false, d: null, t: undefined, rest: null, trans: undefined, workDuration: undefined, ...(now ? { tk: { ...(was || markOf(x)), w: x.w, r: x.r, at: now } } : {}) };
+};
+/* live — тренировка сегодняшняя и не закончена. Заодно освобождаются снятые раньше подходы, после которых сделанных не осталось */
+function unmarkSets(sets, i, live, now) {
+  if (!live || laterDone(sets, i)) return sets.map((x, j) => (j === i && !x.was ? { ...x, was: markOf(x), done: false, rest: null, trans: undefined, workDuration: undefined } : x));
+  const a = sets.map((x, j) => (j === i ? unmarked(x, now) : x));
+  return a.map((x, j) => (x.was && !laterDone(a, j) ? unmarked(x, now) : x));
+}
+/* отметка на пару секунд — случайное касание, а не подход: прежние дату и отдых ей не возвращаем */
+const canRetick = (x, now) => { const k = x && !x.done && !x.was && x.tk, few = (v, n) => v != null && v < n; return !!k && now - k.at < BACK_MS && !few(k.workDuration, 5) && !few(k.rest, 10) && !few(k.trans, 10); };
+/* записи прежних версий: все галочки упражнения сняты, а строки отдыха остались */
+const healSets = sets => (sets.some(x => x.was) && !sets.some(x => x.done) ? sets.map(x => (x.was ? unmarked(x) : x)) : sets);
+/* последний сделанный сегодня подход тренировки: от него идёт отдых */
+function lastMark(exs, setsOf, day) {
+  let out = null;
+  exs.forEach(e => setsOf(e.id).forEach((x, i) => { if (x.done && x.d === day && x.t > 0 && (!out || x.t > out.t)) out = { id: e.id, i, t: x.t }; }));
+  return out;
+}
 function getDownloads() {
   const fallback = () => (topLevel() ? localDownloads : null);
   try {
@@ -2929,7 +2961,7 @@ function SetLine({ e, c, s, i, big, isNow, delSetAt, swipeBusy, setField, lockPr
       {s.wu
         ? <span aria-label={i18t("RIR is not needed for warm-up")} className={'flex items-center justify-center t-mut ' + (big ? 'h-14 text-[20px]' : 'h-12 text-[18px]')}>—</span>
         : <input aria-label={i18t("RIR, set {{n}}", { n: i + 1 })} id={ID[2]} inputMode="numeric" maxLength={3} className={inp} style={{ opacity: dim, fontSize: fs }} placeholder="—" value={rirText(s.rir)} onFocus={selAll} onChange={ev => setField(e.id, i, { rir: parseRir(ev.target.value) })} {...lockProps(s)} />}
-      {(!s.done && i === c.curIdx && !s.was) ? mainBtn(e, i, big ? 'h-14 w-14' : 'h-12 w-12', !!big)
+      {(!s.done && i === c.curIdx && !s.was && !canRetick(s, Date.now())) ? mainBtn(e, i, big ? 'h-14 w-14' : 'h-12 w-12', !!big)
         : <button aria-label={i18t("Set done")} aria-pressed={!!s.done} onClick={() => toggleDone(e, i)} className={'rounded-full flex items-center justify-center border-2 ' + (big ? 'h-14 w-14' : 'h-12 w-12')} style={doneSt(s, i === c.curW)}>
           {s.done && <span className="pop flex"><Icon n="check" size={big ? 26 : 24} sw={3} /></span>}
         </button>}
@@ -3075,7 +3107,7 @@ function GuideRest({ sw }) {
   useEachSecond(sw.ms, sw.running);
   return <div className="num text-center mt-3" role="timer"><span className="text-[14px] t-sec">{i18t("Rest")}</span><span className="text-[22px] font-bold ms-2" style={{ color: 'var(--accent)' }}>{fmtTime(sw.sec)}</span></div>;
 }
-function GuideView({ odd, busyFor, restoreSub, st, setSt, day, wk, ci, last, setsOf, ctxOf, ssNext, sw, setField, adjust, toggleDone, finishPress, fillStart, startSkip, setStartSkip, working, stopWork, onSummary, pendingMk, openMk, safety }) {
+function GuideView({ odd, busyFor, restoreSub, st, setSt, day, wk, ci, last, setsOf, ctxOf, ssNext, sw, setField, adjust, toggleDone, notDone, finishPress, fillStart, startSkip, setStartSkip, working, stopWork, onSummary, pendingMk, openMk, safety }) {
   const live = guideLive(st);
   const [pick, setPick] = useState(null), [edit, setEdit] = useState(null), [noWu, setNoWu] = useState({}), [how, setHow] = useState(false), [other, setOther] = useState(false), [addW, setAddW] = useState({});
   const exs = day.exercises, key = guideKey(st);
@@ -3168,7 +3200,8 @@ function GuideView({ odd, busyFor, restoreSub, st, setSt, day, wk, ci, last, set
         {busy && <button data-busy="1" onClick={busy.toggle} aria-expanded={busy.open} className={linkCls} style={{ ...tapStyle, color: busy.open ? 'var(--accent)' : undefined }}>{RQ('Тренажёр занят', 'Machine in use')}</button>}
         {c.sub && !c.sets.some(x => x.done) && !edit && <button onClick={() => restoreSub(e)} className={linkCls} style={tapStyle}>{RQ('Вернуть: ', 'Back to: ') + e.name}</button>}
         {s.wu && !ask && !edit && <button onClick={() => setNoWu(o => ({ ...o, [e.id]: true }))} className={linkCls} style={tapStyle}>{RQ('Пропустить разминку', 'Skip warm-up')}</button>}
-        {canFix && <button onClick={() => { toggleDone(lastEx, last.i); setEdit({ id: last.id, i: last.i }); }} className={linkCls} style={tapStyle}>{RQ('Исправить прошлый подход', 'Fix the last set')}</button>}
+        {edit && !ci && <button data-notdone="1" onClick={() => { notDone(e, i); setEdit(null); }} className={linkCls} style={tapStyle}>{RQ('Этот подход я не делал', 'I didn\'t do this set')}</button>}
+        {canFix && <button onClick={() => { toggleDone(lastEx, last.i, { edit: true }); setEdit({ id: last.id, i: last.i }); }} className={linkCls} style={tapStyle}>{RQ('Исправить прошлый подход', 'Fix the last set')}</button>}
       </div>
     </div>
   );
@@ -3598,6 +3631,28 @@ function LogTab({ st, setSt, sw, cyc, last, setLast, moveSets }) {
     const run = ssRunOf(day.exercises, exercise.id);
     return run ? ssNextCell(run, exercise.id, i, x => getSets(st.logs, st.cycle, st.week, x.id)) : null;
   };
+  const setsNow = id => getSets(st.logs, st.cycle, st.week, id);
+  /* сняли галочку с подхода (t — когда его отметили): отдых снова идёт от предыдущего сделанного, а если сделанных нет — не идёт */
+  const rewind = (id, i, t) => {
+    const p = lastMark(day.exercises, x => setsNow(x).map((s, j) => (x === id && j === i ? { ...s, done: false } : s)), today());
+    if (p && p.t > (t || 0)) return;
+    setLast(p ? { id: p.id, i: p.i } : null);
+    if (cyc.phase === 'work') return;
+    if (p && Date.now() - p.t <= REST_MAX * 1000) { sw.startFrom(p.t); cyc.aim({ id, i }); } else { sw.reset(); cyc.clear(); }
+  };
+  /* вернули её обратно: отдых идёт с того же момента, что и до снятия */
+  const resumeRest = (exercise, i, t) => {
+    const p = lastMark(day.exercises, setsNow, today()), q = nextTarget(exercise, i);
+    if (cyc.phase === 'work' || !(t > 0) || (p && p.t > t) || !q || Date.now() - t > REST_MAX * 1000) return;
+    sw.startFrom(t); cyc.aim(q); setLast({ id: exercise.id, i });
+  };
+  /* пошаговая тренировка: открыли прошлый подход и сказали, что его не было */
+  const notDone = (exercise, i) => { const s = setsNow(exercise.id)[i]; if (!s || s.done) return; updateSets(exercise.id, arr => unmarkSets(arr, i, true, 0)); if (!laterDone(setsNow(exercise.id), i)) rewind(exercise.id, i, s.was && s.was.t); };
+  /* отдых есть, а сделанных подходов в тренировке не осталось (отменили действие, открыли запись прежней версии): отдыхать не после чего */
+  useEffect(() => {
+    if (cyc.phase === 'work' || !cyc.target || !(sw.running || sw.sec > 0) || !day.exercises.some(x => x.id === cyc.target.id)) return;
+    if (!day.exercises.some(x => setsNow(x.id).some(y => y.done || y.was))) stopRest();
+  }, [st.logs, st.day]);
   const toggleDone = (exercise, i, extra) => {
     const sets = getSets(st.logs, st.cycle, st.week, exercise.id);
     const s = sets[i];
@@ -3606,14 +3661,14 @@ function LogTab({ st, setSt, sw, cyc, last, setLast, moveSets }) {
     if (becoming && !extra && odd.gate(exercise)) return;
     /* вернули галочку после правки — это исправление, а не новый подход: дата, отдых и секундомер не трогаются.
        Новым он считается, только если его заново начали кнопкой «Старт» */
-    const was = becoming && s.was ? s.was : null;
+    const tk = becoming && !extra && canRetick(s, Date.now()) ? s.tk : null, was = becoming && s.was ? s.was : tk;
     const fix = !!was && (!!ci || was.d !== today() || !extra);
     const ent0 = st.logs[lk(st.cycle, st.week, exercise.id)];
     const gst = gripSt(st, exercise), sug = ent0 && ent0.sub ? null : sugFor(gst, exercise);
     const prevWork = sets.slice(0, i).filter(x => !x.wu && x.w !== '').pop();
     const rc = warmRec(sets, sug, i, exercise.step, lastWorkW(gst.logs, exercise.id), lastWarm(gst.logs, exercise.id, st.cycle, st.week));
     const adj = lowRepAdjust(sets, i, exercise.step, wk.lo, wUnit());
-    const fill = num(s.w) > 0 ? s.w : (s.wu ? (rc.w > 0 ? String(rc.w).replace('.', ',') : '') : adj != null ? String(adj).replace('.', ',') : (prevWork ? prevWork.w : (sug ? String(sug.next).replace('.', ',') : (lastWorkW(gst.logs, exercise.id) > 0 ? String(dlW(st, exercise, lastWorkW(gst.logs, exercise.id))).replace('.', ',') : ''))));
+    const fill = num(s.w) > 0 ? s.w : tk && num(tk.w) > 0 ? tk.w : (s.wu ? (rc.w > 0 ? String(rc.w).replace('.', ',') : '') : adj != null ? String(adj).replace('.', ',') : (prevWork ? prevWork.w : (sug ? String(sug.next).replace('.', ',') : (lastWorkW(gst.logs, exercise.id) > 0 ? String(dlW(st, exercise, lastWorkW(gst.logs, exercise.id))).replace('.', ',') : ''))));
     const rest = extra && 'restSoFar' in extra ? extra.restSoFar : restFor();
     const tr = becoming && ssTrans(exercise.id, i);
     const wdPatch = extra && extra.workDuration != null ? { workDuration: extra.workDuration } : {};
@@ -3629,8 +3684,17 @@ function LogTab({ st, setSt, sw, cyc, last, setLast, moveSets }) {
         }
       } catch (err) { quiet(err); }
     }
-    updateSets(exercise.id, arr => arr.map((x, j) => j === i ? (becoming ? { ...x, ...wdPatch, was: undefined, done: true, w: fill, r: (x.wu && x.r === '' && fill !== '') ? String(rc.r) : (!x.wu && x.r === '') ? String(sug ? sug.reps : wk.hi) : x.r, d: today(), t: Date.now(), rest: tr ? null : rest, trans: tr ? rest : undefined, ...(fix ? { d: was.d, t: was.t, rest: was.rest, trans: was.trans, workDuration: was.workDuration } : {}) } : { ...x, was: { d: x.d, t: x.t, rest: x.rest, trans: x.trans, workDuration: x.workDuration }, done: false, rest: null, trans: undefined, workDuration: undefined }) : x));
-    if (fix || !becoming) return;
+    if (!becoming) {
+      /* в пошаговой тренировке «Исправить прошлый подход» — всегда правка: отдых идёт дальше */
+      const live = !ci && s.d === today() && !(extra && extra.edit);
+      updateSets(exercise.id, arr => unmarkSets(arr, i, live, Date.now()));
+      if (live && !laterDone(sets, i)) { rewind(exercise.id, i, s.t); setTimeout(() => setHintTick(n => n + 1), BACK_MS + 50); }
+      return;
+    }
+    const mark = x => { const r = tk && x.r === '' && tk.r ? tk.r : (x.wu && x.r === '' && fill !== '') ? String(rc.r) : (!x.wu && x.r === '') ? String(sug ? sug.reps : wk.hi) : x.r; return { ...x, ...wdPatch, was: undefined, tk: undefined, pre: was && x.pre ? x.pre : x.w !== fill || x.r !== r ? { w: x.w, r: x.r, fw: fill, fr: r } : undefined, done: true, w: fill, r, d: today(), t: Date.now(), rest: tr ? null : rest, trans: tr ? rest : undefined, ...(fix ? { d: was.d, t: was.t, rest: was.rest, trans: was.trans, workDuration: was.workDuration } : {}) }; };
+    updateSets(exercise.id, arr => arr.map((x, j) => (j === i ? mark(x) : x)));
+    if (tk && fix) resumeRest(exercise, i, tk.t);
+    if (fix) return;
     /* последний рабочий подход упражнения: карточка сворачивается, а экран едет к следующему подходу */
     if (!focus && st.guide !== true && !s.wu && sets.every((x, j) => x.wu || j === i || x.done)) {
       setCol(c => ({ ...c, [exercise.id]: true }));
@@ -3841,7 +3905,7 @@ function LogTab({ st, setSt, sw, cyc, last, setLast, moveSets }) {
   </>);
   if (st.guide === true) return (
     <div>
-      <GuideView odd={odd} busyFor={e => (canBusy(e) ? busyFor(e) : null)} restoreSub={restoreSub} st={st} setSt={setSt} day={day} wk={wk} ci={ci} last={last} setsOf={id => getSets(st.logs, st.cycle, st.week, id)} ctxOf={ctxOf} ssNext={ssNext} sw={sw} setField={setField} adjust={adjust} toggleDone={toggleDone} finishPress={finishPress} fillStart={fillStart} startSkip={startSkip} setStartSkip={setStartSkip}
+      <GuideView odd={odd} busyFor={e => (canBusy(e) ? busyFor(e) : null)} restoreSub={restoreSub} st={st} setSt={setSt} day={day} wk={wk} ci={ci} last={last} setsOf={id => getSets(st.logs, st.cycle, st.week, id)} ctxOf={ctxOf} ssNext={ssNext} sw={sw} setField={setField} adjust={adjust} toggleDone={toggleDone} notDone={notDone} finishPress={finishPress} fillStart={fillStart} startSkip={startSkip} setStartSkip={setStartSkip}
         working={cyc.phase === 'work' && day.exercises.some(x => x.id === cyc.ex) ? { id: cyc.ex, i: cyc.i } : null} stopWork={mainAction} onSummary={() => setSummary(true)} pendingMk={mk ? [] : pendingMk} openMk={openMk} safety={!mk && !on && safetyShown(st) ? <SafetyCard st={st} onChange={() => setHintTick(t => t + 1)} /> : null} />
       {sheets}
     </div>

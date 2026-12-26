@@ -29,7 +29,7 @@ function GuideRest({ sw }) {
   useEachSecond(sw.ms, sw.running);
   return <div className="num text-center mt-3" role="timer"><span className="text-[14px] t-sec">{i18t("Rest")}</span><span className="text-[22px] font-bold ms-2" style={{ color: 'var(--accent)' }}>{fmtTime(sw.sec)}</span></div>;
 }
-function GuideView({ odd, busyFor, restoreSub, st, setSt, day, wk, ci, last, setsOf, ctxOf, ssNext, sw, setField, adjust, toggleDone, finishPress, fillStart, startSkip, setStartSkip, working, stopWork, onSummary, pendingMk, openMk, safety }) {
+function GuideView({ odd, busyFor, restoreSub, st, setSt, day, wk, ci, last, setsOf, ctxOf, ssNext, sw, setField, adjust, toggleDone, notDone, finishPress, fillStart, startSkip, setStartSkip, working, stopWork, onSummary, pendingMk, openMk, safety }) {
   const live = guideLive(st);
   const [pick, setPick] = useState(null), [edit, setEdit] = useState(null), [noWu, setNoWu] = useState({}), [how, setHow] = useState(false), [other, setOther] = useState(false), [addW, setAddW] = useState({});
   const exs = day.exercises, key = guideKey(st);
@@ -122,7 +122,8 @@ function GuideView({ odd, busyFor, restoreSub, st, setSt, day, wk, ci, last, set
         {busy && <button data-busy="1" onClick={busy.toggle} aria-expanded={busy.open} className={linkCls} style={{ ...tapStyle, color: busy.open ? 'var(--accent)' : undefined }}>{RQ('Тренажёр занят', 'Machine in use')}</button>}
         {c.sub && !c.sets.some(x => x.done) && !edit && <button onClick={() => restoreSub(e)} className={linkCls} style={tapStyle}>{RQ('Вернуть: ', 'Back to: ') + e.name}</button>}
         {s.wu && !ask && !edit && <button onClick={() => setNoWu(o => ({ ...o, [e.id]: true }))} className={linkCls} style={tapStyle}>{RQ('Пропустить разминку', 'Skip warm-up')}</button>}
-        {canFix && <button onClick={() => { toggleDone(lastEx, last.i); setEdit({ id: last.id, i: last.i }); }} className={linkCls} style={tapStyle}>{RQ('Исправить прошлый подход', 'Fix the last set')}</button>}
+        {edit && !ci && <button data-notdone="1" onClick={() => { notDone(e, i); setEdit(null); }} className={linkCls} style={tapStyle}>{RQ('Этот подход я не делал', 'I didn\'t do this set')}</button>}
+        {canFix && <button onClick={() => { toggleDone(lastEx, last.i, { edit: true }); setEdit({ id: last.id, i: last.i }); }} className={linkCls} style={tapStyle}>{RQ('Исправить прошлый подход', 'Fix the last set')}</button>}
       </div>
     </div>
   );
