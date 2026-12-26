@@ -24,3 +24,15 @@ function muscleRest(sets, weightsOf, T) {
   });
   return out;
 }
+/* Подходы мышцы по календарным неделям, от старых к новым. mon — понедельник текущей недели, n — сколько недель показать.
+   Возвращает null, если тренировки были меньше чем в двух неделях: сравнивать ещё не с чем */
+function muscleWeeks(sets, weightsOf, m, mon, n) {
+  const weeks = Array.from({ length: n }, (_, i) => ({ mon: addDays(mon, (i - n + 1) * 7), v: 0 })), used = new Set();
+  sets.forEach(s => {
+    if (s.wu || !s.d || s.d < weeks[0].mon) return;
+    const i = Math.floor(dayDiff(weeks[0].mon, s.d) / 7); if (i >= n) return;
+    used.add(i);
+    weeks[i].v += ((weightsOf(s.id) || {})[m] || 0) / 100;
+  });
+  return used.size < 2 ? null : weeks.map(w => ({ ...w, v: Math.round(w.v * 10) / 10 }));
+}

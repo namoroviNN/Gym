@@ -243,7 +243,7 @@ const SET_FS = 'max(var(--fld),clamp(16px,4.6vw,17px))', SET_FS_F = 'max(var(--f
 /* Колонки строки подхода. Вес не уже, чем нужно числу «102,5» при этом размере цифр: место отдают повторы */
 const setCols = (n, fs, rir, ok) => n + ' minmax(calc(' + fs + '*2.95 + 6px),1fr) minmax(0,1fr) ' + rir + ' ' + ok;
 const SET_COLS = setCols('clamp(26px,8vw,32px)', SET_FS, 'clamp(42px,13vw,56px)', '48px'), SET_COLS_F = setCols('clamp(28px,8vw,36px)', SET_FS_F, 'clamp(44px,14vw,64px)', 'clamp(48px,15vw,56px)');
-const APP = { version: '1.84.0', dev: 'DgrD otrYAd', email: 'borys.horlynskyi@gmail.com', tg: 'namorovin' };
+const APP = { version: '1.85.0', dev: 'DgrD otrYAd', email: 'borys.horlynskyi@gmail.com', tg: 'namorovin' };
 const hostedPages = () => { try { return !!document.querySelector('link[rel="manifest"]') && /^https?:$/.test(window.location.protocol); } catch (e) { return false; } };
 const copyText = async t => { try { await navigator.clipboard.writeText(t); return true; } catch (e) { return false; } };
 /* ---------- Журнал ошибок: только на устройстве, без записей о тренировках. Пишет window.__logErr из index.html (работает и до запуска приложения) ---------- */
@@ -10289,6 +10289,18 @@ function muscleRest(sets, weightsOf, T) {
   });
   return out;
 }
+/* Подходы мышцы по календарным неделям, от старых к новым. mon — понедельник текущей недели, n — сколько недель показать.
+   Возвращает null, если тренировки были меньше чем в двух неделях: сравнивать ещё не с чем */
+function muscleWeeks(sets, weightsOf, m, mon, n) {
+  const weeks = Array.from({ length: n }, (_, i) => ({ mon: addDays(mon, (i - n + 1) * 7), v: 0 })), used = new Set();
+  sets.forEach(s => {
+    if (s.wu || !s.d || s.d < weeks[0].mon) return;
+    const i = Math.floor(dayDiff(weeks[0].mon, s.d) / 7); if (i >= n) return;
+    used.add(i);
+    weeks[i].v += ((weightsOf(s.id) || {})[m] || 0) / 100;
+  });
+  return used.size < 2 ? null : weeks.map(w => ({ ...w, v: Math.round(w.v * 10) / 10 }));
+}
 /* ---------- Что добавить мышце ----------
    Подходы в неделю по программе, если сделать все тренировки. Доли те же, что на карте */
 const planSets = (st, m) => st.program.reduce((t, d) => t + d.exercises.reduce((n, e) => n + editSets(st, e) * ((mapWeights(e.id, e.name) || {})[m] || 0) / 100, 0), 0);
@@ -11383,7 +11395,7 @@ function LoadList({ ahead, day, going, goals, onSel, plan, val }) {
   );
 }
 /* Карточка мышцы: встаёт на место списка */
-function MuscleCard({ plan, avg, day, exName, onClose, onSel, sel, setSt, st, val, vols }) {
+function MuscleCard({ T, all, plan, avg, day, exName, onClose, onSel, sel, setSt, st, val, vols }) {
   const part = CHEST_PARTS.includes(sel) ? sel : null, id = part ? 'chest' : sel, o = vols[id];
   const ref = useRef(null);
   /* Сдвигаем экран ровно настолько, чтобы была видна шапка карточки: фигура должна оставаться под рукой */
@@ -11451,6 +11463,7 @@ function MuscleCard({ plan, avg, day, exName, onClose, onSel, sel, setSt, st, va
           <div className="mt-1">{tips.length > 0 ? <>{i18t("In your program it's trained by:")}{' '}<span className="t-pri">{tips.map(t => t.x.name).join(', ')}</span>.</> : RQ('В вашей программе нет упражнений на неё.', 'Your program has no exercises for it.')}</div>
         </div>
       )}
+      <MuscleTrend key={'t' + sel} T={T} all={all} exName={exName} id={sel} st={st} />
       <MuscleAdd key={sel} id={sel} st={st} setSt={setSt} />
     </div>
   );
@@ -11501,7 +11514,7 @@ function LoadMapBlock({ all, T, day: oneDay, going, exName, scope, selM, setSelM
           </div>
         </div>
         {resting ? (selM ? <RestCard exName={exName} id={selM} onClose={() => setSelM(null)} rest={rest} /> : <RestDays rest={rest} st={st} />)
-          : selM ? <MuscleCard plan={plan} setSt={setSt} avg={avg} day={day} exName={exName} onClose={() => setSelM(null)} onSel={setSelM} sel={selM} st={st} val={val} vols={vols} />
+          : selM ? <MuscleCard T={T} all={all} plan={plan} setSt={setSt} avg={avg} day={day} exName={exName} onClose={() => setSelM(null)} onSel={setSelM} sel={selM} st={st} val={val} vols={vols} />
           : work.length > 0 || ahead ? <LoadList ahead={ahead} plan={plan} day={day} going={going} goals={goals} onSel={pick} val={val} />
           : <div className="mt-3 text-center text-[13px] t-sec">{scope.some(x => x.wu) ? i18t("Only working sets are highlighted.") : RQ('За этот период рабочих подходов нет. После тренировки мышцы подсветятся.', 'No working sets in this period. Muscles light up after a workout.')}</div>}
       </div>
@@ -11771,6 +11784,36 @@ function MuscleAdd({ id, setSt, st }) {
             </div>); })}
         </div>
       </Reveal>
+    </div>
+  );
+}
+/* График в карточке мышцы: подходы по неделям. Нажатие на столбик показывает его неделю и число */
+const TREND_WEEKS = 8;
+function MuscleTrend({ T, all, exName, id, st }) {
+  const mon = mondayOf(T);
+  const weeks = useMemo(() => muscleWeeks(all, x => mapWeights(baseId(x), exName(baseId(x))), id, mon, TREND_WEEKS), [all, id, mon, st.program, st.programs]);
+  const [pick, setPick] = useState(TREND_WEEKS - 1), [foc, setFoc] = useState(null); /* рамка фокуса только при обходе с клавиатуры, как на фигуре */
+  if (!weeks || !weeks.some(w => w.v > 0)) return null;
+  const goal = !NO_GOAL.includes(id) && !CHEST_PARTS.includes(id), top = Math.max(goal ? LOAD_GOAL * 1.2 : 4, ...weeks.map(w => w.v)), H = 88, base = 100, gw = 320 / TREND_WEEKS, bw = 22;
+  const y = v => base - v / top * H, on = weeks[pick], last = TREND_WEEKS - 1;
+  const bar = (x, v) => { const t = y(v), r = Math.min(4, base - t); return `M${x} ${base}V${t + r}Q${x} ${t} ${x + r} ${t}H${x + bw - r}Q${x + bw} ${t} ${x + bw} ${t + r}V${base}Z`; };
+  const name = i => i === last ? RQ('Эта неделя', 'This week') : fmtDM(weeks[i].mon) + ' – ' + fmtDM(addDays(weeks[i].mon, 6));
+  return (
+    <div data-trend="" className="mt-3 pt-3" style={{ borderTop: '1px solid var(--border-subtle)' }}>
+      <h3 className="text-[15px] font-semibold">{RQ('Подходы по неделям', 'Sets by week')}</h3>
+      <div className="num text-[13px] t-sec" aria-live="polite">{name(pick)}: <span className="t-pri font-semibold">{i18t("{{n}} sets", { n: fmtN(on.v) })}</span></div>
+      <svg viewBox="0 0 320 120" className="block w-full mt-1" role="group" aria-label={RQ('Подходы по неделям', 'Sets by week')}>
+        {goal && <><line x1="0" x2="300" y1={y(LOAD_GOAL)} y2={y(LOAD_GOAL)} strokeWidth="1" strokeDasharray="3 4" style={{ stroke: 'var(--text-muted)' }} /><text x="320" y={y(LOAD_GOAL) + 4} textAnchor="end" fontSize="12" style={{ fill: 'var(--text-secondary)' }}>{LOAD_GOAL}</text></>}
+        <line x1="0" x2="320" y1={base} y2={base} strokeWidth="1" style={{ stroke: 'var(--border-subtle)' }} />
+        {weeks.map((w, i) => (
+          <g key={w.mon} data-week={i} role="button" tabIndex={0} aria-pressed={i === pick} aria-label={name(i) + ': ' + i18t("{{n}} sets", { n: fmtN(w.v) })} onClick={() => setPick(i)} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setPick(i); } }} onKeyUp={e => { if (e.key === 'Tab') setFoc(i); }} onBlur={() => setFoc(null)} style={{ cursor: 'pointer', transform: 'none', outline: 'none' }}>
+            <rect x={gw * i} y="0" width={gw} height="120" rx="6" fill="transparent" strokeWidth="1.5" style={{ stroke: foc === i ? 'var(--text-primary)' : 'none' }} />
+            {w.v > 0 && <path d={bar(gw * i + 4, w.v)} style={{ fill: i === pick ? 'var(--accent)' : 'var(--accent-mid)', transition: 'fill var(--dur) var(--ease)' }} />}
+          </g>
+        ))}
+        <text x="4" y="116" fontSize="12" style={{ fill: 'var(--text-secondary)', pointerEvents: 'none' }}>{fmtDM(weeks[0].mon)}</text>
+        <text x={gw * last + 4 + bw} y="116" textAnchor="end" fontSize="12" style={{ fill: 'var(--text-secondary)', pointerEvents: 'none' }}>{RQ('сейчас', 'now')}</text>
+      </svg>
     </div>
   );
 }

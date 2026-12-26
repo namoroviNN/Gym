@@ -71,7 +71,7 @@ function LoadList({ ahead, day, going, goals, onSel, plan, val }) {
   );
 }
 /* Карточка мышцы: встаёт на место списка */
-function MuscleCard({ plan, avg, day, exName, onClose, onSel, sel, setSt, st, val, vols }) {
+function MuscleCard({ T, all, plan, avg, day, exName, onClose, onSel, sel, setSt, st, val, vols }) {
   const part = CHEST_PARTS.includes(sel) ? sel : null, id = part ? 'chest' : sel, o = vols[id];
   const ref = useRef(null);
   /* Сдвигаем экран ровно настолько, чтобы была видна шапка карточки: фигура должна оставаться под рукой */
@@ -139,6 +139,7 @@ function MuscleCard({ plan, avg, day, exName, onClose, onSel, sel, setSt, st, va
           <div className="mt-1">{tips.length > 0 ? <>{i18t("In your program it's trained by:")}{' '}<span className="t-pri">{tips.map(t => t.x.name).join(', ')}</span>.</> : RQ('В вашей программе нет упражнений на неё.', 'Your program has no exercises for it.')}</div>
         </div>
       )}
+      <MuscleTrend key={'t' + sel} T={T} all={all} exName={exName} id={sel} st={st} />
       <MuscleAdd key={sel} id={sel} st={st} setSt={setSt} />
     </div>
   );
@@ -189,7 +190,7 @@ function LoadMapBlock({ all, T, day: oneDay, going, exName, scope, selM, setSelM
           </div>
         </div>
         {resting ? (selM ? <RestCard exName={exName} id={selM} onClose={() => setSelM(null)} rest={rest} /> : <RestDays rest={rest} st={st} />)
-          : selM ? <MuscleCard plan={plan} setSt={setSt} avg={avg} day={day} exName={exName} onClose={() => setSelM(null)} onSel={setSelM} sel={selM} st={st} val={val} vols={vols} />
+          : selM ? <MuscleCard T={T} all={all} plan={plan} setSt={setSt} avg={avg} day={day} exName={exName} onClose={() => setSelM(null)} onSel={setSelM} sel={selM} st={st} val={val} vols={vols} />
           : work.length > 0 || ahead ? <LoadList ahead={ahead} plan={plan} day={day} going={going} goals={goals} onSel={pick} val={val} />
           : <div className="mt-3 text-center text-[13px] t-sec">{scope.some(x => x.wu) ? i18t("Only working sets are highlighted.") : RQ('За этот период рабочих подходов нет. После тренировки мышцы подсветятся.', 'No working sets in this period. Muscles light up after a workout.')}</div>}
       </div>
