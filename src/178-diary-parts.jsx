@@ -3,7 +3,7 @@
 function CycleHeader({ closeMenu, menu, setMenu, setSt, st, wk }) {
   return (
     <div className="relative z-30">
-        <button onClick={() => (menu ? closeMenu() : setMenu(true))} aria-haspopup="true" aria-expanded={menu} className="w-full h-12 rounded-[var(--radius-control)] bg-[var(--bg-card)] ps-3.5 pe-3 flex items-center gap-2.5 text-start">
+        <button onClick={() => (menu ? closeMenu() : setMenu(true))} aria-haspopup="true" aria-expanded={menu} className="w-full h-11 rounded-[var(--radius-control)] px-2 flex items-center gap-2.5 text-start">
           <LoadBars type={wk.type} />
           <span className="min-w-0 truncate text-[16px] font-semibold">{i18t("Cycle")}{' '}{st.cycle} {' '}{i18t("· Week")}{' '}{st.week}</span>
           <span className="text-[14px] font-medium shrink-0" style={{ color: 'var(--accent)' }}>{wk.name}</span>
@@ -43,9 +43,9 @@ function CycleHeader({ closeMenu, menu, setMenu, setSt, st, wk }) {
 function DayTabs({ day, setSt, st }) {
   return (
     <div className="seg p-1 flex gap-1">
-        {(() => { const lab = daySplit(st.program.map(d => d.name)); return st.program.map((d, k) => (
+        {(() => { const lab = daySplit(st.program.map(d => d.name)), line = st.program.length <= 3 && window.innerWidth >= 375 && st.program.every(d => d.name.length <= 12); return st.program.map((d, k) => (
           <button key={d.id} title={d.name} aria-label={d.name} aria-pressed={d.id === day.id} onClick={() => setSt(p => ({ ...p, day: d.id, mkActive: null }))} className={'flex-1 min-w-0 h-10 rounded-[var(--radius-control)] font-semibold px-1 flex flex-col items-center justify-center leading-tight ' + (d.id === day.id ? 'seg-on' : 'seg-off')}>
-            {lab ? <><span className="block max-w-full truncate text-[12px] font-medium t-sec">{lab.pre}</span><span className="block max-w-full truncate text-[14px]">{lab.suf[k]}</span></> : <span className="block max-w-full truncate text-[14px]">{d.name}</span>}
+            {lab && !line ? <><span className="block max-w-full truncate text-[12px] font-medium t-sec">{lab.pre}</span><span className="block max-w-full truncate text-[14px]">{lab.suf[k]}</span></> : <span className="block max-w-full truncate text-[14px]">{d.name}</span>}
           </button>
         )); })()}
       </div>
@@ -66,22 +66,23 @@ function DockInfo({ name, w, r, wu, n, of, working, onClick }) {
   );
 }
 /* Прогресс дня */
-function DayProgress({ ci, dateLabel, done, mk, on, pctDone, setSummary, st, total, wk, time }) {
+function DayProgress({ ci, done, mk, on, pctDone, setSummary, st, total, wk, time }) {
+  const sk = weekStreak(st), streak = sk.n >= 2 && !(on && !ci);
   return (
-    <div className={cardCls + " px-4 py-3"}>
-        {/* две строки: слева цель и серия (во время тренировки серия не нужна, место занимает «ещё ~40 мин»), справа время; ниже полоса и счёт подходов */}
+    <div className="px-2 pt-1 pb-1">
+        {/* слева счёт подходов, под ним серия (до тренировки) или цель недели; справа время, ниже полоса */}
         <div className="flex items-center justify-between gap-3">
           <div className="min-w-0">
-            <div className="text-[13px] t-sec num leading-snug">{dateLabel}{' · '}{i18t("Goal")}{' '}{wk.lo}–{wk.hi} {' '}{i18t("reps")}{(() => { const pd = st.sched && st.sched[schedKey(st.cycle, st.week, st.day)]; if (!pd || mk || isSimple(st)) return null; return ' · ' + (pd === today() ? i18t("planned for today") : i18t("planned: {{d}}", { d: shortDate(pd) })); })()}</div>
-            {(() => { const sk = weekStreak(st); return sk.n >= 2 && !(on && !ci) ? <div className="mt-0.5 flex items-center gap-1 text-[13px] leading-snug font-semibold" style={{ color: 'var(--accent)' }}><span className="shrink-0 flex"><Icon n="flame" size={14} /></span><span className="min-w-0">{i18t("{{n}} weeks in a row", { n: sk.n })}</span></div> : null; })()}
+            <div className="num text-[15px] leading-snug"><span className="font-bold">{tpl(RQ('{a} из {b}', '{a} of {b}'), { a: done, b: total })}</span><span className="t-sec">{' ' + RQ('подходов', 'sets')}</span></div>
+            {!streak && <div className="mt-0.5 text-[13px] t-sec num leading-snug">{i18t("Goal")}{' '}{wk.lo}–{wk.hi} {' '}{i18t("reps")}{(() => { const pd = st.sched && st.sched[schedKey(st.cycle, st.week, st.day)]; if (!pd || mk || isSimple(st)) return null; return ' · ' + (pd === today() ? i18t("planned for today") : i18t("planned: {{d}}", { d: shortDate(pd) })); })()}</div>}
+            {streak && <div className="mt-0.5 flex items-center gap-1 text-[13px] leading-snug font-semibold" style={{ color: 'var(--accent)' }}><span className="shrink-0 flex"><Icon n="flame" size={14} /></span><span className="min-w-0">{i18t("{{n}} weeks in a row", { n: sk.n })}</span></div>}
           </div>
           {time && <div className="shrink-0">{time}</div>}
         </div>
-        <div className="mt-2 flex items-center gap-3">
-          <div className="h-2 flex-1 min-w-0 rounded-full bg-[var(--border-subtle)] overflow-hidden" role="progressbar" aria-valuemin={0} aria-valuemax={total} aria-valuenow={done} aria-label={i18t("Working sets completed")}>
+        <div className="mt-2.5">
+          <div className="h-1.5 min-w-0 rounded-full bg-[var(--border-subtle)] overflow-hidden" role="progressbar" aria-valuemin={0} aria-valuemax={total} aria-valuenow={done} aria-label={i18t("Working sets completed")}>
             <div className="h-full rounded-full" style={{ width: pctDone + '%', background: ACCENT, transition: 'width var(--t-data) var(--ease)' }} />
           </div>
-          <div className="num shrink-0 leading-none"><span className="text-[18px] font-bold">{done}</span><span className="t-mut text-[14px]"> / {total}</span></div>
         </div>
         {ci && <button onClick={() => setSummary(true)} className="mt-3 w-full h-11 rounded-[var(--radius-control)] text-[14px] font-semibold flex items-center justify-center gap-1.5" style={{ ...tapStyle, background: 'var(--accent-soft)', color: 'var(--accent)', border: '1px solid var(--border-accent)' }}><Icon n="check" size={15} sw={2.6} />{i18t("Summary")}</button>}
       </div>

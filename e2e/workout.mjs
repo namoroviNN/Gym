@@ -113,6 +113,13 @@ test('полный дневник: правка веса, снятая гало�
   await waitSaved(page, enoughDone, 2);
   await row(3).click(); // передумали: галочку сняли
   await waitSaved(page, enoughDone, 1);
+  const folded = page.getByRole('button', { name: /^Развернуть упражнение/ }); // раскрыто одно упражнение, остальные строкой
+  const others = await folded.count();
+  assert.equal(others, (await saved(page)).program[0].exercises.length - 1);
+  await folded.first().click();
+  assert.equal(await folded.count(), others - 1);
+  await button(page, 'Свернуть упражнение').click();
+  assert.equal(await folded.count(), others);
   await page.reload(); // приложение закрыли и открыли снова
   assert.equal(await page.locator(`#w-${id}-2`).inputValue(), '62,5');
   assert.equal(await row(2).getAttribute('aria-pressed'), 'true');

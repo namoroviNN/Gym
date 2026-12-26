@@ -56,7 +56,6 @@ function LogTab({ st, setSt, sw, cyc, last, setLast, moveSets }) {
   const mk = mkCand && mkCand.c === st.cycle && mkCand.w === st.week && mkCand.dayId === dayFull.id ? mkCand : null;
   const day = mk ? { ...dayFull, exercises: dayFull.exercises.filter(e => mk.items.some(it => it.id === e.id)), name: mk.title } : dayFull;
   const [menu, setMenu] = useState(false);
-  const [hintI, setHintI] = useState(0);
   const [nextInfo, setNextInfo] = useState(null);
   const [, setHintTick] = useState(0);
   const [noteOpen, setNoteOpen] = useState({});
@@ -66,6 +65,7 @@ function LogTab({ st, setSt, sw, cyc, last, setLast, moveSets }) {
   const fillStart = (e, kg, mute) => { let wi = 0; updateSets(e.id, a => a.map(x => { if (x.done || num(x.w) > 0) { if (x.wu) wi++; return x; } if (x.wu) { const f = wi++ === 0 ? 0.5 : 0.75; return { ...x, w: kgStr(Math.max(e.step || 2.5, roundStep(kg * f, e.step))) }; } return { ...x, w: kgStr(kg) }; })); if (!mute) notify(i18t("Weights filled in. Adjust any set if needed.")); };
   const memKey = [st.cycle, st.week, st.day, st.mkActive || ''].join('|'), mem0 = DIARY_MEM.key === memKey ? DIARY_MEM : null;
   const [col, setCol] = useState(() => (mem0 && mem0.col) || {});
+  const beenOpen = useRef({ key: '', ids: new Set() });
   const [planOpen, setPlanOpen] = useState({}), [gripOpen, setGripOpen] = useState({});
   const toggleGrip = id => setGripOpen(o => ({ ...o, [id]: !o[id] }));
   const odd = useOdd({ st, k0: memKey, ctxOf: e => ctxOf(e), setField: (...a) => setField(...a) });
@@ -164,7 +164,6 @@ function LogTab({ st, setSt, sw, cyc, last, setLast, moveSets }) {
   let total = 0, done = 0;
   day.exercises.forEach(e => { const s = getSets(st.logs, st.cycle, st.week, e.id); const wsets = s.filter(x => !x.wu); total += wsets.length; done += wsets.filter(x => x.done).length; });
   const pctDone = total ? Math.round(done / total * 100) : 0;
-  const dateLabel = new Date().toLocaleDateString(LOC(), { weekday: 'short', day: 'numeric', month: 'short' });
   const closeMenu = () => { setMenu(false); };
   useBack(closeMenu, menu, 2);
   useEffect(() => {
@@ -203,30 +202,35 @@ function LogTab({ st, setSt, sw, cyc, last, setLast, moveSets }) {
   const open = id => { const x = day.exercises.find(y => y.id === id); return !!x && ctxOf(x).curIdx >= 0; };
   activeId = (cyc.phase === 'work' && cyc.ex && open(cyc.ex)) ? cyc.ex : (last && open(last.id)) ? last.id : ((day.exercises.find(x => ctxOf(x).curIdx >= 0) || {}).id || null);
 
+  /* раскрыто то, что делают сейчас, остальное строкой. Начатое и брошенное само не сворачивается, иначе страница прыгнет под пальцем */
+  if (beenOpen.current.key !== memKey) beenOpen.current = { key: memKey, ids: new Set() };
+  if (activeId) beenOpen.current.ids.add(activeId);
+
   return (
     <div className="space-y-3">
-      {/* Шапка: цикл и неделя в одной строке */}
+      {/* Шапка одной карточкой: цикл и неделя, выбор тренировки, сколько сделано */}
+      <section className={cardCls + ' p-2 space-y-2 relative z-30'}>
       <CycleHeader closeMenu={closeMenu} menu={menu} setMenu={setMenu} setSt={setSt} st={st} wk={wk} />
 
-      {/* День */}
       <DayTabs day={day} setSt={setSt} st={st} />
 
+      <DayProgress ci={ci} done={done} mk={mk} on={on} pctDone={pctDone} setSummary={setSummary} st={st} total={total} wk={wk} time={!mk && !ci ? <TimePill st={st} setSt={setSt} busy={cyc.phase === 'work' ? { ex: cyc.ex, i: cyc.i } : null} /> : null} />
+      </section>
       <MakeupBlock mk={mk} dayFull={dayFull} pendingMk={pendingMk} setSt={setSt} openMk={openMk} removeMk={removeMk} />
-
-      {/* Компактный прогресс */}
-      <DayProgress ci={ci} dateLabel={dateLabel} done={done} mk={mk} on={on} pctDone={pctDone} setSummary={setSummary} st={st} total={total} wk={wk} time={!mk && !ci ? <TimePill st={st} setSt={setSt} busy={cyc.phase === 'work' ? { ex: cyc.ex, i: cyc.i } : null} /> : null} />
-      <DiaryHints st={st} setSt={setSt} cyc={cyc} day={day} mk={mk} on={on} hintI={hintI} setHintI={setHintI} setHintTick={setHintTick} />
+      <DiaryHints st={st} setSt={setSt} cyc={cyc} day={day} mk={mk} on={on} />
 
       {/* Упражнения */}
       {day.exercises.length === 0 && <div className={cardCls + " p-6 text-center t-sec"}>{i18t("No exercises in this day yet. Add them in the \"Program\" tab.")}</div>}
       {day.exercises.map(e => {
         const ec = ctxOf(e), { sets, sug, allDone, sub, dispName } = ec;
-        const isCol = allDone && col[e.id] !== false;
-        const ssRun = ssRunOf(day.exercises, e.id), ssPos = ssRun ? ssRun.findIndex(x => x.id === e.id) : -1, ssHasNext = day.exercises.findIndex(x => x.id === e.id) < day.exercises.length - 1;
+        const ssRun = ssRunOf(day.exercises, e.id), live = (ssRun || [e]).some(x => x.id === activeId || (cyc.target && x.id === cyc.target.id));
+        const isCol = allDone ? col[e.id] !== false : !live && (col[e.id] === true || (col[e.id] !== false && !beenOpen.current.ids.has(e.id)));
+        const ssPos = ssRun ? ssRun.findIndex(x => x.id === e.id) : -1, ssHasNext = day.exercises.findIndex(x => x.id === e.id) < day.exercises.length - 1;
         return (
-          <ExerciseCard key={e.id} askNow={e.id === activeId} grip={ec.grip} gName={ec.gName} noLast={ec.noLast} gripOpen={gripOpen} toggleGrip={toggleGrip} addSet={addSet} allDone={allDone} applySub={applySub} cardRefs={cardRefs} cyc={cyc} day={day} delSet={delSet} dispName={dispName} dsX={dsX} e={e} ec={ec} editNote={editNote} fillStart={fillStart} forgetSub={forgetSub} histOpen={histOpen} isCol={isCol} last={last} busy={e.id === activeId && !allDone && canBusy(e) ? busyFor(e) : null} metaOf={metaOf} moreOpen={moreOpen} moveX={moveX} noteOpen={noteOpen} planOpen={planOpen} restoreSub={restoreSub} saveSub={saveSub} setAct={setAct} setCol={setCol} setFocus={setFocus} setMeta={setMeta} setMoreOpen={setMoreOpen} setNoteOpen={setNoteOpen} setPlanOpen={setPlanOpen} setSt={setSt} setStartSkip={setStartSkip} setSubOpen={setSubOpen} setTechOpen={setTechOpen} sets={sets} ssEditable={ssEditable} ssHasNext={ssHasNext} ssLinkHere={ssLinkHere} ssPos={ssPos} ssRun={ssRun} ssTrans={ssTrans} ssUnlinkHere={ssUnlinkHere} st={st} startSkip={startSkip} sub={sub} subOpen={subOpen} sug={sug} sw={sw} techOpen={techOpen} toggleDisc={toggleDisc} toggleHist={toggleHist} />
+          <ExerciseCard key={e.id} askNow={e.id === activeId} grip={ec.grip} gName={ec.gName} noLast={ec.noLast} gripOpen={gripOpen} toggleGrip={toggleGrip} addSet={addSet} allDone={allDone} applySub={applySub} cardRefs={cardRefs} cyc={cyc} day={day} delSet={delSet} dispName={dispName} dsX={dsX} e={e} ec={ec} editNote={editNote} fillStart={fillStart} forgetSub={forgetSub} histOpen={histOpen} isCol={isCol} canFold={allDone || !live} last={last} busy={e.id === activeId && !allDone && canBusy(e) ? busyFor(e) : null} metaOf={metaOf} moreOpen={moreOpen} moveX={moveX} noteOpen={noteOpen} planOpen={planOpen} restoreSub={restoreSub} saveSub={saveSub} setAct={setAct} setCol={setCol} setFocus={setFocus} setMeta={setMeta} setMoreOpen={setMoreOpen} setNoteOpen={setNoteOpen} setPlanOpen={setPlanOpen} setSt={setSt} setStartSkip={setStartSkip} setSubOpen={setSubOpen} setTechOpen={setTechOpen} sets={sets} ssEditable={ssEditable} ssHasNext={ssHasNext} ssLinkHere={ssLinkHere} ssPos={ssPos} ssRun={ssRun} ssTrans={ssTrans} ssUnlinkHere={ssUnlinkHere} st={st} startSkip={startSkip} sub={sub} subOpen={subOpen} sug={sug} sw={sw} techOpen={techOpen} toggleDisc={toggleDisc} toggleHist={toggleHist} />
         );
       })}
+      {todayHints(st, { mk, started: done > 0, on }).includes('safety') && <SafetyCard st={st} onChange={() => setHintTick(t => t + 1)} />}
       {/* подсказка о жестах — под упражнениями, чтобы не отодвигать первый подход */}
       {day.exercises.length > 0 && countWorkouts(st) > 0 && <GestureTip hold={day.exercises.length > 1} swipe />}
       {day.exercises.length > 0 && !ci && <button onClick={finishPress} className="w-full h-12 rounded-[var(--radius-control)] font-semibold text-[15px] bg-[var(--bg-card)]" style={{ border: '1px solid var(--border-accent)', color: 'var(--accent)' }}>{i18t("End workout")}</button>}
