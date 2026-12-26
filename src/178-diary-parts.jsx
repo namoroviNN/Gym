@@ -66,22 +66,22 @@ function DockInfo({ name, w, r, wu, n, of, working, onClick }) {
   );
 }
 /* Прогресс дня */
-function DayProgress({ ci, dateLabel, done, mk, pctDone, setSummary, st, total, wk, time }) {
+function DayProgress({ ci, dateLabel, done, mk, on, pctDone, setSummary, st, total, wk, time }) {
   return (
     <div className={cardCls + " px-4 py-3"}>
-        <div className="flex items-end justify-between gap-3">
+        {/* две строки: слева цель и серия (во время тренировки серия не нужна, место занимает «ещё ~40 мин»), справа время; ниже полоса и счёт подходов */}
+        <div className="flex items-center justify-between gap-3">
           <div className="min-w-0">
-            <div className="text-[13px] t-sec truncate">{dateLabel}</div>
-            <div className="text-[13px] t-sec num truncate">{i18t("Goal")}{' '}{wk.lo}–{wk.hi} {' '}{i18t("reps")}{(() => { const pd = st.sched && st.sched[schedKey(st.cycle, st.week, st.day)]; if (!pd || mk || isSimple(st)) return null; return ' · ' + (pd === today() ? i18t("planned for today") : i18t("planned: {{d}}", { d: shortDate(pd) })); })()}</div>
-            {(() => { const sk = weekStreak(st), fire = sk.n >= 2; return time || fire ? <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1">{time}{fire && <span className="inline-flex items-center gap-1 text-[13px] font-semibold" style={{ color: 'var(--accent)' }}><Icon n="flame" size={14} />{i18t("{{n}} weeks in a row", { n: sk.n })}</span>}</div> : null; })()}
+            <div className="text-[13px] t-sec num leading-snug">{dateLabel}{' · '}{i18t("Goal")}{' '}{wk.lo}–{wk.hi} {' '}{i18t("reps")}{(() => { const pd = st.sched && st.sched[schedKey(st.cycle, st.week, st.day)]; if (!pd || mk || isSimple(st)) return null; return ' · ' + (pd === today() ? i18t("planned for today") : i18t("planned: {{d}}", { d: shortDate(pd) })); })()}</div>
+            {(() => { const sk = weekStreak(st); return sk.n >= 2 && !(on && !ci) ? <div className="mt-0.5 flex items-center gap-1 text-[13px] leading-snug font-semibold" style={{ color: 'var(--accent)' }}><span className="shrink-0 flex"><Icon n="flame" size={14} /></span><span className="min-w-0">{i18t("{{n}} weeks in a row", { n: sk.n })}</span></div> : null; })()}
           </div>
-          <div className="num shrink-0">
-            <span className="text-[20px] font-bold">{done}</span><span className="t-mut text-[14px]"> / {total}</span>
-            <span className="text-[13px] font-semibold ms-2" style={{ color: ACCENT }}>{pctDone}%</span>
-          </div>
+          {time && <div className="shrink-0">{time}</div>}
         </div>
-        <div className="h-2 rounded-full bg-[var(--border-subtle)] mt-2 overflow-hidden" role="progressbar" aria-valuemin={0} aria-valuemax={total} aria-valuenow={done} aria-label={i18t("Working sets completed")}>
-          <div className="h-full rounded-full" style={{ width: pctDone + '%', background: ACCENT, transition: 'width var(--t-data) var(--ease)' }} />
+        <div className="mt-2 flex items-center gap-3">
+          <div className="h-2 flex-1 min-w-0 rounded-full bg-[var(--border-subtle)] overflow-hidden" role="progressbar" aria-valuemin={0} aria-valuemax={total} aria-valuenow={done} aria-label={i18t("Working sets completed")}>
+            <div className="h-full rounded-full" style={{ width: pctDone + '%', background: ACCENT, transition: 'width var(--t-data) var(--ease)' }} />
+          </div>
+          <div className="num shrink-0 leading-none"><span className="text-[18px] font-bold">{done}</span><span className="t-mut text-[14px]"> / {total}</span></div>
         </div>
         {ci && <button onClick={() => setSummary(true)} className="mt-3 w-full h-11 rounded-[var(--radius-control)] text-[14px] font-semibold flex items-center justify-center gap-1.5" style={{ ...tapStyle, background: 'var(--accent-soft)', color: 'var(--accent)', border: '1px solid var(--border-accent)' }}><Icon n="check" size={15} sw={2.6} />{i18t("Summary")}</button>}
       </div>

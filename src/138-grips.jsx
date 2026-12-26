@@ -79,7 +79,7 @@ function setGripIn(p, id, g) {
 function GripPill({ st, e, open, onToggle }) {
   const o = gripOpts(e), h = isHandle(o), g = gripOf(st, e);
   if (!o.length && !g) return null;
-  return <button data-grip={e.id} onClick={onToggle} aria-expanded={open} className="h-7 flex items-center gap-1 text-[13px] font-semibold ps-2.5 pe-2 rounded-full t-sec" style={{ ...tapStyle, background: open || g ? 'var(--accent-soft)' : 'var(--bg-control)', color: open || g ? 'var(--accent)' : undefined }}>
+  return <button data-grip={e.id} onClick={onToggle} aria-expanded={open} className="tap h-10 flex items-center gap-1 text-[13px] font-semibold ps-3 pe-2 rounded-full t-sec" style={{ ...tapStyle, background: open || g ? 'var(--accent-soft)' : 'var(--bg-control)', color: open || g ? 'var(--accent)' : undefined }}>
     {(h ? RQ('Рукоять: ', 'Handle: ') : RQ('Хват: ', 'Grip: ')) + gripShort(g, h)}
     <span className="flex" style={{ transform: open ? 'rotate(180deg)' : 'none', transition: 'transform var(--t-open) var(--ease)' }}><Icon n="chevd" size={14} /></span>
   </button>;

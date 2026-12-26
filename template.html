@@ -76,6 +76,8 @@ input,textarea{font-variant-numeric:tabular-nums}
 .t-pri{color:var(--text-primary)}.t-sec{color:var(--text-secondary)}.t-mut{color:var(--text-muted)}
 .u{margin-left:4px;font-size:.58em;color:var(--text-secondary);font-weight:500}
 .seg{background:var(--bg-control);border-radius:var(--radius-control)}
+/* область касания 44px у кнопок высотой 40px и меньше: сама кнопка на вид не растёт */
+.tap{position:relative}.tap::after{content:"";position:absolute;left:0;right:0;top:50%;height:44px;transform:translateY(-50%)}
 .seg-on{background:var(--accent-soft);color:var(--accent);border:1px solid var(--border-accent)}.seg.glide{position:relative;isolation:isolate}.seg.glide>.seg-ind{position:absolute;left:0;top:0;z-index:0;pointer-events:none;background:var(--accent-soft);border:1px solid var(--border-accent);box-sizing:border-box}.seg.glide>.seg-on{background:transparent;border-color:transparent}.seg.glide>:not(.seg-ind){position:relative;z-index:1}
 .seg-off{background:transparent;color:var(--text-secondary);border:1px solid transparent}
 :root{--ease:cubic-bezier(.22,1,.36,1);--ease-exit:cubic-bezier(.4,0,.7,.2);--t-press:110ms;--dur:200ms;--t-open:240ms;--t-exit:170ms;--t-data:420ms}

@@ -13,9 +13,9 @@ function ExerciseCard({ askNow, busy, grip, gName, gripOpen, noLast, toggleGrip,
   );
   return (
     <section key={e.id} onClick={allDone ? ev => tapClose(ev, fold) : undefined} data-sec={day.exercises[0] && day.exercises[0].id === e.id ? 'workout' : undefined} ref={el => { cardRefs.current[e.id] = el; dsX.itemRef(e.id)(el); }} {...lone} className={cardCls + " p-4 relative"} style={{ ...dsX.pressStyle, ...(allDone ? { borderColor: 'var(--border-accent)', backgroundImage: 'linear-gradient(180deg, var(--accent-soft), transparent 140px)' } : {}), ...(ssRun ? { boxShadow: 'inset 3px 0 0 var(--accent)' } : {}), transition: 'border-color var(--dur) var(--ease)', ...(dsX.drag ? dsX.itemStyle(e.id) : {}) }}>
-            {/* края симметричны (по 40px): слева — свернуть у готового упражнения, справа — «⋯»; название ровно по центру карточки */}
+            {/* края симметричны (по 40px): слева — история, а у готового упражнения — свернуть, справа — «⋯»; название ровно по центру карточки */}
             <div className="flex items-center gap-2">
-              {allDone ? <button aria-label={i18t("Collapse exercise")} aria-expanded={true} onClick={fold} className="shrink-0 w-10 h-10 rounded-full bg-[var(--bg-control)] t-sec flex items-center justify-center" style={tapStyle}><span style={{ display: 'flex', transform: 'rotate(180deg)' }}><Icon n="chevd" size={18} /></span></button> : <span className="shrink-0 w-10" aria-hidden="true" />}
+              {allDone ? <button aria-label={i18t("Collapse exercise")} aria-expanded={true} onClick={fold} className="shrink-0 w-10 h-10 rounded-full bg-[var(--bg-control)] t-sec flex items-center justify-center" style={tapStyle}><span style={{ display: 'flex', transform: 'rotate(180deg)' }}><Icon n="chevd" size={18} /></span></button> : <button data-hist="1" onClick={() => toggleHist(e.id)} aria-hidden="true" tabIndex={-1} className="tap shrink-0 w-10 h-10 rounded-full t-sec flex items-center justify-center" style={{ ...tapStyle, background: histOpen[e.id] ? 'var(--accent-soft)' : 'var(--bg-control)', color: histOpen[e.id] ? 'var(--accent)' : undefined }}><Icon n="history" size={18} /></button>}
               <div className="flex-1 min-w-0">
                 <h2 className="text-[17px] font-semibold leading-snug text-center"><button role="button" aria-expanded={!!histOpen[e.id]} aria-label={i18t("Exercise history: ") + dispName} onClick={() => toggleHist(e.id)} className="w-full flex items-center justify-center" style={{ ...histBtnStyle, textAlign: 'center' }}><span className="block min-w-0" lang={LOC()} style={{ display: '-webkit-box', WebkitLineClamp: String(dispName).length > 26 ? 4 : 3, WebkitBoxOrient: 'vertical', overflow: 'hidden', overflowWrap: 'break-word', hyphens: /^de/.test(LOC()) ? 'auto' : 'manual', textWrap: 'balance', fontSize: String(dispName).length > 26 ? 15 : undefined }}>{dispName}</span></button></h2>
               </div>
@@ -23,7 +23,7 @@ function ExerciseCard({ askNow, busy, grip, gName, gripOpen, noLast, toggleGrip,
             </div>
             <div className="flex items-center justify-center gap-1.5 mt-2 flex-wrap">
               {allDone && <span className="pop h-7 flex items-center gap-1.5 text-[13px] font-bold ps-1 pe-3 rounded-full" role="status" style={{ background: 'var(--accent)', color: 'var(--on-accent)', boxShadow: '0 4px 14px var(--glow-accent)' }}><span className="w-5 h-5 rounded-full flex items-center justify-center" style={{ background: 'rgba(0,0,0,.18)' }}><Icon n="check" size={12} sw={3.2} /></span>{i18t("Completed")}</span>}
-              <button onClick={() => toggleHist(e.id)} aria-hidden="true" tabIndex={-1} className="h-7 flex items-center gap-1 text-[13px] font-semibold px-2.5 rounded-full t-sec" style={{ ...tapStyle, background: histOpen[e.id] ? 'var(--accent-soft)' : 'var(--bg-control)', color: histOpen[e.id] ? 'var(--accent)' : undefined }}><Icon n="history" size={13} />{i18t("History")}</button>
+              {allDone && <button onClick={() => toggleHist(e.id)} aria-hidden="true" tabIndex={-1} className="tap h-10 flex items-center gap-1 text-[13px] font-semibold px-2.5 rounded-full t-sec" style={{ ...tapStyle, background: histOpen[e.id] ? 'var(--accent-soft)' : 'var(--bg-control)', color: histOpen[e.id] ? 'var(--accent)' : undefined }}><Icon n="history" size={13} />{i18t("History")}</button>}
               {!sub && <GripPill st={st} e={e} open={!!gripOpen[e.id]} onToggle={() => toggleGrip(e.id)} />}
               {bk && <PlatesPill open={plOpen} onToggle={() => setPlOpen(o => !o)} />}
               {busy && <BusyPill open={busy.open} onToggle={busy.toggle} />}
@@ -39,7 +39,7 @@ function ExerciseCard({ askNow, busy, grip, gName, gripOpen, noLast, toggleGrip,
               <div className="mt-3 p-3 rounded-[var(--radius-control)] bg-[var(--bg-control)] flex gap-3">
                 {POSE_OF[lb.name] && <div className="shrink-0 rounded-[12px] bg-[var(--bg-card)] p-1 self-start"><ExPose lib={lb} size={96} label={i18t("Diagram: {{n}}", { n: i18t(lb.name) })} /></div>}
                 <div className="min-w-0 flex-1">
-                  <div className="flex items-start justify-between gap-2"><div className="text-[14px] font-semibold">{i18t("How to perform")}</div><button aria-label={i18t("Close")} onClick={() => setTechOpen(o => ({ ...o, [e.id]: false }))} className="shrink-0 -mt-1 -me-1 w-8 h-8 rounded-full flex items-center justify-center t-sec" style={tapStyle}><Icon n="x" size={15} /></button></div>
+                  <div className="flex items-start justify-between gap-2"><div className="text-[14px] font-semibold">{i18t("How to perform")}</div><button aria-label={i18t("Close")} onClick={() => setTechOpen(o => ({ ...o, [e.id]: false }))} className="tap shrink-0 -mt-2 -me-2 w-10 h-10 rounded-full flex items-center justify-center t-sec" style={tapStyle}><Icon n="x" size={15} /></button></div>
                   <p className="text-[14px] t-sec leading-snug mt-1">{i18t(lb.d)}</p>
                   <p className="text-[13px] leading-snug mt-1.5"><span style={{ color: 'var(--accent)', fontWeight: 600 }}>{i18t("Tip")}: </span>{i18t(lb.t)}</p>
                 </div>
@@ -61,12 +61,12 @@ function ExerciseCard({ askNow, busy, grip, gName, gripOpen, noLast, toggleGrip,
               {sub ? (
                 <>
                   <span className="text-[13px] font-semibold px-2.5 py-1 rounded-full" style={{ background: 'var(--accent-soft)', color: 'var(--accent)' }}>{i18t("Swapped for today")}</span>
-                  <button onClick={() => restoreSub(e)} className="h-9 px-3 rounded-full text-[13px] font-semibold bg-[var(--bg-control)] t-sec min-w-0 max-w-full truncate">{i18t("Restore original:")}{' '}{e.name}</button>
-                  {ssEditable && !normSubs(e.subs).some(s => s.name.toLowerCase() === String(sub.name).toLowerCase()) && <button onClick={() => saveSub(e, sub.name, sub.mus)} className="h-8 px-3 rounded-full text-[13px] font-semibold flex items-center gap-1.5" style={{ background: 'var(--accent-soft)', color: 'var(--accent)', touchAction: 'manipulation', WebkitTapHighlightColor: 'transparent' }}><Icon n="plus" size={13} />{i18t("Remember this swap")}</button>}
+                  <button onClick={() => restoreSub(e)} className="tap h-10 px-3 rounded-full text-[13px] font-semibold bg-[var(--bg-control)] t-sec min-w-0 max-w-full truncate">{i18t("Restore original:")}{' '}{e.name}</button>
+                  {ssEditable && !normSubs(e.subs).some(s => s.name.toLowerCase() === String(sub.name).toLowerCase()) && <button onClick={() => saveSub(e, sub.name, sub.mus)} className="tap h-10 px-3 rounded-full text-[13px] font-semibold flex items-center gap-1.5" style={{ background: 'var(--accent-soft)', color: 'var(--accent)', touchAction: 'manipulation', WebkitTapHighlightColor: 'transparent' }}><Icon n="plus" size={13} />{i18t("Remember this swap")}</button>}
                 </>
               ) : null}
               {ssEditable && (ssRun
-                ? <button onClick={() => ssUnlinkHere(e.id)} aria-label={i18t("Remove from superset")} className="num h-8 px-3 rounded-full text-[13px] font-semibold flex items-center gap-1.5" style={{ background: 'var(--accent-soft)', color: 'var(--accent)', touchAction: 'manipulation', WebkitTapHighlightColor: 'transparent' }}><Icon n="link" size={13} />{i18t("Superset") + ' ' + (ssPos + 1) + '/' + ssRun.length}<Icon n="x" size={12} /></button>
+                ? <button onClick={() => ssUnlinkHere(e.id)} aria-label={i18t("Remove from superset")} className="tap num h-10 px-3 rounded-full text-[13px] font-semibold flex items-center gap-1.5" style={{ background: 'var(--accent-soft)', color: 'var(--accent)', touchAction: 'manipulation', WebkitTapHighlightColor: 'transparent' }}><Icon n="link" size={13} />{i18t("Superset") + ' ' + (ssPos + 1) + '/' + ssRun.length}<Icon n="x" size={12} /></button>
                 : null)}
               {!ssEditable && ssRun && <span className="num h-8 px-3 rounded-full text-[13px] font-semibold flex items-center gap-1.5" style={{ background: 'var(--accent-soft)', color: 'var(--accent)' }}><Icon n="link" size={13} />{i18t("Superset") + ' ' + (ssPos + 1) + '/' + ssRun.length}</span>}
             </div>}
@@ -81,10 +81,10 @@ function ExerciseCard({ askNow, busy, grip, gName, gripOpen, noLast, toggleGrip,
             {metaOf(e.id).on && <DiscField id={`disc-${e.id}`} autoFocus={!metaOf(e.id).text} text={metaOf(e.id).text} onText={t => setMeta(e.id, { sessionNote: t })} />}
             {!sug && !sub && !startSkip[e.id] && !sets.some(x => num(x.w) > 0) && noLast && <div data-sw={e.id}><StartWeight key={grip || 'std'} now={askNow} step={e.step} initial={grip ? 0 : impLastWork(st, dispName)} eq={(libFor(e) || {}).eq} onFill={kg => fillStart(e, kg)} onSkip={() => setStartSkip(o => ({ ...o, [e.id]: true }))} /></div>}
             {canStall && <StallNote st={st} setSt={setSt} e={e} day={day} />}
-            <div className="sets grid gap-2 mt-3 items-center text-[13px] font-medium t-sec px-1" style={{ gridTemplateColumns: SET_COLS }}>
-              <span>№</span><span className="text-center">{i18t("Weight, ") + wLab()}</span><span className="text-center">{i18t("Reps")}</span><span className="text-center"><TermTip id="rir" label={RQ('Запас', 'RIR')} /></span><span />
+            <div className="sets grid gap-2 mt-2 items-center text-[13px] font-medium t-sec px-1" style={{ gridTemplateColumns: SET_COLS }}>
+              <span>№</span><span className="text-center">{i18t("Weight, ") + wLab()}</span><span className="text-center">{i18t("Reps")}</span><span className="text-center"><TermTip id="rir" className="tap h-8 w-full" label={RQ('Запас', 'RIR')} /></span><span />
             </div>
-            <div className="sets space-y-2 mt-1.5">
+            <div className="sets space-y-2 mt-1">
               {sets.map((s, i) => (
                 <React.Fragment key={i}>
                   {!s.wu && i > 0 && sets[i - 1].wu && <div className="flex items-center gap-2 py-0.5"><div className="h-px flex-1 bg-[var(--border-subtle)]" /><span className="text-[13px] font-medium t-sec">{i18t("Working sets")}</span><div className="h-px flex-1 bg-[var(--border-subtle)]" /></div>}

@@ -21,10 +21,10 @@ function FocusView({ st, setSt, day, focusEx, setFocus, ctxOf, adjust, setField,
         {metaOf(focusEx.id).on && <DiscField id={`fdisc-${focusEx.id}`} autoFocus={!metaOf(focusEx.id).text} text={metaOf(focusEx.id).text} onText={t => setMeta(focusEx.id, { sessionNote: t })} />}
         {sug && <div className="mt-2 flex justify-center"><PlanChip st={st} sug={sug} light={fc.light} open={!!planOpen[focusEx.id]} onToggle={() => setPlanOpen(o => ({ ...o, [focusEx.id]: !o[focusEx.id] }))} /></div>}
         {sug && <PlanInfo e={focusEx} sug={sug} light={fc.light} open={!!planOpen[focusEx.id]} onClose={() => setPlanOpen(o => ({ ...o, [focusEx.id]: false }))} />}
-        <div className="sets-f grid gap-2 mt-4 items-center text-[13px] font-medium t-sec px-1" style={{ gridTemplateColumns: SET_COLS_F }}>
-          <span>№</span><span className="text-center">{i18t("Weight, ") + wLab()}</span><span className="text-center">{i18t("Reps")}</span><span className="text-center"><TermTip id="rir" label={RQ('Запас', 'RIR')} /></span><span />
+        <div className="sets-f grid gap-2 mt-3 items-center text-[13px] font-medium t-sec px-1" style={{ gridTemplateColumns: SET_COLS_F }}>
+          <span>№</span><span className="text-center">{i18t("Weight, ") + wLab()}</span><span className="text-center">{i18t("Reps")}</span><span className="text-center"><TermTip id="rir" className="tap h-8 w-full" label={RQ('Запас', 'RIR')} /></span><span />
         </div>
-        <div className="sets-f space-y-2 mt-1.5">
+        <div className="sets-f space-y-2 mt-1">
           {sets.map((s, i) => (
             <React.Fragment key={i}>
               {!s.wu && i > 0 && sets[i - 1].wu && <div className="flex items-center gap-2 py-0.5"><div className="h-px flex-1 bg-[var(--border-subtle)]" /><span className="text-[13px] font-medium t-sec">{i18t("Working sets")}</span><div className="h-px flex-1 bg-[var(--border-subtle)]" /></div>}
