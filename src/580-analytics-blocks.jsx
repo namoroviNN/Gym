@@ -38,29 +38,30 @@ function PeriodExercisesBlock({ exName, exRows, maxExTon }) {
   );
 }
 /* Список под картой: чего не хватает до ориентира. За один день сравнивать с недельным ориентиром нельзя, там просто сделанное. */
-function LoadList({ day, going, goals, onSel, val }) {
+function LoadList({ ahead, day, going, goals, onSel, plan, val }) {
   const [all, setAll] = useState(false);
   const ids = ['chest', ...Array.from(new Set([...Object.keys(SHAPES.front), ...Object.keys(SHAPES.back)])).filter(m => !CHEST_PARTS.includes(m))];
   /* Мелкие мышцы (NO_GOAL) попадают в отстающие, только если в программе есть упражнение именно на них; иначе они видны лишь в полном списке */
   const noGoal = m => NO_GOAL.includes(m) && !goals.has(m);
-  const list = day ? ids.filter(m => val(m) > 0).sort((a, b) => val(b) - val(a)) : ids.sort((a, b) => (noGoal(a) - noGoal(b)) || val(a) - val(b));
-  const full = day ? Math.max(1, ...list.map(val)) : LOAD_GOAL * 2, shown = all ? list : list.slice(0, 5);
+  const list = going ? ids.sort((a, b) => (noGoal(a) - noGoal(b)) || plan(a) - plan(b) || val(a) - val(b)) : day ? ids.filter(m => val(m) > 0).sort((a, b) => val(b) - val(a)) : ids.sort((a, b) => (noGoal(a) - noGoal(b)) || val(a) - val(b));
+  const full = day && !going ? Math.max(1, ...list.map(val)) : LOAD_GOAL * 2, shown = all ? list : list.slice(0, 5);
   return (
     <div className="mt-4">
       <h3 className="text-[15px] font-semibold">{going ? RQ('Нагрузка за неделю', 'Load this week') : day ? RQ('Нагрузка за сегодня', 'Load today') : RQ('Меньше всего нагрузки', 'Least trained')}</h3>
-      {going && <div data-going="" className="text-[13px] t-sec">{tpl(RQ('Неделя ещё идёт, сделано {n} из {m} тренировок. Сравнение с ориентиром появится после последней или в воскресенье.', 'The week is still on: {n} of {m} workouts done. The guideline comparison appears after the last one or on Sunday.'), { n: going[0], m: going[1] })}</div>}
+      {going && <div data-going="" className="text-[13px] t-sec">{tpl(RQ('Сделано {n} из {m} тренировок. Штриховка и бледная полоска: сколько добавят оставшиеся ({d}). Ориентир для роста около 10 подходов.', '{n} of {m} workouts done. Hatching and the pale bar show what the remaining ones add ({d}). Growth guideline: about 10 sets.'), { n: going[0], m: going[1], d: ahead.days.join(', ') })}</div>}
       {!day && <div className="text-[13px] t-sec">{RQ('Ориентир для роста: около 10 подходов в неделю на мышцу', 'Growth guideline: about 10 sets per muscle a week')}</div>}
       <div className="mt-1 divide-y divide-[color:var(--border-subtle)]">
         {shown.map(m => {
-          const v = val(m), [, c, o] = LOAD_STEPS[loadStep(v)];
+          const v = val(m), w = going ? plan(m) : v, [, c, o] = LOAD_STEPS[loadStep(v)];
           return (
             <button key={m} data-row={m} onClick={() => onSel(m)} className="w-full min-h-[44px] py-2 grid items-center gap-3 text-left text-[14px]" style={{ gridTemplateColumns: 'minmax(0,1.2fr) minmax(0,1fr) 4.4rem' }}>
               <span className="leading-tight break-words">{mapName(m)}</span>
               <span className="relative h-1.5 rounded-full bg-[var(--border-subtle)]" aria-hidden="true">
+                {w > v && <span className="absolute inset-y-0 left-0 rounded-full" style={{ width: Math.min(100, w / full * 100) + '%', background: LOAD_STEPS[loadStep(w)][1], opacity: 0.35 }} />}
                 <span className="absolute inset-y-0 left-0 rounded-full" style={{ width: Math.min(100, v / full * 100) + '%', background: c, opacity: o }} />
-                {!day && !noGoal(m) && <span className="absolute rounded-full" style={{ left: '50%', top: -3, bottom: -3, width: 1.5, background: 'var(--text-muted)' }} />}
+                {(!day || going) && !noGoal(m) && <span className="absolute rounded-full" style={{ left: '50%', top: -3, bottom: -3, width: 1.5, background: 'var(--text-muted)' }} />}
               </span>
-              <span className="num t-sec text-right whitespace-nowrap">{day || noGoal(m) || v >= LOAD_GOAL ? fmtN(v) : i18t("{{n}} of {{m}}", { n: fmtN(v), m: LOAD_GOAL })}</span>
+              <span className="num t-sec text-right whitespace-nowrap">{w > v ? fmtN(v) + ' → ' + fmtN(w) : day || noGoal(m) || v >= LOAD_GOAL ? fmtN(v) : i18t("{{n}} of {{m}}", { n: fmtN(v), m: LOAD_GOAL })}</span>
             </button>
           );
         })}
@@ -70,13 +71,13 @@ function LoadList({ day, going, goals, onSel, val }) {
   );
 }
 /* Карточка мышцы: встаёт на место списка */
-function MuscleCard({ avg, day, exName, onClose, onSel, sel, setSt, st, val, vols }) {
+function MuscleCard({ plan, avg, day, exName, onClose, onSel, sel, setSt, st, val, vols }) {
   const part = CHEST_PARTS.includes(sel) ? sel : null, id = part ? 'chest' : sel, o = vols[id];
   const ref = useRef(null);
   /* Сдвигаем экран ровно настолько, чтобы была видна шапка карточки: фигура должна оставаться под рукой */
   useEffect(() => { try { const r = ref.current.getBoundingClientRect(), low = r.top + Math.min(r.height, 170) - (window.innerHeight - 100), dy = r.top < 90 ? r.top - 100 : low > 0 ? low : 0; if (dy) window.scrollBy({ top: dy, behavior: 'smooth' }); } catch (e) { quiet(e); } }, [id]);
   const accent = it => { const w = mapWeights(baseId(it.id), exName(baseId(it.id))) || {}; return CHEST_PARTS.slice().sort((a, b) => (w[b] || 0) - (w[a] || 0))[0]; };
-  const v = val(id), k0 = loadStep(v), f1 = n => fmtN(Math.round(n * 10) / 10);
+  const will = plan ? plan(id) : 0, v = val(id), k0 = loadStep(v), f1 = n => fmtN(Math.round(n * 10) / 10);
   const items = o ? Object.values(o.items).sort((a, b) => b.v - a.v) : [];
   const tips = st.program.flatMap(d => d.exercises).map(x => ({ x, p: (mapWeights(x.id, x.name) || {})[id] || 0 })).filter(t => t.p > 0).sort((a, b) => b.p - a.p).slice(0, 2);
   return (
@@ -102,6 +103,7 @@ function MuscleCard({ avg, day, exName, onClose, onSel, sel, setSt, st, val, vol
           {v > 0 && <div className="text-[13px] t-sec mt-1.5">{loadLabel(v)}</div>}
         </>
       )}
+      {will > v && <div data-will="" className="num text-[13px] t-sec mt-2">{tpl(RQ('К концу недели будет {n}, если сделать оставшиеся тренировки.', '{n} by the end of the week if you do the remaining workouts.'), { n: fmtN(will) })}</div>}
       {id === 'chest' && v > 0 && (
         <div className="mt-3">
           {CHEST_PARTS.map(k => {
@@ -151,10 +153,17 @@ function LoadMapBlock({ all, T, day: oneDay, going, exName, scope, selM, setSelM
   const [mode, setMode0] = useState(mapMode.v), resting = mode === 'rest';
   const setMode = m => { mapMode.v = m; setMode0(m); if (CHEST_PARTS.includes(selM)) setSelM('chest'); };
   const rest = useMemo(() => resting ? muscleRest(all, id => mapWeights(baseId(id), exName(baseId(id))), T) : {}, [resting, all, st.program, st.programs, T]);
-  const look = resting ? { tone: m => REST_STEPS[Math.min(2, restLeft(rest, m))], label: m => restWhen(restLeft(rest, m)) } : {};
+  const look = resting ? { tone: m => REST_STEPS[Math.min(2, restLeft(rest, m))], label: m => restWhen(restLeft(rest, m)) } : null;
   const pick = id0 => { const id = resting && CHEST_PARTS.includes(id0) ? 'chest' : id0; if (!onSide(view, id)) setView(other); setSelM(p => p === id ? null : id); };
   const flip = () => { if (selM && !onSide(other, selM)) setSelM(null); setView(other); };
   const val = m => vols[m] ? Math.round(vols[m].v / weeks * 10) / 10 : 0;
+  /* Прогноз: сделанное за неделю плюс то, что добавят оставшиеся тренировки программы */
+  const ahead = useMemo(() => {
+    if (!going) return null;
+    const n = {}; work.forEach(s => { n[s.id0] = (n[s.id0] || 0) + 1; });
+    return weekAhead(st, new Set(going[2]), n);
+  }, [st.logs, st.program, work.length, !!going, going && going[2].join()]);
+  const plan = ahead ? m => Math.round(((vols[m] ? vols[m].v : 0) + (ahead.add[m] || 0)) * 10) / 10 : undefined;
   const goals = useMemo(() => new Set(st.program.flatMap(d => d.exercises).flatMap(x => { const w = mapWeights(x.id, x.name) || {}; return NO_GOAL.filter(m => w[m] >= 100); })), [st.program]);
   return (
     <section className={cardCls + " p-4"}>
@@ -166,10 +175,10 @@ function LoadMapBlock({ all, T, day: oneDay, going, exName, scope, selM, setSelM
       <div data-keep="1">
         {/* data-nodrag: долгое нажатие на фигуру выбирает мышцу, а не поднимает всю карточку */}
         <div data-nodrag="1" className="mt-3 flex justify-center items-start gap-2">
-          <div key={view} className="enter flex-1 min-w-0 max-w-[260px]"><BodyMap view={view} val={val} sel={selM} onSel={pick} {...look} /></div>
+          <div key={view} className="enter flex-1 min-w-0 max-w-[260px]"><BodyMap view={view} val={val} sel={selM} onSel={pick} {...(look || { plan })} /></div>
           <div className="shrink-0 w-[78px]">
             <button data-flip={other} onClick={flip} aria-label={view === 'front' ? RQ('Показать вид сзади', 'Show back view') : RQ('Показать вид спереди', 'Show front view')} className="w-full px-1.5 pt-2 pb-1.5 rounded-[var(--radius-control)] bg-[var(--bg-control)] text-[13px] t-sec" style={{ border: '1px solid var(--border-subtle)' }}>
-              <BodyMap mini view={other} val={val} {...look} />
+              <BodyMap mini view={other} val={val} {...(look || { plan })} />
               <span className="block mt-1">{side(other)}</span>
             </button>
             <div className="mt-4 grid gap-2 pl-1.5 text-[12px] t-sec">
@@ -180,8 +189,8 @@ function LoadMapBlock({ all, T, day: oneDay, going, exName, scope, selM, setSelM
           </div>
         </div>
         {resting ? (selM ? <RestCard exName={exName} id={selM} onClose={() => setSelM(null)} rest={rest} /> : <RestDays rest={rest} st={st} />)
-          : selM ? <MuscleCard setSt={setSt} avg={avg} day={day} exName={exName} onClose={() => setSelM(null)} onSel={setSelM} sel={selM} st={st} val={val} vols={vols} />
-          : work.length > 0 ? <LoadList day={day} going={going} goals={goals} onSel={pick} val={val} />
+          : selM ? <MuscleCard plan={plan} setSt={setSt} avg={avg} day={day} exName={exName} onClose={() => setSelM(null)} onSel={setSelM} sel={selM} st={st} val={val} vols={vols} />
+          : work.length > 0 || ahead ? <LoadList ahead={ahead} plan={plan} day={day} going={going} goals={goals} onSel={pick} val={val} />
           : <div className="mt-3 text-center text-[13px] t-sec">{scope.some(x => x.wu) ? i18t("Only working sets are highlighted.") : RQ('За этот период рабочих подходов нет. После тренировки мышцы подсветятся.', 'No working sets in this period. Muscles light up after a workout.')}</div>}
       </div>
       {!resting && unmapped.length > 0 && <div className="text-[13px] t-sec mt-2 text-center">{i18t("Not linked to muscles:")}{' '}{unmapped.map(exName).join(', ')}</div>}
