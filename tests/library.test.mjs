@@ -47,3 +47,31 @@ test('у каждого домашнего упражнения есть схе�
     for (const k of [en, tip]) assert.ok(de[k.replace(/\\'/g, "'")], `${name}: нет перевода «${k}»`);
   }
 });
+
+test('подписи под схемами: упражнение есть в библиотеке, текст переведён', () => {
+  const src = read('src/230-exercise-pictures.jsx'), pairs = s => [...s.matchAll(/\['([^']+)', '([^']+)'\]/g)].map(m => m[2]);
+  const note = part(src, 'const POSE_NOTE = {', '\n};'), view = part(src, 'const VIEW_NOTE = {', '\n');
+  for (const [, n] of note.matchAll(/"([^"]+)": \[/g)) assert.ok(LIB.some(l => l.name === n), `нет упражнения ${n}`);
+  for (const k of [...pairs(note), ...pairs(view)]) assert.ok(de[k], `нет перевода «${k}»`);
+});
+
+test('схема показывает то, что обещает название', () => {
+  const of = part(read('src/230-exercise-pictures.jsx'), 'const POSE_OF = {', '\n'), pose = n => of.split(`"${n}": '`)[1].split("'")[0];
+  assert.notEqual(pose('Incline dumbbell flyes'), pose('Dumbbell flyes'));
+  assert.notEqual(pose('Dumbbell squeeze press'), pose('Close-grip bench press'));
+  assert.notEqual(pose('Suitcase carry'), pose("Farmer's walk"));
+  assert.notEqual(pose('Cross-body hammer curl'), pose('Hammer curl'));
+});
+
+test('второй вид в крупном окне: обе позы нарисованы, виды разные и переведены', () => {
+  const src = read('src/230-exercise-pictures.jsx'), names = part(src, 'const VIEW_NAME = {', '\n'), of = part(src, 'const POSE_OF = {', '\n');
+  const rows = [...part(src, 'const POSE_VIEW2 = {', '\n};').matchAll(/(?:(\w+)|"([^"]+)"): \['(\w+)', '(\w+)', '(\w+)'\]/g)];
+  assert.ok(rows.length > 40);
+  for (const [, pose, name, view, second, view2] of rows) {
+    if (name) assert.ok(LIB.some(l => l.name === name), `нет упражнения ${name}`);
+    for (const p of [pose || of.split(`"${name}": '`)[1].split("'")[0], second]) assert.match(src, new RegExp(`\\n  ${p}: \\{a:.*b:\\{`), `${p}: нет начала и конца`);
+    assert.notEqual(view, view2, `${pose || name}: оба вида одинаковые`);
+    for (const v of [view, view2]) assert.ok(names.includes(`${v}: [`), `${second}: неизвестный вид ${v}`);
+  }
+  for (const [, en] of names.matchAll(/', '([^']+)'\]/g)) assert.ok(de[en], `нет перевода «${en}»`);
+});

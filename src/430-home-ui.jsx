@@ -172,8 +172,8 @@ function HomeLibSheet({ h, setH, start, onAdd, onRemove, onClose }) {
           <div key={g + '|' + ql} className="page grid gap-2.5" style={{ gridTemplateColumns: 'repeat(2, minmax(0,1fr))' }}>
             {list.map(x => { const it = inList(x); const pose = x.pose || POSE_OF[x.lib]; return (
               <div key={x.id} className="rounded-[var(--radius-control)] flex flex-col overflow-hidden" style={{ background: 'var(--bg-control)', boxShadow: it ? 'inset 0 0 0 1.5px var(--border-accent)' : 'none', transition: 'box-shadow var(--dur) var(--ease)' }}>
-                <div className="relative flex items-center justify-center pt-2" style={{ background: 'linear-gradient(180deg, var(--accent-soft), transparent)' }} aria-hidden="true">
-                  {pose ? <ExPose lib={{ name: x.lib, pose: x.pose, eq: x.eq }} size={96} /> : <div style={{ height: 96 }} />}
+                <div className="relative flex items-center justify-center pt-2" style={{ background: 'linear-gradient(180deg, var(--accent-soft), transparent)' }}>
+                  {pose ? <PoseButton lib={{ name: x.lib, pose: x.pose, eq: x.eq }} size={96} title={x.name} tip={x.tip} /> : <div style={{ height: 96 }} />}
                   <span className="absolute top-2 right-2 num text-[12px] font-bold px-2 py-0.5 rounded-full" style={{ background: 'var(--bg-card)', color: 'var(--accent)' }}>{homeLibTarget(x)}</span>
                 </div>
                 <div className="p-2.5 pt-1.5 flex flex-col flex-1">

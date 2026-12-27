@@ -139,17 +139,15 @@ function StatsTab({ st, setSt }) {
     return { id: e.id, name: e.name, be, bw, hist };
   });
   const noPrCount = prRows.filter(r => r.none).length;
-  const trainSet = {};
-  Object.keys(st.logs).forEach(k => ((st.logs[k] && st.logs[k].sets) || []).forEach(s => { if (s.done && s.d) trainSet[s.d] = true; }));
+  const trainMap = useMemo(() => dayWorkouts(st), [st.logs, st.program, st.programs]);
   const cardSet = {};
   (st.cardio || []).forEach(x => { cardSet[x.date] = true; });
-  const outMap = {};
-  st.notes.forEach(n => { (outMap[n.date] = outMap[n.date] || []).push((TAGS.find(x => x.id === n.tag) || { name: '' }).name); });
+  const outMap = useMemo(() => outDays(st), [st.notes, st.home]);
   const wdIdx = str => { const [y, m, d] = str.split('-').map(Number); return (new Date(y, m - 1, d).getDay() + 6) % 7; };
   const hmStart = addDays(addDays(T, -wdIdx(T)), -49);
   const hmWeeks = Array.from({ length: 8 }, (_, w) => Array.from({ length: 7 }, (_, d) => addDays(hmStart, w * 7 + d)));
   const hmDays = hmWeeks.flat().filter(ds => ds <= T);
-  const trainCount = hmDays.filter(ds => trainSet[ds]).length;
+  const trainCount = hmDays.filter(ds => trainMap[ds]).length;
   const outCount = hmDays.filter(ds => outMap[ds]).length;
   const cardCount = hmDays.filter(ds => cardSet[ds]).length;
   const trainingDays = new Set(scope.map(s => s.d).filter(Boolean)).size;
@@ -257,7 +255,7 @@ function StatsTab({ st, setSt }) {
           <HistoryBlock histAll={histAll} histK={histK} setHistAll={setHistAll} setHistK={setHistK} wlist={wlist} />
         ), true),
           A('cal', RQ('Календарь', 'Calendar'), 'cal', tl.cal, (
-          <ActivityBlock T={T} cardCount={cardCount} cardSet={cardSet} hmWeeks={hmWeeks} outCount={outCount} outMap={outMap} st={st} trainCount={trainCount} trainSet={trainSet} />
+          <ActivityBlock T={T} cardCount={cardCount} cardSet={cardSet} exName={exName} hmWeeks={hmWeeks} outCount={outCount} outMap={outMap} st={st} trainCount={trainCount} trainMap={trainMap} />
         ), true),
           A('cyc', i18t("Cycle volume"), 'chart', tl.cyc, (
           <CycleVolumeBlock c={cycC} cur={cur} fair={fair} hasPrev={hasPrev} prev={prev} st={st} />

@@ -94,12 +94,13 @@ function HomeDayEdit({ h, d, setH, onDone }) {
     </div>
   );
 }
+/* «Среда, 23 декабря» */
+const dayFull = d => { try { const [y, m, q] = d.split('-').map(Number), t = new Date(y, m - 1, q).toLocaleDateString(LOC(), { weekday: 'long', day: 'numeric', month: 'long' }); return t.charAt(0).toUpperCase() + t.slice(1); } catch (e) { return d; } };
 function HomeCalendar({ h, setH }) {
   const [sel, setSel] = useState(null), [edit, setEdit] = useState(false);
   useEffect(() => { setEdit(false); }, [sel]);
   const T = today(), start = addDays(mondayOf(T), -21);
   const cells = Array.from({ length: 28 }, (_, i) => { const d = addDays(start, i); return { d, fut: d > T, x: d > T ? null : homeDay(h, d) }; });
-  const full = d => { try { const [y, m, q] = d.split('-').map(Number), t = new Date(y, m - 1, q).toLocaleDateString(LOC(), { weekday: 'long', day: 'numeric', month: 'long' }); return t.charAt(0).toUpperCase() + t.slice(1); } catch (e) { return d; } };
   const keep = useRef(null); if (sel) keep.current = sel;
   const cur = sel || keep.current, day = cur ? homeDay(h, cur) : null;
   const of = x => tpl(RQ('{n} из {m}', '{n} of {m}'), { n: x.n, m: x.total });
@@ -115,7 +116,7 @@ function HomeCalendar({ h, setH }) {
             <span className="num text-[11px] t-sec self-center whitespace-nowrap" aria-hidden="true">{fmtDM(cells[r * 7].d)}</span>
             {cells.slice(r * 7, r * 7 + 7).map(c => c.fut
               ? <span key={c.d} aria-hidden="true" className="h-8 rounded-[8px]" style={{ border: '1px dashed var(--border-subtle)' }} />
-              : <button key={c.d} onClick={() => setSel(v => v === c.d ? null : c.d)} aria-expanded={sel === c.d} aria-controls="home-day" aria-label={full(c.d) + ': ' + (c.x ? of(c.x) : RQ('нет записей', 'no records'))} className="relative h-8 rounded-[8px] flex items-center justify-center" style={{ ...tapStyle, background: 'var(--bg-control)', boxShadow: sel === c.d ? '0 0 0 2px var(--bg-card), 0 0 0 4px var(--text-primary)' : c.d === T ? 'inset 0 0 0 1.5px var(--accent)' : 'none' }}>
+              : <button key={c.d} onClick={() => setSel(v => v === c.d ? null : c.d)} aria-expanded={sel === c.d} aria-controls="home-day" aria-label={dayFull(c.d) + ': ' + (c.x ? of(c.x) : RQ('нет записей', 'no records'))} className="relative h-8 rounded-[8px] flex items-center justify-center" style={{ ...tapStyle, background: 'var(--bg-control)', boxShadow: sel === c.d ? '0 0 0 2px var(--bg-card), 0 0 0 4px var(--text-primary)' : c.d === T ? 'inset 0 0 0 1.5px var(--accent)' : 'none' }}>
                   <Fill f={c.x ? c.x.f : 0} />
                   {c.x && c.x.f >= 1 && <span className="relative flex" style={{ color: 'var(--on-accent)' }}><Icon n="check" size={14} sw={3} /></span>}
                 </button>)}
@@ -129,7 +130,7 @@ function HomeCalendar({ h, setH }) {
       </div>
       <Reveal open={!!sel}><div id="home-day" className="pt-3">{cur && (
         <div className="rounded-[var(--radius-control)] bg-[var(--bg-control)] p-3" role="status">
-          <div className="flex items-baseline justify-between gap-3"><span className="text-[14px] font-semibold">{full(cur)}</span>{day && <span className="shrink-0 num text-[13px] font-semibold" style={{ color: day.n ? 'var(--accent)' : 'var(--text-secondary)' }}>{of(day)}</span>}</div>
+          <div className="flex items-baseline justify-between gap-3"><span className="text-[14px] font-semibold">{dayFull(cur)}</span>{day && <span className="shrink-0 num text-[13px] font-semibold" style={{ color: day.n ? 'var(--accent)' : 'var(--text-secondary)' }}>{of(day)}</span>}</div>
           {edit ? <HomeDayEdit key={cur} h={h} d={cur} setH={setH} onDone={() => setEdit(false)} /> : !day ? <p className="mt-1 text-[13px] t-sec">{RQ('В этот день списка ещё не было.', 'There was no list yet on this day.')}</p> : (
             <ul className="mt-2 space-y-1.5">{[...day.list.filter(x => x.on), ...day.list.filter(x => !x.on)].map(x => (
               <li key={x.it.id} className="flex items-center gap-2.5 text-[13px]">

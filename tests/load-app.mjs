@@ -19,6 +19,8 @@ const NAMES = [
   'pad', 'toStr', 'addDays', 'dayDiff', 'restDays', 'muscleRest', 'muscleWeeks',
   // одно упражнение под разными номерами
   'mergeByName',
+  // что было в каждый день
+  'programSets', 'allDays', 'homeDone', 'dayWorkouts', 'outDays',
   // похожие записи
   'isWarmupSet', 'COPY_DAYS', 'copyKey', 'findCopies',
   // недели цикла
@@ -59,7 +61,7 @@ const code = [
   "const LOC = () => 'en-US';",
   ...NAMES.map(n => declaration(lines, n)),
   'applyPer(null);',
-  'return { suggestion, stepDown, renameOld, migrate, parseWorkoutCsv, applyPer, WEEKS, platesFor, normPlates, unmarkSets, canRetick, healSets, lastMark, sleepHours, sleepAvg, fmtD, fE, bodyParts, muscleRest, muscleWeeks, mergeByName, findCopies, reviveEx, UNIT };',
+  'return { suggestion, stepDown, renameOld, migrate, parseWorkoutCsv, applyPer, WEEKS, platesFor, normPlates, unmarkSets, canRetick, healSets, lastMark, sleepHours, sleepAvg, fmtD, fE, bodyParts, muscleRest, muscleWeeks, mergeByName, findCopies, reviveEx, dayWorkouts, outDays, UNIT };',
 ].join('\n');
 
-export const { suggestion, stepDown, renameOld, migrate, parseWorkoutCsv, applyPer, WEEKS, platesFor, normPlates, unmarkSets, canRetick, healSets, lastMark, sleepHours, sleepAvg, fmtD, fE, bodyParts, muscleRest, muscleWeeks, mergeByName, findCopies, reviveEx, UNIT } = new Function(code)();
+export const { suggestion, stepDown, renameOld, migrate, parseWorkoutCsv, applyPer, WEEKS, platesFor, normPlates, unmarkSets, canRetick, healSets, lastMark, sleepHours, sleepAvg, fmtD, fE, bodyParts, muscleRest, muscleWeeks, mergeByName, findCopies, reviveEx, dayWorkouts, outDays, UNIT } = new Function(code)();

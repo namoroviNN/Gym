@@ -293,34 +293,45 @@ function HistoryBlock({ histAll, histK, setHistAll, setHistK, wlist }) {
   );
 }
 /* Календарь активности */
-function ActivityBlock({ T, cardCount, cardSet, hmWeeks, outCount, outMap, st, trainCount, trainSet }) {
+function ActivityBlock({ T, cardCount, cardSet, exName, hmWeeks, outCount, outMap, st, trainCount, trainMap }) {
+  /* сразу раскрыта последняя тренировка: какая она была, видно без нажатий */
+  const [sel, setSel] = useState(() => { const past = hmWeeks.flat().filter(d => d <= T); return past.filter(d => trainMap[d]).pop() || past.filter(d => outMap[d] || cardSet[d]).pop() || null; });
+  const keep = useRef(null); if (sel) keep.current = sel;
+  const cur = sel || keep.current;
+  const nums = d => (trainMap[d] || []).map(o => o.n).filter(Boolean), numbered = hmWeeks.flat().some(d => nums(d).length > 0);
   return (
     <section className={cardCls + " p-4"}>
             <h2 className="text-[17px] font-semibold">{i18t("Activity calendar")}</h2>
-            <div className="text-[13px] t-sec mb-3">{RQ('Последние 8 недель, слева — дата понедельника', 'Last 8 weeks, Monday date on the left')}</div>
+            <div className="text-[13px] t-sec mb-3">{RQ('Последние 8 недель, слева — дата понедельника', 'Last 8 weeks, Monday date on the left')}.{numbered && ' ' + RQ('Цифра — номер тренировки в программе.', 'The number is the workout’s place in your program.')}</div>
             <div className="grid gap-1" style={{ gridTemplateColumns: '48px repeat(7, minmax(0, 1fr))' }}>
               <span />
               {[0, 1, 2, 3, 4, 5, 6].map(d => <span key={d} className={'text-center text-[11px] font-medium mb-0.5 ' + (d >= 5 ? 't-mut' : 't-sec')}>{weekdayShort(d)}</span>)}
               {hmWeeks.map((wk, w) => (
                 <React.Fragment key={w}>
                   <span className="num text-[11px] t-sec self-center whitespace-nowrap">{fmtDM(wk[0])}</span>
-                  {[0, 1, 2, 3, 4, 5, 6].map(d => {
-                    const ds = wk[d], fut = ds > T, tr = !!trainSet[ds], ot = outMap[ds], cd = !!cardSet[ds];
-                    const bg = fut ? 'transparent' : (tr && ot) ? 'var(--accent)' : tr ? 'var(--accent-mid)' : ot ? 'transparent' : 'var(--bg-control)';
-                    const shadow = [tr && ot ? '0 0 12px var(--glow-accent)' : '', ds === T ? '0 0 0 1.5px var(--accent)' : ''].filter(Boolean).join(', ');
-                    const bd = fut ? '1px dashed var(--border-subtle)' : (ot && !tr) ? '1.5px solid var(--accent-mid)' : '1.5px solid transparent';
-                    const label = fmtD(ds) + (tr ? i18t(", workout") : '') + (cd ? ', ' + i18t("cardio") : '') + (ot ? ', ' + ot.join(', ') : '');
-                    return <div key={d} title={label} aria-label={label} className="h-6 rounded-[7px]" style={{ border: bd, background: bg, boxShadow: shadow || 'none', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{cd && <span className="block w-1.5 h-1.5 rounded-full" style={{ background: 'var(--text-primary)' }} />}</div>;
+                  {wk.map(ds => {
+                    if (ds > T) return <span key={ds} aria-hidden="true" className="h-8 rounded-[8px]" style={{ border: '1px dashed var(--border-subtle)' }} />;
+                    const tr = trainMap[ds], ot = outMap[ds], cd = !!cardSet[ds];
+                    const bg = tr && ot ? 'var(--accent)' : tr ? 'var(--accent-mid)' : ot ? 'var(--accent-soft)' : 'var(--bg-control)';
+                    const shadow = sel === ds ? '0 0 0 2px var(--bg-card), 0 0 0 4px var(--text-primary)' : ds === T ? '0 0 0 1.5px var(--accent)' : 'none';
+                    const label = [dayFull(ds), ...(tr || []).map(o => o.name || i18t("Workout")), cd && i18t("cardio"), ot && RQ('вне зала', 'off-gym'), !tr && !cd && !ot && RQ('нет записей', 'no records')].filter(Boolean).join(', ');
+                    return (
+                      <button key={ds} onClick={() => setSel(v => v === ds ? null : ds)} aria-expanded={sel === ds} aria-controls="act-day" aria-label={label} className="h-8 rounded-[8px] flex items-center justify-center gap-1" style={{ ...tapStyle, border: '1.5px solid ' + (ot && !tr ? 'var(--accent-mid)' : 'transparent'), background: bg, boxShadow: shadow }}>
+                        {tr && nums(ds).length > 0 && <span className="num text-[13px] font-semibold" style={{ color: ot ? 'var(--on-accent)' : 'var(--text-primary)' }}>{nums(ds).join('+')}</span>}
+                        {cd && <span className="block w-1.5 h-1.5 rounded-full" style={{ background: tr && ot ? 'var(--on-accent)' : 'var(--text-primary)' }} />}
+                      </button>
+                    );
                   })}
                 </React.Fragment>
               ))}
             </div>
             <div className="flex flex-wrap gap-x-4 gap-y-1.5 mt-3 text-[13px] t-sec">
               <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-sm" style={{ background: 'var(--accent-mid)' }} />{i18t("Workout ·")}{' '}{trainCount}</span>
-              <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-sm" style={{ background: 'transparent', border: '1.5px solid var(--accent-mid)' }} />{i18t("Off-gym ·")}{' '}{outCount}</span>
-              <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-sm" style={{ background: 'var(--accent)', boxShadow: '0 0 12px var(--glow-accent)' }} />{i18t("Both")}</span>
+              <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-sm" style={{ background: 'var(--accent-soft)', border: '1.5px solid var(--accent-mid)' }} />{i18t("Off-gym ·")}{' '}{outCount}</span>
+              <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-sm" style={{ background: 'var(--accent)' }} />{i18t("Both")}</span>
               {(st.cardio || []).length > 0 && <span className="flex items-center gap-1.5"><span className="w-1.5 h-1.5 rounded-full" style={{ background: 'var(--text-primary)' }} />{i18t("Cardio ·")}{' '}{cardCount}</span>}
             </div>
+            <Reveal open={!!sel}><div id="act-day" className="pt-3">{cur && <ActivityDay cardio={(st.cardio || []).filter(x => x.date === cur)} d={cur} exName={exName} out={outMap[cur]} st={st} workouts={trainMap[cur]} />}</div></Reveal>
           </section>
   );
 }

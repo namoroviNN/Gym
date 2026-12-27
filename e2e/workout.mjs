@@ -154,3 +154,23 @@ test('чужой код на сайте не выполняется', async t =>
   });
   assert.deepEqual(got, { evil: undefined, sent: false, blocked: ['connect-src', 'script-src-attr', 'script-src-elem'] });
 });
+
+test('схема упражнения открывается крупно: начало и конец с двух сторон', async t => {
+  const { page, errors } = await open(t);
+  await button(page, 'Начать').click();
+  await button(page, 'Начать тренировку').click();
+  await page.getByText(/^Упражнение 1 из/).waitFor();
+  await page.locator('[data-pose-open]').first().click();
+  const sheet = page.locator('[role=dialog]:has([data-pose-pic])');
+  await sheet.getByText(/^Вид /).first().waitFor();
+  assert.equal(new Set(await sheet.getByText(/^Вид /).allTextContents()).size, 2, 'два разных вида');
+  assert.equal(await sheet.getByText('Начало', { exact: true }).count(), 2, 'начало с двух сторон');
+  assert.equal(await sheet.getByText('Конец', { exact: true }).count(), 2, 'конец с двух сторон');
+  const pics = await sheet.locator('[data-pose-pic] svg').evaluateAll(x => x.map(s => ({ html: s.innerHTML, w: s.getBoundingClientRect().width })));
+  assert.equal(new Set(pics.map(x => x.html)).size, 4, 'все картинки разные');
+  assert.ok(pics.every(x => x.w > 120 && Math.abs(x.w - pics[0].w) < 1), 'картинки крупные и одинаковые по размеру');
+  await page.keyboard.press('Escape');
+  await sheet.waitFor({ state: 'detached' });
+  await page.getByText(/^Упражнение 1 из/).waitFor();
+  assert.deepEqual(errors, []);
+});

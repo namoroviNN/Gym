@@ -10,7 +10,7 @@ function ExHint({ lib, side }) {
       </button>{side}</div>
       <Reveal open={open}>{(
         <div className="pt-1 pb-1">
-          {POSE_OF[lib.name] && <div className="float-end ms-3 mb-1 rounded-[var(--radius-control)] bg-[var(--bg-card)] p-1"><ExPose lib={lib} size={104} label={i18t("Diagram: {{n}}", { n: i18t(lib.name) })} /></div>}
+          {POSE_OF[lib.name] && <div className="float-end ms-3 mb-1 rounded-[var(--radius-control)] bg-[var(--bg-card)] p-1"><PoseButton lib={lib} size={104} title={i18t(lib.name)} about={i18t(lib.d)} tip={i18t(lib.t)} /></div>}
           <p className="text-[13px] leading-snug t-pri">{i18t(lib.d)}</p>
           <p className="mt-2 text-[13px] leading-snug rounded-[var(--radius-control)] px-3 py-2" style={{ background: 'var(--accent-soft)' }}><span style={{ color: 'var(--accent)', fontWeight: 600 }}>{i18t("Tip")}: </span>{i18t(lib.t)}</p>
           {mus.length > 0 && <div className="mt-2 flex flex-wrap gap-1">{mus.map(m => <CatChip key={m}>{m}</CatChip>)}</div>}
@@ -51,7 +51,7 @@ function LibPanel({ onAdd, onRemove, onAddOwn, has, onClose, pick }) {
             return (
               <div key={l.id} className="rounded-[var(--radius-control)] p-3" style={{ background: 'var(--bg-control)' }}>
                 <div className="flex items-start gap-3">
-                  {POSE_OF[l.name] && <div className="shrink-0 rounded-[12px] bg-[var(--bg-card)]" aria-hidden="true"><ExPose lib={l} size={56} /></div>}
+                  {POSE_OF[l.name] && <div className="shrink-0 rounded-[12px] bg-[var(--bg-card)]"><PoseButton lib={l} size={56} title={i18t(l.name)} about={i18t(l.d)} tip={i18t(l.t)} /></div>}
                   <div className="min-w-0 flex-1">
                     <div className="text-[15px] font-semibold leading-snug" style={{ overflowWrap: 'anywhere' }}>{i18t(l.name)}</div>
                     <div className="mt-1.5 flex flex-wrap gap-1">
