@@ -86,3 +86,10 @@ test('схема не спорит с советом: наклон корпус�
   assert.ok(dog.b.w && dog.b.a2 && !dog.b.a, 'птица-собака: ближняя рука и дальняя нога');
   assert.ok(bike.b.a[0] > bike.b.a2[0], 'велосипед: локоть тянется к дальнему колену');
 });
+
+test('станки нарисованы как станки: Смит с рамой, рычаги с осью, у жима ногами каретка', () => {
+  const src = read('src/230-exercise-pictures.jsx'), poses = part(src, 'const POSE = {', '\n};').split('\n');
+  for (const l of poses.filter(l => /^ {2}\w*Smith\w*: \{a:/.test(l))) assert.match(l, /\['smithf?',/, `${l.trim().split(':')[0]}: нет рамы Смита`);
+  for (const n of ['chestMach', 'incMach', 'dipMach', 'dipMachLean', 'rowLever', 'pulldownMach', 'legExt', 'legCurlLie', 'legCurlSeat']) assert.match(poses.find(l => l.startsWith(`  ${n}: {`)), /rig:\[\[/, `${n}: нет рычага с осью`);
+  for (const n of ['legPress', 'legPress1', 'calfPress', 'hack']) assert.match(poses.find(l => l.startsWith(`  ${n}: {`)), /load:\[/, `${n}: нет каретки`);
+});
