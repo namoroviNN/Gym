@@ -94,21 +94,22 @@ test('станки нарисованы как станки: Смит с рам�
   for (const n of ['legPress', 'legPress1', 'calfPress', 'hack']) assert.match(poses.find(l => l.startsWith(`  ${n}: {`)), /load:\[/, `${n}: нет каретки`);
 });
 
-test('анатомия: колени и локти не выгнуты в обратную сторону', () => {
-  const src = read('src/230-exercise-pictures.jsx'), POSE = Function(`${part(src, 'const POSE = {', '\n};')}\n}; return POSE`)();
-  const v = (a, b) => [b[0] - a[0], b[1] - a[1]], turn = (u, w) => Math.atan2(u[0] * w[1] - u[1] * w[0], u[0] * w[0] + u[1] * w[1]) * 180 / Math.PI;
-  /* носок показывает, где у человека перёд: колено сгибается от него, локоть к нему. Вытянутый носок (угол < 25°) стороны не выдаёт */
-  const side = (q, i) => { const d = q['k' + i] && q['a' + i] && q['t' + i] ? turn(v(q['k' + i], q['a' + i]), v(q['a' + i], q['t' + i])) : 0; return Math.abs(d) < 25 ? 0 : Math.sign(d); };
+test('анатомия: ни один сустав не выгнут в обратную сторону', () => {
+  const src = read('src/230-exercise-pictures.jsx'), code = `${part(src, 'const POSE = {', '\n};')}\n};\n${part(src, 'const poseTurn = ', '\nfunction ExPose')}`;
+  const { POSE, poseTurn, poseFace } = Function(`${code}; return { POSE, poseTurn, poseFace }`)();
+  /* на виде сбоку рука, отведённая вбок или сложенная, выглядит иначе: гриф на спине, руки у головы или скрещены */
+  const folded = new Set(['nordicRev', 'backExt', 'facePull', 'hack', 'pendulum', 'bicycle', 'shoulderTap', 'door', 'handstand']);
   const bad = [];
-  for (const [n, P] of Object.entries(POSE)) for (const q of [P.a, { ...P.a, ...P.b }]) {
-    if (!q.s || !q.p) continue;
-    for (const i of ['', '2']) if (side(q, i) && turn(v(q.p, q['k' + i]), v(q['k' + i], q['a' + i])) * side(q, i) > 8) bad.push(`${n}: колено${i}`);
-    /* рука, отведённая вбок или сложенная (гриф на спине, ладонь на плече), на виде сбоку поворачивается иначе: проверяем опущенную и почти прямую */
-    const up = v(q.s, q.e || q.s), f = side(q, '');
-    const el = f && q.w ? turn(up, v(q.e, q.w)) * f : 0;
-    if (n !== 'lateralLie' && Math.abs(turn(v(q.s, q.p), up)) < 35 && el < -10 && el > -60) bad.push(`${n}: локоть`);
+  for (const [n, P] of Object.entries(POSE)) for (const [st, q] of [['начало', P.a], ['конец', { ...P.a, ...P.b }]]) {
+    if (!q.s || !q.p || P.nn) continue;
+    const face = q.f || poseFace(P);
+    for (const i of ['', '2']) {
+      const e = q['e' + i], w = q['w' + i], k = q['k' + i], a = q['a' + i];
+      if (e && w && P.at !== 's' && !folded.has(n) && poseTurn(q.s, e, w) * face < -2) bad.push(`${n}, ${st}: локоть${i}`);
+      if (k && a && n !== 'figure4' && poseTurn(q.p, k, a) * face > 4.5) bad.push(`${n}, ${st}: колено${i}`);
+    }
   }
-  assert.deepEqual([...new Set(bad)], []);
+  assert.deepEqual(bad, []);
 });
 
 test('виды внутри группы мышц: каждое упражнение попадает в раздел, Смит в тренажёрах, гири отдельно', () => {
@@ -120,4 +121,12 @@ test('виды внутри группы мышц: каждое упражнен
   const eqs = new Set([...read('src/500-deload-logic.jsx').matchAll(/ {2}L\(i18k\("[^"]+"\), "\w+", "(\w+)"/g)].map(m => m[1]));
   assert.ok(eqs.size >= 5);
   for (const e of eqs) assert.ok(ids.includes(e), `нет раздела для ${e}`);
+});
+
+test('мышцы на схемах: у каждой позы «Вне зала» без упражнения из библиотеки они заданы и есть на фигуре', () => {
+  const fig = read('src/229-pose-figure.jsx'), map = read('src/540-body-map.jsx'), MUS = Function(`${part(fig, 'const POSE_MUS = {', '\n};')}\n}; return POSE_MUS`)();
+  const poses = [...read('src/420-home-library.jsx').matchAll(/ {2}HX\([^\n]*?(?:, null|, ''), '\w+', '\w+', [^\n]*'(\w+)'\),?\n/g)].map(m => m[1]);
+  assert.ok(poses.length >= 20);
+  for (const p of poses) assert.ok(MUS[p] && Object.values(MUS[p]).some(v => v >= 80), `${p}: не заданы мышцы`);
+  for (const w of Object.values(MUS)) for (const m of Object.keys(w)) assert.ok(new RegExp(`^ {4}${m}: ['"]M`, 'm').test(fig + map), `${m}: нет на фигуре`);
 });
