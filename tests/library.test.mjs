@@ -122,3 +122,11 @@ test('виды внутри группы мышц: каждое упражнен
   assert.ok(eqs.size >= 5);
   for (const e of eqs) assert.ok(ids.includes(e), `нет раздела для ${e}`);
 });
+
+test('мышцы на схемах: у каждой позы «Вне зала» без упражнения из библиотеки они заданы и есть на фигуре', () => {
+  const fig = read('src/229-pose-figure.jsx'), MUS = Function(`${part(fig, 'const POSE_MUS = {', '\n};')}\n}; return POSE_MUS`)();
+  const poses = [...read('src/420-home-library.jsx').matchAll(/ {2}HX\([^\n]*?(?:, null|, ''), '\w+', '\w+', [^\n]*'(\w+)'\),?\n/g)].map(m => m[1]);
+  assert.ok(poses.length >= 20);
+  for (const p of poses) assert.ok(MUS[p] && Object.values(MUS[p]).some(v => v >= 80), `${p}: не заданы мышцы`);
+  for (const w of Object.values(MUS)) for (const m of Object.keys(w)) assert.ok(fig.includes(`['${m}'`) || fig.includes(`B('${m}'`), `${m}: нет на фигуре`);
+});

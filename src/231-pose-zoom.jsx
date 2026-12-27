@@ -31,6 +31,7 @@ function PoseSheet({ lib, title, about, tip, onClose }) {
               : <Pair of={lib} view={more && RQ(...VIEW_NAME[more[0]])} />}
             {more && <Pair of={{ ...lib, pose: more[1] }} view={RQ(...VIEW_NAME[more[2]])} />}
             {note && <div className="mt-2 text-[14px] text-center">{RQ(...note)}</div>}
+            <PoseMuscleKey lib={lib} />
             {about && <p className="mt-3 text-[14px] t-sec leading-snug">{about}</p>}
             {tip && <p className="mt-1.5 text-[14px] leading-snug"><span style={{ color: 'var(--accent)', fontWeight: 600 }}>{i18t("Tip")}: </span>{tip}</p>}
           </div>

@@ -36,7 +36,7 @@ const POSE = {
   kelso: {a:{h:[80,47],s:[70,58],p:[40,76],e:[70,75],w:[70,92],k:[26,94],a:[8,104],t:[14,110]},b:{h:[80,47],s:[67,53],e:[66.5,70],w:[68,87]},pr:[['pad',42,86,76,60],['post',58,76,0,35]],g:'eq'},
   lateralBack: {a:{h:[60,13],sl:[48,27],sr:[72,27],el:[43,44],wl:[47,61],er:[77,44],wr:[73,61],pl:[53,63],pr:[67,63],kl:[52,87],kr:[68,87],al:[52,109],ar:[68,109]},b:{el:[31,22],wl:[15,29],er:[89,22],wr:[105,29]},pr:[['pulley',4,62],['pulley',116,62]],g:'handle',c:[116,62],c2:[4,62]},
   yRaise: {a:{h:[60,13],sl:[48,27],sr:[72,27],el:[47,45],wl:[55,60],er:[73,45],wr:[65,60],pl:[53,63],pr:[67,63],kl:[52,87],kr:[68,87],al:[52,109],ar:[68,109]},b:{el:[38,12],wl:[25,1],er:[82,12],wr:[95,1]},pr:[['pulley',4,107],['pulley',116,107]],g:'handle',c:[116,107],c2:[4,107],z:0.88},
-  revCross: {a:{h:[60,13],sl:[48,27],sr:[72,27],el:[63,18],wl:[68,34],er:[57,18],wr:[52,34],pl:[53,63],pr:[67,63],kl:[52,87],kr:[68,87],al:[52,109],ar:[68,109]},b:{el:[31,22],wl:[15,29],er:[89,22],wr:[105,29]},pr:[['pulley',4,14],['pulley',116,14]],g:'handle',c:[116,14],c2:[4,14]},
+  revCross: {a:{h:[60,13],sl:[48,27],sr:[72,27],el:[63,18],wl:[68,34],er:[57,18],wr:[52,34],pl:[53,63],pr:[67,63],kl:[52,87],kr:[68,87],al:[52,109],ar:[68,109]},b:{el:[31,22],wl:[15,29],er:[89,22],wr:[105,29]},pr:[['pulley',4,14],['pulley',116,14]],g:'handle',c:[116,14],c2:[4,14],back:1},
   lateralLean: {a:{h:[57,22],sl:[50,36],sr:[73,39],el:[45,53],wl:[49,70],er:[90,34],wr:[100,48],pl:[67,69],pr:[80,71],kl:[75,90],kr:[88,91],al:[81,109],ar:[95,109]},b:{el:[33,29],wl:[17,33]},pr:[['post',101,6,0,107]],g:'eq',one:1},
   bayes: {a:{h:[64,13],s:[63,26],p:[61,62],e:[54,42],w:[45,57],k:[64,86],a:[62,109],t:[72,110]},b:{e:[56,43],w:[71,35]},pr:[['pulley',6,102]],g:'handle',c:[6,102],ar:0},
   katana: {a:{h:[60,13],sl:[48,27],sr:[72,27],el:[66,29],wl:[54,17],er:[54,29],wr:[66,17],pl:[53,63],pr:[67,63],kl:[52,87],kr:[68,87],al:[52,109],ar:[68,109]},b:{el:[38,12],wl:[26,0],er:[82,12],wr:[94,0]},pr:[['pulley',4,28],['pulley',116,28]],g:'handle',c:[116,28],c2:[4,28],z:0.86},
@@ -78,9 +78,9 @@ const POSE = {
   flyLowSide: {a:{h:[63,14],s:[60,27],p:[56,63],k:[65,85],a:[68,109],t:[78,110],k2:[50,86],a2:[38,106],t2:[46,110],e:[54,43],w:[49,60]},b:{e:[72,37],w:[82,22]},pr:[['pulley',14,106]],g:'handle',c:[14,106]},
   pushFront: {a:{h:[60,66],sl:[46,75],sr:[74,75],el:[37,91],er:[83,91],wl:[36,109],wr:[84,109],pl:[53,63],pr:[67,63],kl:[52,87],kr:[68,87],al:[52,109],ar:[68,109]},b:{h:[60,91],sl:[46,97],sr:[74,97],el:[25,95],er:[95,95]},top:1,ar:['h'],ag:44},
   pushNarrowFront: {a:{h:[60,66],sl:[46,75],sr:[74,75],el:[46,93],er:[74,93],wl:[55,109],wr:[65,109],pl:[53,63],pr:[67,63],kl:[52,87],kr:[68,87],al:[52,109],ar:[68,109]},b:{h:[60,89],sl:[46,95],sr:[74,95],el:[34,104],er:[86,104]},top:1,ar:['h'],ag:36},
-  chinFront: {a:{h:[60,25],sl:[47,39],sr:[73,39],pl:[53,74],pr:[67,74],kl:[54,94],kr:[66,94],al:[56,106],ar:[64,106],el:[46,24],er:[74,24],wl:[46,8],wr:[74,8]},b:{h:[60,10],sl:[47,24],sr:[73,24],pl:[53,59],pr:[67,59],kl:[54,80],kr:[66,80],al:[56,94],ar:[64,94],el:[41,36],er:[79,36]},pr:[['bar',20,8,80,0]],ar:['h'],ag:48},
-  neutralFront: {a:{h:[60,25],sl:[47,39],sr:[73,39],pl:[53,74],pr:[67,74],kl:[54,94],kr:[66,94],al:[56,106],ar:[64,106],el:[46,24],er:[74,24],wl:[46,8],wr:[74,8]},b:{h:[60,10],sl:[47,24],sr:[73,24],pl:[53,59],pr:[67,59],kl:[54,80],kr:[66,80],al:[56,94],ar:[64,94],el:[41,36],er:[79,36]},pr:[['ring',46,7,3],['ring',74,7,3],['bar',28,2,64,0]],ar:['h'],ag:48},
-  pulldownNarrow: {a:{h:[60,17],sl:[48,31],sr:[72,31],el:[44,21],er:[76,21],wl:[51,8],wr:[69,8],pl:[52,66],pr:[68,66],kl:[47,84],kr:[73,84],al:[47,108],ar:[73,108]},b:{el:[41,47],er:[79,47],wl:[52,34],wr:[68,34]},pr:[['seat',38,74,44,6],['pulley',60,0]],g:'lat',c:[60,0],z:0.94},
+  chinFront: {a:{h:[60,25],sl:[47,39],sr:[73,39],pl:[53,74],pr:[67,74],kl:[54,94],kr:[66,94],al:[56,106],ar:[64,106],el:[46,24],er:[74,24],wl:[46,8],wr:[74,8]},b:{h:[60,10],sl:[47,24],sr:[73,24],pl:[53,59],pr:[67,59],kl:[54,80],kr:[66,80],al:[56,94],ar:[64,94],el:[41,36],er:[79,36]},pr:[['bar',20,8,80,0]],ar:['h'],ag:48,back:1},
+  neutralFront: {a:{h:[60,25],sl:[47,39],sr:[73,39],pl:[53,74],pr:[67,74],kl:[54,94],kr:[66,94],al:[56,106],ar:[64,106],el:[46,24],er:[74,24],wl:[46,8],wr:[74,8]},b:{h:[60,10],sl:[47,24],sr:[73,24],pl:[53,59],pr:[67,59],kl:[54,80],kr:[66,80],al:[56,94],ar:[64,94],el:[41,36],er:[79,36]},pr:[['ring',46,7,3],['ring',74,7,3],['bar',28,2,64,0]],ar:['h'],ag:48,back:1},
+  pulldownNarrow: {a:{h:[60,17],sl:[48,31],sr:[72,31],el:[44,21],er:[76,21],wl:[51,8],wr:[69,8],pl:[52,66],pr:[68,66],kl:[47,84],kr:[73,84],al:[47,108],ar:[73,108]},b:{el:[41,47],er:[79,47],wl:[52,34],wr:[68,34]},pr:[['seat',38,74,44,6],['pulley',60,0]],g:'lat',c:[60,0],z:0.94,back:1},
   ohpSide: {a:{h:[58,13],s:[58,26],p:[58,62],k:[58,86],a:[58,109],t:[68,110],e:[66,41],w:[70,25]},b:{e:[62,9],w:[60,-8]},g:'eq',z:0.82},
   ohpSeatSide: {a:{h:[48,30],s:[48,43],p:[48,79],k:[71,86],a:[74,109],t:[84,110],e:[54,59],w:[58,43]},b:{e:[51,26],w:[49,9]},pr:[['pad',34,87,60,87],['post',47,89,0,22],['pad',38,46,38,80]],g:'eq',z:0.86},
   ohpArnoldSide: {a:{h:[48,30],s:[48,43],p:[48,79],k:[71,86],a:[74,109],t:[84,110],e:[62,54],w:[67,38]},b:{e:[51,26],w:[49,9]},pr:[['pad',34,87,60,87],['post',47,89,0,22],['pad',38,46,38,80]],g:'eq',z:0.86},
@@ -125,7 +125,7 @@ const POSE = {
   pinchBook: {a:{h:[60,13],sl:[48,27],sr:[72,27],el:[42,44],er:[78,44],wl:[38,60],wr:[82,60],pl:[53,63],pr:[67,63],kl:[52,87],kr:[68,87],al:[52,109],ar:[68,109]},g:'books'},
   zottman: {a:{h:[60,13],sl:[48,27],sr:[72,27],el:[44,44],er:[76,44],wl:[42,61],wr:[78,61],pl:[53,63],pr:[67,63],kl:[52,87],kr:[68,87],al:[52,109],ar:[68,109]},b:{wl:[42,30],wr:[78,30]},pr:[['turn',42,17],['turn',78,17]],g:'eq'},
   towelTwist: {a:{h:[60,13],sl:[48,27],sr:[72,27],el:[38,41],er:[82,41],wl:[47,46],wr:[73,46],pl:[53,63],pr:[67,63],kl:[52,87],kr:[68,87],al:[52,109],ar:[68,109]},b:{wl:[47,40],wr:[73,51]},vb:'20 4 80 80',g:'towel'},
-  towelHang: {a:{h:[60,26],sl:[47,40],sr:[73,40],el:[41,23],er:[79,23],wl:[40,8],wr:[80,8],pl:[53,75],pr:[67,75],kl:[54,94],kr:[66,94],al:[56,106],ar:[64,106]},pr:[['bar',20,-12,80,0]],g:'towels',z:.84},
+  towelHang: {a:{h:[60,26],sl:[47,40],sr:[73,40],el:[41,23],er:[79,23],wl:[40,8],wr:[80,8],pl:[53,75],pr:[67,75],kl:[54,94],kr:[66,94],al:[56,106],ar:[64,106]},pr:[['bar',20,-12,80,0]],g:'towels',z:.84,back:1},
   fingerBand: {a:{h:[46,13],s:[46,26],p:[46,62],e:[50,44],w:[66,38],k:[46,86],a:[46,109],t:[56,110],v:2.5},b:{v:8},vb:'28 6 62 62',g:'fingers'},
   wristStretch: {a:{h:[44,13],s:[44,26],p:[44,62],e:[62,28],w:[79,30],k:[44,86],a:[44,109],t:[54,110],n:[80,20],e2:[63,42],w2:[80,21]},vb:'24 0 74 74'},
   bench: {a:{h:[25,62],s:[38,64],p:[74,64],e:[54,69],w:[46,54],k:[86,87],a:[98,109],t:[108,110]},b:{e:[39,47],w:[40,30]},pr:[['pad',18,72,82,72],['post',28,74,0,37],['post',74,74,0,37]],g:'eq'},
@@ -140,7 +140,7 @@ const POSE = {
   dipMach: {a:{h:[40,24],s:[41,37],p:[43,73],e:[36,53],w:[52,48],k:[63,87],a:[68,109],t:[78,110]},b:{e:[47,53],w:[55,68]},pr:[['path','M14 64 V111'],['path','M6 110 H64'],['stack',7,78,14,30],['pad',34,32,37,76],['pad',34,81,60,81],['post',46,83,0,29]],g:'handle',rig:[[14,64,'w']]},
   dips: {a:{h:[61,9],s:[60,22],p:[59,58],e:[61,39],w:[62,56],k:[65,81],a:[42,86],t:[36,92]},b:{h:[68,28],s:[65,41],p:[56,76],e:[48,46],k:[61,100],a:[38,104],t:[32,109]},pr:[['bar',48,57,30,0],['post',76,57,0,54]]},
   pecdeck: {a:{h:[60,13],sl:[48,27],sr:[72,27],el:[31,30],er:[89,30],wl:[18,20],wr:[102,20],pl:[52,66],pr:[68,66],kl:[47,84],kr:[73,84],al:[47,108],ar:[73,108]},b:{el:[46,40],er:[74,40],wl:[56,26],wr:[64,26]},pr:[['path','M60 3 V110'],['path','M60 110 H112'],['stack',101,62,13,46],['back',44,18,32,52],['seat',38,74,44,6]],g:'vbar',cam:3},
-  revPec: {a:{h:[60,13],sl:[48,27],sr:[72,27],el:[46,40],er:[74,40],wl:[56,28],wr:[64,28],pl:[52,66],pr:[68,66],kl:[47,84],kr:[73,84],al:[47,108],ar:[73,108]},b:{el:[31,30],er:[89,30],wl:[16,28],wr:[104,28]},pr:[['path','M60 3 V110'],['path','M60 110 H112'],['stack',101,62,13,46],['back',47,26,26,42],['seat',38,74,44,6]],g:'vbar',cam:3},
+  revPec: {a:{h:[60,13],sl:[48,27],sr:[72,27],el:[46,40],er:[74,40],wl:[56,28],wr:[64,28],pl:[52,66],pr:[68,66],kl:[47,84],kr:[73,84],al:[47,108],ar:[73,108]},b:{el:[31,30],er:[89,30],wl:[16,28],wr:[104,28]},pr:[['path','M60 3 V110'],['path','M60 110 H112'],['stack',101,62,13,46],['back',47,26,26,42],['seat',38,74,44,6]],g:'vbar',cam:3,back:1},
   flyLie: {a:{h:[60,72],sl:[46,76],sr:[74,76],el:[31,79],er:[89,79],wl:[15,71],wr:[105,71],pl:[53,63],pr:[67,63],kl:[52,87],kr:[68,87],al:[52,109],ar:[68,109]},b:{el:[40,60],er:[80,60],wl:[55,50],wr:[65,50]},top:1,pr:[['pad',46,86,74,86],['post',60,88,0,23]],g:'eq'},
   flyFloor: {a:{h:[60,97],sl:[46,100],sr:[74,100],el:[30,102],er:[90,102],wl:[14,96],wr:[106,96],pl:[53,63],pr:[67,63],kl:[52,87],kr:[68,87],al:[52,109],ar:[68,109]},b:{el:[40,84],er:[80,84],wl:[55,74],wr:[65,74]},top:1,g:'eq'},
   flyLow: {a:{h:[60,13],sl:[48,27],sr:[72,27],el:[36,41],er:[84,41],wl:[24,53],wr:[96,53],pl:[53,63],pr:[67,63],kl:[52,87],kr:[68,87],al:[52,109],ar:[68,109]},b:{el:[42,38],er:[78,38],wl:[55,24],wr:[65,24]},pr:[['pulley',6,106],['pulley',114,106]],g:'handle',c:[6,106],c2:[114,106]},
@@ -149,15 +149,15 @@ const POSE = {
   pushInc: {a:{h:[27,42],s:[38,48],p:[66,71],e:[42,64],w:[30,76],k:[78,92],a:[98,103],t:[103,108]},b:{h:[18,55],s:[29,61],p:[60,79],e:[45,67],k:[76,97]},pr:[['pad',8,79,40,79],['post',12,81,0,30],['post',36,81,0,30]]},
   kbFloor: {a:{h:[23,100],s:[36,102],p:[72,102],e:[46,108],w:[44,91],k:[91,88],a:[100,109],t:[110,110]},b:{e:[37,85],w:[38,68]},g:'kettle',kb:[-8,4]},
   floorPress: {a:{h:[23,100],s:[36,102],p:[72,102],e:[46,108],w:[44,91],k:[91,88],a:[100,109],t:[110,110]},b:{e:[37,85],w:[38,68]},g:'eq'},
-  pullup: {a:{h:[60,25],sl:[47,39],sr:[73,39],el:[40,24],er:[80,24],wl:[34,8],wr:[86,8],pl:[53,74],pr:[67,74],kl:[54,94],kr:[66,94],al:[56,106],ar:[64,106]},b:{h:[60,10],sl:[47,24],sr:[73,24],el:[33,26],er:[87,26],pl:[53,59],pr:[67,59],kl:[54,80],kr:[66,80],al:[56,94],ar:[64,94]},pr:[['bar',20,8,80,0]],ar:['h'],ag:48},
+  pullup: {a:{h:[60,25],sl:[47,39],sr:[73,39],el:[40,24],er:[80,24],wl:[34,8],wr:[86,8],pl:[53,74],pr:[67,74],kl:[54,94],kr:[66,94],al:[56,106],ar:[64,106]},b:{h:[60,10],sl:[47,24],sr:[73,24],el:[33,26],er:[87,26],pl:[53,59],pr:[67,59],kl:[54,80],kr:[66,80],al:[56,94],ar:[64,94]},pr:[['bar',20,8,80,0]],ar:['h'],ag:48,back:1},
   chin: {a:{h:[60,29],s:[59,42],p:[58,78],e:[64,25],w:[68,8],k:[65,101],a:[42,104],t:[36,109]},b:{h:[57,10],s:[56,23],p:[55,59],e:[73,24],k:[61,82],a:[38,86],t:[32,91]},pr:[['ring',68,7,3]],ar:['h'],ag:22},
   neutral: {a:{h:[60,29],s:[59,42],p:[58,78],e:[64,25],w:[68,8],k:[65,101],a:[42,104],t:[36,109]},b:{h:[57,10],s:[56,23],p:[55,59],e:[73,24],k:[61,82],a:[38,86],t:[32,91]},pr:[['bar',56,7,26,0],['post',69,1,0,6]],ar:['h'],ag:22},
   assist: {a:{h:[60,27],s:[59,40],p:[58,76],e:[67,25],w:[68,8],k:[61,100],a:[38,103],t:[30,105]},b:{h:[58,9],s:[57,22],p:[56,58],e:[74,24],k:[59,82],a:[36,85],t:[28,87]},pr:[['path','M80 7 H104'],['stack',98,62,13,46],['bar',56,7,26,0],['post',104,7,0,104]],kp:104,ar:['h'],ag:22},
-  hang: {a:{h:[60,26],sl:[47,40],sr:[73,40],el:[41,23],er:[79,23],wl:[38,8],wr:[82,8],pl:[53,75],pr:[67,75],kl:[54,94],kr:[66,94],al:[56,106],ar:[64,106]},pr:[['bar',20,8,80,0]]},
-  pullNeg: {a:{h:[60,10],sl:[47,24],sr:[73,24],el:[33,26],er:[87,26],wl:[34,8],wr:[86,8],pl:[53,59],pr:[67,59],kl:[54,80],kr:[66,80],al:[56,94],ar:[64,94]},b:{h:[60,25],sl:[47,39],sr:[73,39],el:[40,24],er:[80,24],pl:[53,74],pr:[67,74],kl:[54,94],kr:[66,94],al:[56,106],ar:[64,106]},pr:[['bar',20,8,80,0]],ar:['h'],ag:48},
+  hang: {a:{h:[60,26],sl:[47,40],sr:[73,40],el:[41,23],er:[79,23],wl:[38,8],wr:[82,8],pl:[53,75],pr:[67,75],kl:[54,94],kr:[66,94],al:[56,106],ar:[64,106]},pr:[['bar',20,8,80,0]],back:1},
+  pullNeg: {a:{h:[60,10],sl:[47,24],sr:[73,24],el:[33,26],er:[87,26],wl:[34,8],wr:[86,8],pl:[53,59],pr:[67,59],kl:[54,80],kr:[66,80],al:[56,94],ar:[64,94]},b:{h:[60,25],sl:[47,39],sr:[73,39],el:[40,24],er:[80,24],pl:[53,74],pr:[67,74],kl:[54,94],kr:[66,94],al:[56,106],ar:[64,106]},pr:[['bar',20,8,80,0]],ar:['h'],ag:48,back:1},
   invRow: {a:{h:[16,83],s:[28,88],p:[63,97],e:[36,73],w:[34,56],k:[87,98],a:[109,105],t:[112,96]},b:{h:[18,62],s:[30,67],p:[64,80],e:[47,67],k:[87,93]},pr:[['ring',34,54,3],['post',10,54,0,57],['bar',10,54,21,0]]},
-  pulldown: {a:{h:[60,13],sl:[48,27],sr:[72,27],el:[38,17],er:[82,17],wl:[28,6],wr:[92,6],pl:[52,66],pr:[68,66],kl:[47,84],kr:[73,84],al:[47,108],ar:[73,108]},b:{el:[35,39],er:[85,39],wl:[30,23],wr:[90,23]},pr:[['seat',38,74,44,6],['pulley',60,5]],g:'lat',c:[60,5]},
-  pulldownMach: {a:{h:[60,13],sl:[48,27],sr:[72,27],el:[38,17],er:[82,17],wl:[28,6],wr:[92,6],pl:[52,66],pr:[68,66],kl:[47,84],kr:[73,84],al:[47,108],ar:[73,108]},b:{el:[35,39],er:[85,39],wl:[30,23],wr:[90,23]},pr:[['path','M16 111 V-10 H104 V111'],['seat',38,74,44,6]],g:'handle',rig:[[46,-10,'wl'],[74,-10,'wr']],z:.88},
+  pulldown: {a:{h:[60,13],sl:[48,27],sr:[72,27],el:[38,17],er:[82,17],wl:[28,6],wr:[92,6],pl:[52,66],pr:[68,66],kl:[47,84],kr:[73,84],al:[47,108],ar:[73,108]},b:{el:[35,39],er:[85,39],wl:[30,23],wr:[90,23]},pr:[['seat',38,74,44,6],['pulley',60,5]],g:'lat',c:[60,5],back:1},
+  pulldownMach: {a:{h:[60,13],sl:[48,27],sr:[72,27],el:[38,17],er:[82,17],wl:[28,6],wr:[92,6],pl:[52,66],pr:[68,66],kl:[47,84],kr:[73,84],al:[47,108],ar:[73,108]},b:{el:[35,39],er:[85,39],wl:[30,23],wr:[90,23]},pr:[['path','M16 111 V-10 H104 V111'],['seat',38,74,44,6]],g:'handle',rig:[[46,-10,'wl'],[74,-10,'wr']],z:.88,back:1},
   pulldownV: {a:{h:[51,27],s:[49,40],p:[44,76],e:[62,30],w:[66,13],k:[66,86],a:[70,109],t:[80,110]},b:{h:[34,28],s:[37,41],e:[42,57],w:[57,49]},pr:[['pad',30,84,58,84],['post',44,86,0,25],['pulley',70,3],['roll',60,66,4]],g:'handle',c:[70,3]},
   straightPd: {a:{h:[64,19],s:[59,31],p:[46,64],e:[75,24],w:[88,13],k:[54,87],a:[48,109],t:[58,110]},b:{e:[61,48],w:[65,64]},pr:[['pulley',104,4]],g:'handle',c:[104,4]},
   rowBar: {a:{h:[85,37],s:[73,42],p:[42,60],e:[73,59],w:[73,76],k:[46,85],a:[50,109],t:[60,110]},b:{e:[56,43],w:[60,60]},g:'eq'},
@@ -320,7 +320,7 @@ const POSE = {
   flutter: {a:{h:[15,102],s:[28,104],p:[64,104],k:[86.5,94],a:[108,87],t:[114,79],k2:[88,102],a2:[111,102],t2:[117,95],e:[44,108],w:[61,108]},b:{k:[88,102],a:[111,102],t:[117,95],k2:[86.5,94],a2:[108,87],t2:[114,79]}},
   sidePlankHip: {a:{h:[16,76],s:[28,81],p:[59,103],e:[28,107],w:[43,109],k:[83,106],a:[106,107],t:[112,100],e2:[30,64],w2:[31,47]},b:{p:[61,92],k:[84,100]},nn:1},
   shoulderTap: {a:{h:[18,69],s:[29,75],p:[64,88],e:[30,92],w:[30,109],k:[87,96],a:[109,103],t:[114,108],e2:[35,92],w2:[36,109]},b:{e:[45,83],w:[35,70]},ag:20},
-  pullBand: {a:{h:[60,25],sl:[47,39],sr:[73,39],el:[40,24],er:[80,24],wl:[34,8],wr:[86,8],pl:[53,74],pr:[67,74],kl:[54,94],kr:[66,94],al:[56,106],ar:[64,106]},b:{h:[60,10],sl:[47,24],sr:[73,24],el:[33,26],er:[87,26],pl:[53,59],pr:[67,59],kl:[54,80],kr:[66,80],al:[56,94],ar:[64,94]},pr:[['bar',20,8,80,0]],g:'footband',ar:['h'],ag:48},
+  pullBand: {a:{h:[60,25],sl:[47,39],sr:[73,39],el:[40,24],er:[80,24],wl:[34,8],wr:[86,8],pl:[53,74],pr:[67,74],kl:[54,94],kr:[66,94],al:[56,106],ar:[64,106]},b:{h:[60,10],sl:[47,24],sr:[73,24],el:[33,26],er:[87,26],pl:[53,59],pr:[67,59],kl:[54,80],kr:[66,80],al:[56,94],ar:[64,94]},pr:[['bar',20,8,80,0]],g:'footband',ar:['h'],ag:48,back:1},
   kneeSqueeze: {a:{h:[60,13],sl:[48,27],sr:[72,27],el:[43,44],er:[77,44],wl:[47,60],wr:[73,60],pl:[52,66],pr:[68,66],kl:[44,84],kr:[76,84],al:[48,108],ar:[72,108]},b:{kl:[48,84],kr:[72,84]},pr:[['seat',38,74,44,6],['post',41,80,0,31],['post',79,80,0,31]],g:'kball'},
   rowBag: {a:{h:[85,37],s:[73,42],p:[42,60],e:[73,59],w:[73,74],k:[46,85],a:[50,109],t:[60,110]},b:{e:[56,43],w:[62,58]},g:'bag',ag:24},
   slideCurl: {a:{h:[13,107],s:[26,104],p:[60,92],k:[83,97],a:[104,108],t:[106,98],e:[42,108],w:[59,108]},b:{h:[15,107],s:[27,104],p:[58,85],k:[82,85],a:[80,108],t:[90,109],e:[43,108],w:[60,108]},g:'towelfoot'},
@@ -350,16 +350,16 @@ const POSE_NOTE = {
 const VIEW_NOTE = { flyLie: ['Вид от головы', 'Seen from the head'], flyFloor: ['Вид от головы', 'Seen from the head'], squeeze: ['Вид от головы', 'Seen from the head'], pallof: ['Вид сверху', 'Seen from above'], twist: ['Сидя, вид спереди', 'Seated, front view'] };
 /* Второй вид того же движения: в крупном окне встаёт под первым. Нужен там, где один вид скрывает главное: хват, локти, стопы или наклон.
    Поза (или упражнение, если поза у них общая) → [вид первой, вторая поза, её вид] */
-const VIEW_NAME = { side: ['Вид сбоку', 'Side view'], front: ['Вид спереди', 'Front view'], head: ['Вид от головы', 'Seen from the head'], top: ['Вид сверху', 'Seen from above'] };
+const VIEW_NAME = { side: ['Вид сбоку', 'Side view'], front: ['Вид спереди', 'Front view'], head: ['Вид от головы', 'Seen from the head'], top: ['Вид сверху', 'Seen from above'], back: ['Вид со спины', 'Back view'] };
 const POSE_VIEW2 = {
   "Diamond push-ups": ['side', 'pushNarrowFront', 'front'],
   bench: ['side', 'benchHead', 'head'], benchSmith: ['side', 'benchSmithHead', 'head'], benchClose: ['side', 'benchCloseHead', 'head'], incline: ['side', 'inclineHead', 'head'],
   inclineSmith: ['side', 'inclineSmithHead', 'head'], decline: ['side', 'declineHead', 'head'], floorPress: ['side', 'floorHead', 'head'], skull: ['side', 'skullHead', 'head'],
   flyInc: ['side', 'flyIncHead', 'head'], flyLie: ['head', 'flyLieSide', 'side'], flyFloor: ['head', 'flyFloorSide', 'side'], squeeze: ['head', 'squeezeSide', 'side'],
-  pecdeck: ['front', 'pecdeckTop', 'top'], revPec: ['front', 'revPecTop', 'top'], flySeat: ['front', 'flySeatTop', 'top'], revCross: ['front', 'revCrossTop', 'top'],
+  pecdeck: ['front', 'pecdeckTop', 'top'], revPec: ['back', 'revPecTop', 'top'], flySeat: ['front', 'flySeatTop', 'top'], revCross: ['back', 'revCrossTop', 'top'],
   bandApart: ['front', 'bandTop', 'top'], extRot: ['front', 'extRotTop', 'top'], facePull: ['side', 'facePullTop', 'top'], crossover: ['front', 'crossSide', 'side'],
-  flyLow: ['front', 'flyLowSide', 'side'], pushUp: ['side', 'pushFront', 'front'], pushKnee: ['side', 'pushFront', 'front'], pullup: ['front', 'chin', 'side'],
-  chin: ['side', 'chinFront', 'front'], neutral: ['side', 'neutralFront', 'front'], pulldown: ['front', 'pulldownV', 'side'], pulldownV: ['side', 'pulldownNarrow', 'front'],
+  flyLow: ['front', 'flyLowSide', 'side'], pushUp: ['side', 'pushFront', 'front'], pushKnee: ['side', 'pushFront', 'front'], pullup: ['back', 'chin', 'side'],
+  chin: ['side', 'chinFront', 'back'], neutral: ['side', 'neutralFront', 'back'], pulldown: ['back', 'pulldownV', 'side'], pulldownV: ['side', 'pulldownNarrow', 'back'],
   ohp: ['front', 'ohpSide', 'side'], pushPress: ['side', 'ohp', 'front'], ohpDb: ['front', 'ohpSeatSide', 'side'], ohpArnold: ['front', 'ohpArnoldSide', 'side'],
   ohpSmith: ['front', 'ohpSmithSide', 'side'], ohpMach: ['front', 'ohpMachSide', 'side'], rearDelt: ['front', 'rearDeltSide', 'side'], rearDeltStand: ['front', 'rearDeltStandSide', 'side'],
   squat: ['side', 'squatView', 'front'], squatSmith: ['side', 'squatSmithView', 'front'], squatBox: ['side', 'squatBoxView', 'front'], squatFront: ['side', 'squatFrontView', 'front'],
@@ -418,7 +418,7 @@ function ExPose({ lib, size = 120, label, only = '' }) {
   const key = lib && (lib.pose || POSE_OF[lib.name]);
   const P = key && POSE[key];
   if (!P) return null;
-  const fg = 'var(--text-primary)', mut = 'var(--text-muted)', acc = 'var(--accent)';
+  const mut = 'var(--text-muted)', acc = 'var(--accent)', tool = 'var(--text-primary)';
   const front = !!P.a.sl;
   const ln = (k, a, b, w, c, o, dash) => a && b ? <line key={k} x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} stroke={c} strokeWidth={w} strokeLinecap="round" opacity={o} strokeDasharray={dash} /> : null;
   const ring = (k, x, y, r, c, w) => <circle key={k} cx={x} cy={y} r={r} fill="none" stroke={c} strokeWidth={w} />;
@@ -472,142 +472,80 @@ function ExPose({ lib, size = 120, label, only = '' }) {
     if (P.lvs) out.push(ln('ls', P.lvs, q.s, 2, mut));
     if (P.lvj) out.push(ln('lj', q[P.lvj], q.w, 2, mut), ring('lr', q[P.lvj][0], q[P.lvj][1], 5, mut, 2));
     if (P.bp) { const u = unit(q.p, q.s), n = [u[1], -u[0]], s = n[0] < 0 ? 1 : -1, d = [n[0] * 9 * s, n[1] * 9 * s]; out.push(ln('bp', [q.p[0] + d[0], q.p[1] + d[1]], [q.s[0] + d[0] + u[0] * 6, q.s[1] + d[1] + u[1] * 6], 4, mut)); }
-    if (P.kp) { const y = q.k[1] + 6; out.push(ln('kp', [q.k[0] - 24, y], [q.k[0] + 8, y], 4, acc), ln('kl', [q.k[0] + 8, y], [P.kp, y], 2, mut)); }
-    if (P.roll) out.push(ring('ro', ...rollAt(q), 4, acc, 2.5));
-    if (P.lm) { const u = unit(P.lm, q.w), side = P.lm[0] < 60 ? 13 : -15, m = [q.w[0] + u[0] * side, q.w[1] + u[1] * side]; out.push(ln('lm', P.lm, side > 0 ? m : q.w, 2.5, acc), ring('lp', m[0], m[1], 8, acc, 3)); return out; }
+    if (P.kp) { const y = q.k[1] + 6; out.push(ln('kp', [q.k[0] - 24, y], [q.k[0] + 8, y], 4, tool), ln('kl', [q.k[0] + 8, y], [P.kp, y], 2, mut)); }
+    if (P.roll) out.push(ring('ro', ...rollAt(q), 4, tool, 2.5));
+    if (P.lm) { const u = unit(P.lm, q.w), side = P.lm[0] < 60 ? 13 : -15, m = [q.w[0] + u[0] * side, q.w[1] + u[1] * side]; out.push(ln('lm', P.lm, side > 0 ? m : q.w, 2.5, tool), ring('lp', m[0], m[1], 8, tool, 3)); return out; }
     const g = gkey; if (!g) return out;
     if (g === 'wbb' || g === 'wdb' || g === 'whand') {
       const c = [q.n[0] + q.o[0], q.n[1] + q.o[1]];
-      if (g === 'whand') out.push(<circle key="wh" cx={c[0]} cy={c[1]} r="2.8" fill={acc} />);
-      else out.push(ring('wr', c[0], c[1], g === 'wbb' ? 7.5 : 4.5, acc, g === 'wbb' ? 2.5 : 3), <circle key="wd" cx={c[0]} cy={c[1]} r="1.6" fill={acc} />);
+      if (g === 'whand') out.push(<circle key="wh" cx={c[0]} cy={c[1]} r="2.8" fill={tool} />);
+      else out.push(ring('wr', c[0], c[1], g === 'wbb' ? 7.5 : 4.5, tool, g === 'wbb' ? 2.5 : 3), <circle key="wd" cx={c[0]} cy={c[1]} r="1.6" fill={tool} />);
       return out;
     }
-    if (g === 'roller') { const x = q.w[0] + 4; out.push(<circle key="rr" cx={x} cy={q.w[1]} r="4" fill={acc} />, ln('rl', [x + 3, q.w[1]], [x + 3, q.y], 1.6, mut, 1, '3 3'), ln('rw', [x - 5, q.y], [x + 11, q.y], 7, acc)); return out; }
-    if (g === 'gripper') { const u = unit(q.e, q.w), n = [u[1], -u[0]], b = [q.w[0] + u[0] * 5, q.w[1] + u[1] * 5], end = s => [b[0] - n[0] * 5 + u[0] * s * q.v, b[1] - n[1] * 5 + u[1] * s * q.v]; out.push(ring('gs', b[0] + n[0] * 14, b[1] + n[1] * 14, 2.6, mut, 1.8), ln('g1', [b[0] + n[0] * 12, b[1] + n[1] * 12], end(-1), 3, acc), ln('g2', [b[0] + n[0] * 12, b[1] + n[1] * 12], end(1), 3, acc)); return out; }
-    if (g === 'fingers') { const u = unit(q.e, q.w), n = [u[1], -u[0]], p = s => [q.w[0] + u[0] * 14 + n[0] * s * q.v, q.w[1] + u[1] * 14 + n[1] * s * q.v]; [-1, -.35, .35, 1].forEach((s, i) => out.push(ln('f' + i, q.w, p(s), 2.4, fg))); const m = [q.w[0] + u[0] * 10, q.w[1] + u[1] * 10], a = Math.atan2(u[1], u[0]) * 180 / Math.PI; out.push(<ellipse key="fb" cx={m[0]} cy={m[1]} rx="2.4" ry={q.v * .8 + 2} transform={`rotate(${a} ${m[0]} ${m[1]})`} fill="none" stroke={acc} strokeWidth="2" />); return out; }
-    if (g === 'dbrot') { const t = q.v * Math.PI / 180, dx = Math.sin(t) * 9, dy = -Math.cos(t) * 9, [x, y] = q.wr, px = dy / 9 * 4, py = -dx / 9 * 4; out.push(ln('dr', [x - dx, y - dy], [x + dx, y + dy], 2.6, acc), ln('d1', [x - dx - px, y - dy - py], [x - dx + px, y - dy + py], 4.5, acc), ln('d2', [x + dx - px, y + dy - py], [x + dx + px, y + dy + py], 4.5, acc)); return out; }
-    if (g === 'plates') { hands.forEach((h, i) => out.push(ring('pl' + i, h[0], h[1] + 11, 9, acc, 3), <circle key={'pc' + i} cx={h[0]} cy={h[1] + 11} r="2" fill={acc} />)); return out; }
-    if (g === 'books') { hands.forEach((h, i) => out.push(<rect key={'bk' + i} x={h[0] - 5} y={h[1] + 1} width="10" height="16" rx="1.5" fill={acc} />)); return out; }
-    if (g === 'towel') { out.push(ln('tw', q.wl, q.wr, 6, acc), ln('t1', [q.wl[0] - 7, q.wl[1] + 2], q.wl, 5, acc), ln('t2', q.wr, [q.wr[0] + 7, q.wr[1] + 2], 5, acc)); return out; }
-    if (g === 'towels') { hands.forEach((h, i) => out.push(ln('ts' + i, [h[0], -12], [h[0], h[1] + 7], 5, acc))); return out; }
+    if (g === 'roller') { const x = q.w[0] + 4; out.push(<circle key="rr" cx={x} cy={q.w[1]} r="4" fill={tool} />, ln('rl', [x + 3, q.w[1]], [x + 3, q.y], 1.6, mut, 1, '3 3'), ln('rw', [x - 5, q.y], [x + 11, q.y], 7, tool)); return out; }
+    if (g === 'gripper') { const u = unit(q.e, q.w), n = [u[1], -u[0]], b = [q.w[0] + u[0] * 5, q.w[1] + u[1] * 5], end = s => [b[0] - n[0] * 5 + u[0] * s * q.v, b[1] - n[1] * 5 + u[1] * s * q.v]; out.push(ring('gs', b[0] + n[0] * 14, b[1] + n[1] * 14, 2.6, mut, 1.8), ln('g1', [b[0] + n[0] * 12, b[1] + n[1] * 12], end(-1), 3, tool), ln('g2', [b[0] + n[0] * 12, b[1] + n[1] * 12], end(1), 3, tool)); return out; }
+    if (g === 'fingers') { const u = unit(q.e, q.w), n = [u[1], -u[0]], p = s => [q.w[0] + u[0] * 14 + n[0] * s * q.v, q.w[1] + u[1] * 14 + n[1] * s * q.v]; [-1, -.35, .35, 1].forEach((s, i) => out.push(ln('f' + i, q.w, p(s), 2.4, 'var(--fig-line)'))); const m = [q.w[0] + u[0] * 10, q.w[1] + u[1] * 10], a = Math.atan2(u[1], u[0]) * 180 / Math.PI; out.push(<ellipse key="fb" cx={m[0]} cy={m[1]} rx="2.4" ry={q.v * .8 + 2} transform={`rotate(${a} ${m[0]} ${m[1]})`} fill="none" stroke={tool} strokeWidth="2" />); return out; }
+    if (g === 'dbrot') { const t = q.v * Math.PI / 180, dx = Math.sin(t) * 9, dy = -Math.cos(t) * 9, [x, y] = q.wr, px = dy / 9 * 4, py = -dx / 9 * 4; out.push(ln('dr', [x - dx, y - dy], [x + dx, y + dy], 2.6, tool), ln('d1', [x - dx - px, y - dy - py], [x - dx + px, y - dy + py], 4.5, tool), ln('d2', [x + dx - px, y + dy - py], [x + dx + px, y + dy + py], 4.5, tool)); return out; }
+    if (g === 'plates') { hands.forEach((h, i) => out.push(ring('pl' + i, h[0], h[1] + 11, 9, tool, 3), <circle key={'pc' + i} cx={h[0]} cy={h[1] + 11} r="2" fill={tool} />)); return out; }
+    if (g === 'books') { hands.forEach((h, i) => out.push(<rect key={'bk' + i} x={h[0] - 5} y={h[1] + 1} width="10" height="16" rx="1.5" fill={tool} />)); return out; }
+    if (g === 'towel') { out.push(ln('tw', q.wl, q.wr, 6, tool), ln('t1', [q.wl[0] - 7, q.wl[1] + 2], q.wl, 5, tool), ln('t2', q.wr, [q.wr[0] + 7, q.wr[1] + 2], 5, tool)); return out; }
+    if (g === 'towels') { hands.forEach((h, i) => out.push(ln('ts' + i, [h[0], -12], [h[0], h[1] + 7], 5, tool))); return out; }
     if (g === 'bbf') {
       const y = q.wl[1], a = q.wl[0], b = q.wr[0];
-      out.push(ln('bb', [a - 14, y], [b + 14, y], 3, acc), ln('p1', [a - 14, y - 7], [a - 14, y + 7], 4, acc), ln('p2', [b + 14, y - 7], [b + 14, y + 7], 4, acc));
+      out.push(ln('bb', [a - 14, y], [b + 14, y], 3, tool), ln('p1', [a - 14, y - 7], [a - 14, y + 7], 4, tool), ln('p2', [b + 14, y - 7], [b + 14, y + 7], 4, tool));
       return out;
     }
     if (g === 'smf') {
       const y = q.wl[1];
-      out.push(ln('bb', [6, y], [114, y], 3, acc));
+      out.push(ln('bb', [6, y], [114, y], 3, tool));
       [20, 100].forEach(x => out.push(<rect key={'s' + x} x={x - 3} y={y - 5} width="6" height="10" rx="1.5" fill={mut} />));
-      [8, 112].forEach(x => out.push(ln('p' + x, [x, y - 8], [x, y + 8], 4.5, acc)));
+      [8, 112].forEach(x => out.push(ln('p' + x, [x, y - 8], [x, y + 8], 4.5, tool)));
       return out;
     }
-    if (g === 'lat') { out.push(ln('lb', [q.wl[0] - 5, q.wl[1]], [q.wr[0] + 5, q.wr[1]], 3, acc)); return out; }
-    if (g === 'band') { out.push(ln('bd', q.wl, q.wr, 2.5, acc)); return out; }
-    if (g === 'palm') { const m = mid(q.wl, q.wr); out.push(<circle key="pm" cx={m[0]} cy={m[1]} r="4" fill={acc} />); return out; }
-    if (g === 'ankle') { out.push(ring('an', q.a2[0], q.a2[1], 5, acc, 2.5)); return out; }
-    if (g === 'epad') { [[q.sl, q.el, -1], [q.sr, q.er, 1]].forEach(([s, e, d], i) => { const u = unit(s, e), n = [u[1] * d, -u[0] * d]; out.push(ln('ep' + i, [e[0] + n[0] * 6 - u[0] * 8, e[1] + n[1] * 6 - u[1] * 8], [e[0] + n[0] * 6 + u[0] * 2, e[1] + n[1] * 6 + u[1] * 2], 4, acc)); }); return out; }
-    if (g === 'kneepads') { out.push(ring('k0', q.kl[0] - 8, q.kl[1], 4.5, acc, 2.5), ring('k1', q.kr[0] + 8, q.kr[1], 4.5, acc, 2.5)); return out; }
-    if (g === 'kneepadsin') { out.push(ring('k0', q.kl[0] + 8, q.kl[1], 4.5, acc, 2.5), ring('k1', q.kr[0] - 8, q.kr[1], 4.5, acc, 2.5)); return out; }
-    if (g === 'kneeband') { out.push(ln('kb', q.kl, q.kr, 3, acc)); return out; }
-    if (g === 'kball') { const m = mid(q.kl, q.kr); out.push(ring('kb', m[0], m[1], (q.kr[0] - q.kl[0]) / 2 - 5, acc, 3)); return out; }
-    if (g === 'dbmid') { const m = mid(q.wl, q.wr), y = m[1] + 9; out.push(ln('dm', [m[0], y - 7], [m[0], y + 7], 3, acc), ln('d1', [m[0] - 5, y - 7], [m[0] + 5, y - 7], 5, acc), ln('d2', [m[0] - 5, y + 7], [m[0] + 5, y + 7], 5, acc)); return out; }
-    if (g === 'footband') { const m = mid(q.al, q.ar); out.push(ln('b1', [57, 8], [m[0] - 6, m[1] + 4], 2, acc), ln('b2', [63, 8], [m[0] + 6, m[1] + 4], 2, acc), ln('b3', [m[0] - 6, m[1] + 4], [m[0] + 6, m[1] + 4], 2, acc)); return out; }
-    if (g === 'ball') { out.push(ring('bl', q.a[0], q.a[1] + 15, 12, acc, 3)); return out; }
-    if (g === 'towelfoot') { out.push(ln('tf', [q.a[0] - 10, 112], [q.a[0] + 10, 112], 4, acc)); return out; }
-    if (g === 'bag') { out.push(<rect key="bg" x={q.w[0] - 9} y={q.w[1] + 1} width="18" height="20" rx="5" fill={acc} />); return out; }
-    if (g === 'hpad') { out.push(ln('hp', [q.p[0] - 7, q.p[1] - 9], [q.p[0] + 7, q.p[1] - 9], 6, acc), ln('hl', [14, 30], [q.p[0], q.p[1] - 11], 2, mut)); return out; }
-    if (g === 'kpad') { out.push(ln('kd', [q.k[0] - 14, q.k[1] - 7], [q.k[0] + 3, q.k[1] - 7], 4.5, acc)); return out; }
-    if (g === 'shpad') { out.push(ln('sp', [q.s[0] - 7, q.s[1] - 7], [q.s[0] + 9, q.s[1] - 7], 4.5, acc)); return out; }
-    if (g === 'belt') { const x = q.p[0], y = q.p[1]; out.push(ln('b1', [x - 6, y - 5], [x + 6, y - 5], 3, acc), ln('b2', [x + 3, y], [x + 3, y + 21], 2, acc), ln('b3', [x - 6, y + 21], [x + 12, y + 21], 5, acc)); return out; }
+    if (g === 'lat') { out.push(ln('lb', [q.wl[0] - 5, q.wl[1]], [q.wr[0] + 5, q.wr[1]], 3, tool)); return out; }
+    if (g === 'band') { out.push(ln('bd', q.wl, q.wr, 2.5, tool)); return out; }
+    if (g === 'palm') { const m = mid(q.wl, q.wr); out.push(<circle key="pm" cx={m[0]} cy={m[1]} r="4" fill={tool} />); return out; }
+    if (g === 'ankle') { out.push(ring('an', q.a2[0], q.a2[1], 5, tool, 2.5)); return out; }
+    if (g === 'epad') { [[q.sl, q.el, -1], [q.sr, q.er, 1]].forEach(([s, e, d], i) => { const u = unit(s, e), n = [u[1] * d, -u[0] * d]; out.push(ln('ep' + i, [e[0] + n[0] * 6 - u[0] * 8, e[1] + n[1] * 6 - u[1] * 8], [e[0] + n[0] * 6 + u[0] * 2, e[1] + n[1] * 6 + u[1] * 2], 4, tool)); }); return out; }
+    if (g === 'kneepads') { out.push(ring('k0', q.kl[0] - 8, q.kl[1], 4.5, tool, 2.5), ring('k1', q.kr[0] + 8, q.kr[1], 4.5, tool, 2.5)); return out; }
+    if (g === 'kneepadsin') { out.push(ring('k0', q.kl[0] + 8, q.kl[1], 4.5, tool, 2.5), ring('k1', q.kr[0] - 8, q.kr[1], 4.5, tool, 2.5)); return out; }
+    if (g === 'kneeband') { out.push(ln('kb', q.kl, q.kr, 3, tool)); return out; }
+    if (g === 'kball') { const m = mid(q.kl, q.kr); out.push(ring('kb', m[0], m[1], (q.kr[0] - q.kl[0]) / 2 - 5, tool, 3)); return out; }
+    if (g === 'dbmid') { const m = mid(q.wl, q.wr), y = m[1] + 9; out.push(ln('dm', [m[0], y - 7], [m[0], y + 7], 3, tool), ln('d1', [m[0] - 5, y - 7], [m[0] + 5, y - 7], 5, tool), ln('d2', [m[0] - 5, y + 7], [m[0] + 5, y + 7], 5, tool)); return out; }
+    if (g === 'footband') { const m = mid(q.al, q.ar); out.push(ln('b1', [57, 8], [m[0] - 6, m[1] + 4], 2, tool), ln('b2', [63, 8], [m[0] + 6, m[1] + 4], 2, tool), ln('b3', [m[0] - 6, m[1] + 4], [m[0] + 6, m[1] + 4], 2, tool)); return out; }
+    if (g === 'ball') { out.push(ring('bl', q.a[0], q.a[1] + 15, 12, tool, 3)); return out; }
+    if (g === 'towelfoot') { out.push(ln('tf', [q.a[0] - 10, 112], [q.a[0] + 10, 112], 4, tool)); return out; }
+    if (g === 'bag') { out.push(<rect key="bg" x={q.w[0] - 9} y={q.w[1] + 1} width="18" height="20" rx="5" fill={tool} />); return out; }
+    if (g === 'hpad') { out.push(ln('hp', [q.p[0] - 7, q.p[1] - 9], [q.p[0] + 7, q.p[1] - 9], 6, tool), ln('hl', [14, 30], [q.p[0], q.p[1] - 11], 2, mut)); return out; }
+    if (g === 'kpad') { out.push(ln('kd', [q.k[0] - 14, q.k[1] - 7], [q.k[0] + 3, q.k[1] - 7], 4.5, tool)); return out; }
+    if (g === 'shpad') { out.push(ln('sp', [q.s[0] - 7, q.s[1] - 7], [q.s[0] + 9, q.s[1] - 7], 4.5, tool)); return out; }
+    if (g === 'belt') { const x = q.p[0], y = q.p[1]; out.push(ln('b1', [x - 6, y - 5], [x + 6, y - 5], 3, tool), ln('b2', [x + 3, y], [x + 3, y + 21], 2, tool), ln('b3', [x - 6, y + 21], [x + 12, y + 21], 5, tool)); return out; }
     if (g === 'sled' || g === 'sledt') {
       const u = unit(q.k, q.a), n = [u[1], -u[0]], c = g === 'sledt' ? q.t : mid(q.a, q.t), m = [c[0] + u[0] * 5, c[1] + u[1] * 5];
-      out.push(ln('sl', [m[0] - n[0] * 15, m[1] - n[1] * 15], [m[0] + n[0] * 15, m[1] + n[1] * 15], 4, acc)); return out;
+      out.push(ln('sl', [m[0] - n[0] * 15, m[1] - n[1] * 15], [m[0] + n[0] * 15, m[1] + n[1] * 15], 4, tool)); return out;
     }
     /* гиря: дужка в кулаке, шар висит под ней; у плеча и над головой он лежит на предплечье (kb — куда смещён шар) */
-    const bell = (k, x, y, [dx, dy], c = acc) => <g key={k}>{ring('r', x + dx * .3, y + dy * .3, 3.6, c, 2.2)}<circle cx={x + dx} cy={y + dy} r="6.5" fill={c} /></g>;
+    const bell = (k, x, y, [dx, dy], c = tool) => <g key={k}>{ring('r', x + dx * .3, y + dy * .3, 3.6, c, 2.2)}<circle cx={x + dx} cy={y + dy} r="6.5" fill={c} /></g>;
     if (g === 'kbmid') { const m = mid(q.wl, q.wr); out.push(bell('km', m[0], m[1], [0, 8])); return out; }
-    if (g === 'mball') { out.push(<circle key="mb" cx={q.w[0] + 2} cy={q.w[1] + 4} r="9" fill={acc} />); return out; }
-    if (P.far && q.w2) out.push(<g key="far" opacity="0.5">{g === 'kettle' ? bell('f', q.w2[0], q.w2[1], [0, 9]) : [ln('f0', [q.w2[0] - 6, q.w2[1]], [q.w2[0] + 6, q.w2[1]], 2.5, acc), ln('f1', [q.w2[0] - 6, q.w2[1] - 3], [q.w2[0] - 6, q.w2[1] + 3], 4, acc), ln('f2', [q.w2[0] + 6, q.w2[1] - 3], [q.w2[0] + 6, q.w2[1] + 3], 4, acc)]}</g>);
+    if (g === 'mball') { out.push(<circle key="mb" cx={q.w[0] + 2} cy={q.w[1] + 4} r="9" fill={tool} />); return out; }
+    if (P.far && q.w2) out.push(<g key="far" opacity="0.5">{g === 'kettle' ? bell('f', q.w2[0], q.w2[1], [0, 9]) : [ln('f0', [q.w2[0] - 6, q.w2[1]], [q.w2[0] + 6, q.w2[1]], 2.5, tool), ln('f1', [q.w2[0] - 6, q.w2[1] - 3], [q.w2[0] - 6, q.w2[1] + 3], 4, tool), ln('f2', [q.w2[0] + 6, q.w2[1] - 3], [q.w2[0] + 6, q.w2[1] + 3], 4, tool)]}</g>);
     hands.forEach((h, i) => {
       if (!h || ((g === 'handle1' || P.one) && i)) return;
       const x = h[0] + ox, y = h[1] + oy;
-      if (g === 'bb') out.push(ring(i, x, y, P.gr || 8, acc, 3), <circle key={'d' + i} cx={x} cy={y} r="1.8" fill={acc} />);
-      else if (g === 'db') out.push(ln(i, [x - 6, y], [x + 6, y], 2.5, acc), ln('a' + i, [x - 6, y - 3], [x - 6, y + 3], 4, acc), ln('b' + i, [x + 6, y - 3], [x + 6, y + 3], 4, acc));
-      else if (g === 'dbv') out.push(ln(i, [x, y - 6], [x, y + 6], 2.5, acc), ln('a' + i, [x - 3, y - 6], [x + 3, y - 6], 4, acc), ln('b' + i, [x - 3, y + 6], [x + 3, y + 6], 4, acc));
-      else if (g === 'trap') out.push(ln(i, [x - 20, y], [x + 20, y], 3, acc), ring('t' + i, x, y, 10, acc, 3));
+      if (g === 'bb') out.push(ring(i, x, y, P.gr || 8, tool, 3), <circle key={'d' + i} cx={x} cy={y} r="1.8" fill={tool} />);
+      else if (g === 'db') out.push(ln(i, [x - 6, y], [x + 6, y], 2.5, tool), ln('a' + i, [x - 6, y - 3], [x - 6, y + 3], 4, tool), ln('b' + i, [x + 6, y - 3], [x + 6, y + 3], 4, tool));
+      else if (g === 'dbv') out.push(ln(i, [x, y - 6], [x, y + 6], 2.5, tool), ln('a' + i, [x - 3, y - 6], [x + 3, y - 6], 4, tool), ln('b' + i, [x - 3, y + 6], [x + 3, y + 6], 4, tool));
+      else if (g === 'trap') out.push(ln(i, [x - 20, y], [x + 20, y], 3, tool), ring('t' + i, x, y, 10, tool, 3));
       else if (g === 'kb') { const u = unit(q.e, q.w); out.push(bell(i, x, y, [u[0] * 9, u[1] * 9])); }
       else if (g === 'kettle') out.push(bell(i, x, y, q.kb || P.kb || [0, 9]));
-      else if (g === 'rope') out.push(ln(i, [x, y - 6], [x, y + 6], 3.5, acc));
-      else if (g === 'vbar') out.push(ln(i, [x, y - 8], [x, y + 8], 3.5, acc));
-      else if (g === 'wheel') out.push(ring(i, x, y, 9, acc, 3), <circle key={'d' + i} cx={x} cy={y} r="2" fill={acc} />);
-      else out.push(<rect key={i} x={x - 4} y={y - 4} width="8" height="8" rx="2.5" fill={acc} />);
+      else if (g === 'rope') out.push(ln(i, [x, y - 6], [x, y + 6], 3.5, tool));
+      else if (g === 'vbar') out.push(ln(i, [x, y - 8], [x, y + 8], 3.5, tool));
+      else if (g === 'wheel') out.push(ring(i, x, y, 9, tool, 3), <circle key={'d' + i} cx={x} cy={y} r="2" fill={tool} />);
+      else out.push(<rect key={i} x={x - 4} y={y - 4} width="8" height="8" rx="2.5" fill={tool} />);
     });
     return out;
   };
-  /* Тело: у каждой части своя форма, а не линия одной толщины. Шорты, обувь и складки рисуются цветом карточки поверх, поэтому видны в обеих темах */
-  const cut = 'var(--bg-card)', num = v => Math.round(v * 10) / 10, pt = (o, u, n, along, side) => `${num(o[0] + u[0] * along + n[0] * side)} ${num(o[1] + u[1] * along + n[1] * side)}`;
-  /* часть тела от a до b: r0 и r1 — полутолщина у суставов, f и k — где она толще всего спереди и сзади (или с двух сторон) */
-  const limb = (a, b, r0, f, k, r1) => {
-    const u = unit(a, b), n = [-u[1], u[0]], d = Math.hypot(b[0] - a[0], b[1] - a[1]), at = (t, w) => pt(a, u, n, d * t, w);
-    return `M${at(0, r0)} C${at(.25, f * 1.12)} ${at(.5, f * 1.08)} ${at(1, r1)} A${r1} ${r1} 0 0 0 ${at(1, -r1)} C${at(.5, -k * 1.08)} ${at(.25, -k * 1.12)} ${at(0, -r0)} A${r0} ${r0} 0 0 0 ${at(0, r0)} Z`;
-  };
-  const face = P.a.s ? poseFace(P) : 1;
-  const body = q => {
-    let i = 0;
-    const fill = (d, c, o) => <path key={'b' + i++} d={d} fill={c || fg} opacity={o} />, edge = d => <path key={'b' + i++} d={d} fill={cut} stroke={cut} strokeWidth="2.6" strokeLinejoin="round" />;
-    const crease = (d, o = .55) => <path key={'b' + i++} d={d} fill="none" stroke={cut} strokeWidth="1.1" strokeLinecap="round" opacity={o} />;
-    const shorts = (...d) => <g key={'sh' + i++} opacity="0.38">{d.map(x => fill(x, cut))}</g>, thigh = (p, k) => limb(p, [p[0] + (k[0] - p[0]) * .5, p[1] + (k[1] - p[1]) * .5], 5.2, 5.5, 5.5, 5.1);
-    const side = q.f || face;
-    const S = (a, b, r0, f, k, r1) => side > 0 ? limb(a, b, r0, f, k, r1) : limb(a, b, r0, k, f, r1);
-    /* рука: плечо с дельтой, предплечье сужается к запястью, кулак; line отделяет её от корпуса */
-    const arm = (s, e, w, line, n) => {
-      if (!s || !e || !w) return null;
-      const up = limb(s, e, 3.7, 3.2, 3.2, 2.4), low = limb(e, w, 2.5, 3, 2.8, 1.9), u = unit(e, w), hand = [w[0] + u[0] * 1.2, w[1] + u[1] * 1.2], fist = limb([w[0] - u[0], w[1] - u[1]], n || hand, 2.4, 2.8, 2.8, 2.4);
-      return <g key={'a' + i++}>{line && [up, low, fist].map(edge)}{[up, low, fist].map(d => fill(d))}{crease(`M${pt(w, u, [-u[1], u[0]], -2.2, 2)} L${pt(w, u, [-u[1], u[0]], -2.2, -2)}`)}</g>;
-    };
-    if (P.top) return <g>
-      {fill(limb(q.sl, q.sr, 5.6, 6.6, 6.6, 5.6))}{arm(q.sl, q.el, q.wl, 1)}{arm(q.sr, q.er, q.wr, 1)}
-      <ellipse cx={q.h[0]} cy={q.h[1]} rx="7.4" ry="8.6" fill={fg} stroke={cut} strokeWidth="1.5" />
-    </g>;
-    /* голова с шеей; на виде сбоку нос показывает, куда человек смотрит */
-    const head = (h, neck, look) => {
-      const u = unit(h, neck), n = [u[1] * -look, u[0] * look], deg = num(Math.atan2(u[1], u[0]) * 180 / Math.PI - 90);
-      return <g key={'h' + i++}>{fill(limb(h, neck, 3.2, 3.1, 3.1, 4))}<ellipse cx={h[0]} cy={h[1]} rx={look ? 6.2 : 5.9} ry="7.3" transform={`rotate(${deg} ${h[0]} ${h[1]})`} fill={fg} />
-        {!!look && fill(`M${pt(h, u, n, -2.2, 5.4)} L${pt(h, u, n, 1.6, 8)} L${pt(h, u, n, 3, 5)} Z`)}</g>;
-    };
-    if (front) {
-      const [sl, sr, pl, pr] = [q.sl, q.sr, q.pl, q.pr], ms = mid(sl, sr), mp = mid(pl, pr), t = unit(ms, mp), x = unit(sl, sr), hx = unit(pl, pr), hang = Math.hypot(mp[0] - ms[0], mp[1] - ms[1]);
-      const L = (a, f, w) => pt([a[0] + (mp[0] - ms[0]) * f, a[1] + (mp[1] - ms[1]) * f], t, x, 0, w), wide = Math.hypot(sr[0] - sl[0], sr[1] - sl[1]) / 2, hip = Math.max(Math.hypot(pr[0] - pl[0], pr[1] - pl[1]) / 2 + 3.4, 8);
-      const torso = `M${pt(ms, t, x, -4.6, -3)} L${pt(ms, t, x, -4.6, 3)} Q${pt(sr, t, x, -3.4, -2)} ${pt(sr, t, x, -.5, 3)} C${L(ms, .32, wide + 2)} ${L(ms, .5, hip - 1)} ${L(ms, .68, hip - 1.6)} Q${L(ms, .9, hip - .6)} ${pt(mp, t, hx, 3, hip)} L${pt(mp, t, hx, 3, -hip)} Q${L(ms, .9, -hip + .6)} ${L(ms, .68, -hip + 1.6)} C${L(ms, .5, -hip + 1)} ${L(ms, .32, -wide - 2)} ${pt(sl, t, x, -.5, -3)} Q${pt(sl, t, x, -3.4, 2)} ${pt(ms, t, x, -4.6, -3)} Z`;
-      const leg = (p, k, a, out) => {
-        if (!p || !k || !a) return null;
-        const u = unit(k, a), foot = [a[0] + out * 2.6 + u[0] * 1.5, a[1] + 2 + u[1] * .5];
-        return <g key={'l' + i++}>{fill(limb(p, k, 4.6, 5, 5, 3.2))}{fill(limb(k, a, 3.2, 3.9, 3.9, 2.1))}{fill(limb(a, foot, 2.3, 2.9, 2.9, 2.6))}{crease(`M${num(k[0] - 1.8)} ${num(k[1] + 1.4)} q1.8 1.4 3.6 0`)}</g>;
-      };
-      return <g>
-        {head(q.h, ms, 0)}{leg(pl, q.kl, q.al, -1)}{leg(pr, q.kr, q.ar, 1)}{fill(torso)}
-        {hang > 22 && crease(`M${L(ms, .4, 0)} L${L(ms, .76, 0)} M${L(ms, .3, -wide * .8)} Q${L(ms, .46, -wide * .45)} ${L(ms, .38, 0)} Q${L(ms, .46, wide * .45)} ${L(ms, .3, wide * .8)}`, .4)}
-        {shorts(...[q.kl && thigh(pl, q.kl), q.kr && thigh(pr, q.kr), `M${L(ms, .84, -hip + .4)} L${L(ms, .84, hip - .4)} L${pt(mp, t, hx, 3, hip)} L${pt(mp, t, hx, 3, -hip)} Z`].filter(Boolean))}
-        {arm(sl, q.el, q.wl, 1)}{arm(sr, q.er, q.wr, 1)}
-      </g>;
-    }
-    const leg = (p, k, a, toe, far) => {
-      if (!p || !k || !a) return null;
-      const s = unit(k, a), t = P.nn ? [a[0] + s[0] * 3, a[1] + s[1] * 3] : toe;
-      const u = t && unit(a, t), heel = t && [a[0] - u[0] * 2.6, a[1] - u[1] * 2.6], shoe = t && limb(heel, t, 2.9, 2.9, 2.9, 2.1), m = unit(p, k), n = [m[1] * -side, m[0] * side];
-      return <g key={'l' + i++}>{fill(S(k, a, 3.3, 3.1, 4.7, 2.1))}{fill(S(p, k, 5, 5.4, 4.6, 3.4))}{far && shorts(thigh(p, k))}{shoe && fill(shoe)}{shoe && crease(`M${pt(a, u, [-u[1], u[0]], .4, 2.6)} L${pt(a, u, [-u[1], u[0]], .4, -2.6)}`, .7)}{crease(`M${pt(k, m, n, -2, 1.6)} Q${pt(k, m, n, 0, .2)} ${pt(k, m, n, 2, 1.6)}`)}</g>;
-    };
-    /* корпус сбоку: грудь спереди, поясница и ягодицы сзади */
-    const u = unit(q.s, q.p), n = [-u[1] * side, u[0] * side], d = Math.hypot(q.p[0] - q.s[0], q.p[1] - q.s[1]), T = (f, w) => pt(q.s, u, n, d * f, w);
-    const torso = `M${T(-.13, 1)} C${T(-.06, 5)} ${T(.12, 6.8)} ${T(.28, 6.8)} S${T(.6, 4.6)} ${T(.76, 5)} S${T(1.04, 5.4)} ${T(1.08, 3)} L${T(1.1, -4)} C${T(1, -7.6)} ${T(.86, -6.6)} ${T(.72, -4.2)} S${T(.36, -6.4)} ${T(.18, -6.4)} S${T(-.1, -4)} ${T(-.13, 1)} Z`;
-    return <g>
-      <g opacity="0.45">{arm(q.s, q.e2, q.w2)}{leg(q.p, q.k2, q.a2, q.t2, 1)}</g>
-      {head(q.h, q.s, P.nn ? 0 : side)}{leg(q.p, q.k, q.a, q.t)}{fill(torso)}{shorts(...[q.k && thigh(q.p, q.k), `M${T(.84, 5)} Q${T(1.04, 5.6)} ${T(1.08, 3)} L${T(1.1, -4)} Q${T(1, -7)} ${T(.84, -5.8)} Z`].filter(Boolean))}
-      {/* рука поверх корпуса отделена тонкой обводкой, чтобы её было видно */}
-      {arm(q.s, q.e, q.w, 1, q.n)}
-    </g>;
-  };
+  const face = P.a.s ? poseFace(P) : 1, mus = poseMuscles(lib, key), body = (q, ghost) => <PoseFigure P={P} q={q} mus={mus} ghost={ghost} />;
   /* гриф на спине лежит на трапеции за шеей, а не на лице: место считается от корпуса, кисти держат его там же */
   const onBack = q => {
     if (P.at !== 's' || P.g !== 'bb') return q;
@@ -615,15 +553,16 @@ function ExPose({ lib, size = 120, label, only = '' }) {
     return { ...q, w };
   };
   const A = onBack(P.a), B = P.b ? onBack({ ...P.a, ...P.b }) : null, now = only === 'a' ? A : B || A;
-  const arrow = ({ from, to, r, cw, dir: [x, y] }, i) => { const n = v => Math.round(v * 10) / 10, wing = d => `M${n(to[0])} ${n(to[1])} L${n(to[0] - x * 6 + y * 4.5 * d)} ${n(to[1] - y * 6 - x * 4.5 * d)}`; return <path key={'ar' + i} data-arrow="" d={`M${from.map(n).join(' ')} ${r ? `A ${n(r)} ${n(r)} 0 0 ${cw}` : 'L'} ${to.map(n).join(' ')} ${wing(1)} ${wing(-1)}`} fill="none" stroke={acc} strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />; };
+  const arrow = ({ from, to, r, cw, dir: [x, y] }, i) => { const n = v => Math.round(v * 10) / 10, wing = d => `M${n(to[0])} ${n(to[1])} L${n(to[0] - x * 6 + y * 4.5 * d)} ${n(to[1] - y * 6 - x * 4.5 * d)}`; const d = `M${from.map(n).join(' ')} ${r ? `A ${n(r)} ${n(r)} 0 0 ${cw}` : 'L'} ${to.map(n).join(' ')} ${wing(1)} ${wing(-1)}`; /* тёмная кайма отделяет стрелку от подсвеченной мышцы */
+    return <g key={'ar' + i}><path d={d} fill="none" stroke="var(--fig-hair)" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" opacity="0.85" /><path data-arrow="" d={d} fill="none" stroke={acc} strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" /></g>; };
   const note = size >= 90 && !only && poseNote(lib);
   const pic = (
     <svg width={size} height={size} viewBox={P.vb || '0 0 120 120'} role="img" aria-label={label || i18t("Exercise diagram")} style={{ display: 'block', maxWidth: '100%', height: 'auto' }}>
       {!P.nof && <line x1="4" y1="113" x2="116" y2="113" stroke={mut} strokeWidth="1.5" strokeLinecap="round" opacity="0.5" />}
       <g transform={P.z ? `translate(${60 - 60 * P.z} ${112 - 112 * P.z}) scale(${P.z})` : undefined}>
         {(P.pr || []).map(prop)}
-        {B && !only && <g opacity="0.28">{rig(A)}{body(A)}{gear(A)}</g>}
-        {rig(now)}{body(now)}{gear(now)}
+        {B && !only && <g><g opacity="0.3">{rig(A)}{gear(A)}</g>{body(A, true)}</g>}
+        {rig(now)}{P.back && gear(now)}{body(now)}{!P.back && gear(now)}
         {only !== 'b' && poseArrows(P, A, B, lib.eq).map(arrow)}
       </g>
     </svg>
