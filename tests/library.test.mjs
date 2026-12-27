@@ -75,3 +75,14 @@ test('второй вид в крупном окне: обе позы нарис
   }
   for (const [, en] of names.matchAll(/', '([^']+)'\]/g)) assert.ok(de[en], `нет перевода «${en}»`);
 });
+
+test('схема не спорит с советом: наклон корпуса и противоположные рука с ногой', () => {
+  const src = read('src/230-exercise-pictures.jsx'), of = part(src, 'const POSE_OF = {', '\n'), pose = n => of.split(`"${n}": '`)[1].split("'")[0];
+  const get = n => Function(`return {${src.split(`\n  ${n}: {`)[1].split('\n')[0].replace(/^/, `${n}: {`)}}`)()[n];
+  const lean = n => { const { s, p } = get(pose(n)).a; return s[0] - p[0]; };
+  assert.ok(lean('Dip machine press') >= 7, '«Брусья» в тренажёре: корпус наклонён вперёд');
+  assert.ok(Math.abs(lean('Triceps dip machine')) <= 3, 'разгибания на трицепс: корпус прямо');
+  const dog = get('birdDog'), bike = get('bicycle');
+  assert.ok(dog.b.w && dog.b.a2 && !dog.b.a, 'птица-собака: ближняя рука и дальняя нога');
+  assert.ok(bike.b.a[0] > bike.b.a2[0], 'велосипед: локоть тянется к дальнему колену');
+});
