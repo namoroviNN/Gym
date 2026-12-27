@@ -272,6 +272,7 @@ const POSE_NOTE = {
   "Incline dumbbell flyes": ['Скамья около 30°', 'Bench at about 30°'],
 };
 const VIEW_NOTE = { flyLie: ['Вид от головы', 'Seen from the head'], flyFloor: ['Вид от головы', 'Seen from the head'], squeeze: ['Вид от головы', 'Seen from the head'], pallof: ['Вид сверху', 'Seen from above'], twist: ['Сидя, вид спереди', 'Seated, front view'] };
+const poseNote = lib => POSE_NOTE[lib.pose ? '' : lib.name] || VIEW_NOTE[lib.pose || POSE_OF[lib.name]];
 /* Стрелка движения: от бледной фигуры к яркой, рядом со снарядом или с той частью тела, которая движется.
    Рука вокруг локтя или плеча и нога вокруг колена или таза идут по дуге, остальное — по прямой. ar: 0 в схеме убирает стрелку, ar: ['w'] задаёт точку */
 function poseArrows(P, A, B, eq) {
@@ -301,8 +302,8 @@ function poseArrows(P, A, B, eq) {
     return { from, to, dir: u };
   });
 }
-/* at — момент движения от 0 до 1: рисуем одну фигуру в промежуточной позе (src/231-pose-motion.jsx) */
-function ExPose({ lib, size = 120, label, at = null }) {
+/* only — нарисовать одну позу: 'a' начало (со стрелкой, куда двигаться) или 'b' конец; без него обе вместе */
+function ExPose({ lib, size = 120, label, only = '' }) {
   const key = lib && (lib.pose || POSE_OF[lib.name]);
   const P = key && POSE[key];
   if (!P) return null;
@@ -416,20 +417,20 @@ function ExPose({ lib, size = 120, label, at = null }) {
       {l(q.s, q.e, 8, 'var(--bg-card)')}{l(q.e, q.w, 7.5, 'var(--bg-card)')}{l(q.s, q.e, 5.5)}{l(q.e, q.w, 5)}{l(q.w, q.n, 4.2)}
     </g>;
   };
-  const A = P.a, B = P.b ? { ...A, ...P.b } : null, now = B && at != null ? poseAt(A, B, at) : B || A;
+  const A = P.a, B = P.b ? { ...A, ...P.b } : null, now = only === 'a' ? A : B || A;
   const arrow = ({ from, to, r, cw, dir: [x, y] }, i) => { const n = v => Math.round(v * 10) / 10, wing = d => `M${n(to[0])} ${n(to[1])} L${n(to[0] - x * 6 + y * 4.5 * d)} ${n(to[1] - y * 6 - x * 4.5 * d)}`; return <path key={'ar' + i} data-arrow="" d={`M${from.map(n).join(' ')} ${r ? `A ${n(r)} ${n(r)} 0 0 ${cw}` : 'L'} ${to.map(n).join(' ')} ${wing(1)} ${wing(-1)}`} fill="none" stroke={acc} strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />; };
-  const note = size >= 90 && (POSE_NOTE[lib.pose ? '' : lib.name] || VIEW_NOTE[key]);
+  const note = size >= 90 && !only && poseNote(lib);
   const pic = (
-    <svg width={size} height={size} viewBox={P.vb || '0 0 120 120'} role="img" aria-label={label || i18t("Exercise diagram")} style={{ display: 'block' }}>
+    <svg width={size} height={size} viewBox={P.vb || '0 0 120 120'} role="img" aria-label={label || i18t("Exercise diagram")} style={{ display: 'block', maxWidth: '100%', height: 'auto' }}>
       {!P.nof && <line x1="4" y1="113" x2="116" y2="113" stroke={mut} strokeWidth="1.5" strokeLinecap="round" opacity="0.5" />}
       <g transform={P.z ? `translate(${60 - 60 * P.z} ${112 - 112 * P.z}) scale(${P.z})` : undefined}>
         {(P.pr || []).map(prop)}
-        {B && at == null && <g opacity="0.28">{body(A)}{gear(A)}</g>}
+        {B && !only && <g opacity="0.28">{body(A)}{gear(A)}</g>}
         {body(now)}{gear(now)}
-        {at == null && poseArrows(P, A, B, lib.eq).map(arrow)}
+        {only !== 'b' && poseArrows(P, A, B, lib.eq).map(arrow)}
       </g>
     </svg>
   );
-  return note ? <div style={{ width: size }}>{pic}<div data-pose-note="" className={(size > 200 ? 'text-[14px]' : 'text-[12px]') + ' t-sec leading-tight text-center pb-1'}>{RQ(...note)}</div></div> : pic;
+  return note ? <div style={{ width: size }}>{pic}<div data-pose-note="" className="text-[12px] t-sec leading-tight text-center pb-1">{RQ(...note)}</div></div> : pic;
 }
 

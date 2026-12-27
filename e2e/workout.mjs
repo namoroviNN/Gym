@@ -155,21 +155,18 @@ test('чужой код на сайте не выполняется', async t =>
   assert.deepEqual(got, { evil: undefined, sent: false, blocked: ['connect-src', 'script-src-attr', 'script-src-elem'] });
 });
 
-test('схема упражнения открывается крупно и двигается', async t => {
+test('схема упражнения открывается крупно: начало и конец рядом', async t => {
   const { page, errors } = await open(t);
   await button(page, 'Начать').click();
   await button(page, 'Начать тренировку').click();
   await page.getByText(/^Упражнение 1 из/).waitFor();
   await page.locator('[data-pose-open]').first().click();
-  const sheet = page.locator('[role=dialog]:has([data-pose-t])'), at = () => sheet.locator('[data-pose-t]').getAttribute('data-pose-t');
-  await sheet.waitFor();
-  const seen = new Set();
-  for (let i = 0; i < 40 && seen.size < 4; i++) { seen.add(await at()); await page.waitForTimeout(60); }
-  assert.ok(seen.size >= 4, 'фигура двигается');
-  await sheet.getByRole('button', { name: 'Остановить' }).click();
-  const still = await at();
-  await page.waitForTimeout(200);
-  assert.equal(await at(), still, 'после остановки фигура стоит');
+  const sheet = page.locator('[role=dialog]:has([data-pose-pic])');
+  await sheet.getByText('Начало', { exact: true }).waitFor();
+  await sheet.getByText('Конец', { exact: true }).waitFor();
+  const [a, b] = await sheet.locator('[data-pose-pic] svg').evaluateAll(x => x.map(s => ({ html: s.innerHTML, w: s.getBoundingClientRect().width })));
+  assert.notEqual(a.html, b.html, 'картинки разные');
+  assert.ok(a.w > 120 && Math.abs(a.w - b.w) < 1, 'картинки крупные и одинаковые по размеру');
   await page.keyboard.press('Escape');
   await sheet.waitFor({ state: 'detached' });
   await page.getByText(/^Упражнение 1 из/).waitFor();
