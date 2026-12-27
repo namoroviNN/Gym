@@ -124,9 +124,9 @@ test('виды внутри группы мышц: каждое упражнен
 });
 
 test('мышцы на схемах: у каждой позы «Вне зала» без упражнения из библиотеки они заданы и есть на фигуре', () => {
-  const fig = read('src/229-pose-figure.jsx'), MUS = Function(`${part(fig, 'const POSE_MUS = {', '\n};')}\n}; return POSE_MUS`)();
+  const fig = read('src/229-pose-figure.jsx'), map = read('src/540-body-map.jsx'), MUS = Function(`${part(fig, 'const POSE_MUS = {', '\n};')}\n}; return POSE_MUS`)();
   const poses = [...read('src/420-home-library.jsx').matchAll(/ {2}HX\([^\n]*?(?:, null|, ''), '\w+', '\w+', [^\n]*'(\w+)'\),?\n/g)].map(m => m[1]);
   assert.ok(poses.length >= 20);
   for (const p of poses) assert.ok(MUS[p] && Object.values(MUS[p]).some(v => v >= 80), `${p}: не заданы мышцы`);
-  for (const w of Object.values(MUS)) for (const m of Object.keys(w)) assert.ok(fig.includes(`['${m}'`) || fig.includes(`B('${m}'`), `${m}: нет на фигуре`);
+  for (const w of Object.values(MUS)) for (const m of Object.keys(w)) assert.ok(new RegExp(`^ {4}${m}: ['"]M`, 'm').test(fig + map), `${m}: нет на фигуре`);
 });
