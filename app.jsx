@@ -242,7 +242,7 @@ const SET_FS = 'max(var(--fld),clamp(16px,4.6vw,17px))', SET_FS_F = 'max(var(--f
 /* Колонки строки подхода. Вес не уже, чем нужно числу «102,5» при этом размере цифр: место отдают повторы */
 const setCols = (n, fs, rir, ok) => n + ' minmax(calc(' + fs + '*2.95 + 6px),1fr) minmax(0,1fr) ' + rir + ' ' + ok;
 const SET_COLS = setCols('clamp(26px,8vw,32px)', SET_FS, 'clamp(42px,13vw,56px)', '48px'), SET_COLS_F = setCols('clamp(28px,8vw,36px)', SET_FS_F, 'clamp(44px,14vw,64px)', 'clamp(48px,15vw,56px)');
-const APP = { version: '1.90.0', dev: 'DgrD otrYAd', email: 'borys.horlynskyi@gmail.com', tg: 'namorovin' };
+const APP = { version: '1.90.1', dev: 'DgrD otrYAd', email: 'borys.horlynskyi@gmail.com', tg: 'namorovin' };
 const hostedPages = () => { try { return !!document.querySelector('link[rel="manifest"]') && /^https?:$/.test(window.location.protocol); } catch (e) { return false; } };
 const copyText = async t => { try { await navigator.clipboard.writeText(t); return true; } catch (e) { return false; } };
 /* ---------- Журнал ошибок: только на устройстве, без записей о тренировках. Пишет window.__logErr из index.html (работает и до запуска приложения) ---------- */
@@ -7918,12 +7918,13 @@ function HomeDayEdit({ h, d, setH, onDone }) {
     </div>
   );
 }
+/* «Среда, 23 декабря» */
+const dayFull = d => { try { const [y, m, q] = d.split('-').map(Number), t = new Date(y, m - 1, q).toLocaleDateString(LOC(), { weekday: 'long', day: 'numeric', month: 'long' }); return t.charAt(0).toUpperCase() + t.slice(1); } catch (e) { return d; } };
 function HomeCalendar({ h, setH }) {
   const [sel, setSel] = useState(null), [edit, setEdit] = useState(false);
   useEffect(() => { setEdit(false); }, [sel]);
   const T = today(), start = addDays(mondayOf(T), -21);
   const cells = Array.from({ length: 28 }, (_, i) => { const d = addDays(start, i); return { d, fut: d > T, x: d > T ? null : homeDay(h, d) }; });
-  const full = d => { try { const [y, m, q] = d.split('-').map(Number), t = new Date(y, m - 1, q).toLocaleDateString(LOC(), { weekday: 'long', day: 'numeric', month: 'long' }); return t.charAt(0).toUpperCase() + t.slice(1); } catch (e) { return d; } };
   const keep = useRef(null); if (sel) keep.current = sel;
   const cur = sel || keep.current, day = cur ? homeDay(h, cur) : null;
   const of = x => tpl(RQ('{n} из {m}', '{n} of {m}'), { n: x.n, m: x.total });
@@ -7939,7 +7940,7 @@ function HomeCalendar({ h, setH }) {
             <span className="num text-[11px] t-sec self-center whitespace-nowrap" aria-hidden="true">{fmtDM(cells[r * 7].d)}</span>
             {cells.slice(r * 7, r * 7 + 7).map(c => c.fut
               ? <span key={c.d} aria-hidden="true" className="h-8 rounded-[8px]" style={{ border: '1px dashed var(--border-subtle)' }} />
-              : <button key={c.d} onClick={() => setSel(v => v === c.d ? null : c.d)} aria-expanded={sel === c.d} aria-controls="home-day" aria-label={full(c.d) + ': ' + (c.x ? of(c.x) : RQ('нет записей', 'no records'))} className="relative h-8 rounded-[8px] flex items-center justify-center" style={{ ...tapStyle, background: 'var(--bg-control)', boxShadow: sel === c.d ? '0 0 0 2px var(--bg-card), 0 0 0 4px var(--text-primary)' : c.d === T ? 'inset 0 0 0 1.5px var(--accent)' : 'none' }}>
+              : <button key={c.d} onClick={() => setSel(v => v === c.d ? null : c.d)} aria-expanded={sel === c.d} aria-controls="home-day" aria-label={dayFull(c.d) + ': ' + (c.x ? of(c.x) : RQ('нет записей', 'no records'))} className="relative h-8 rounded-[8px] flex items-center justify-center" style={{ ...tapStyle, background: 'var(--bg-control)', boxShadow: sel === c.d ? '0 0 0 2px var(--bg-card), 0 0 0 4px var(--text-primary)' : c.d === T ? 'inset 0 0 0 1.5px var(--accent)' : 'none' }}>
                   <Fill f={c.x ? c.x.f : 0} />
                   {c.x && c.x.f >= 1 && <span className="relative flex" style={{ color: 'var(--on-accent)' }}><Icon n="check" size={14} sw={3} /></span>}
                 </button>)}
@@ -7953,7 +7954,7 @@ function HomeCalendar({ h, setH }) {
       </div>
       <Reveal open={!!sel}><div id="home-day" className="pt-3">{cur && (
         <div className="rounded-[var(--radius-control)] bg-[var(--bg-control)] p-3" role="status">
-          <div className="flex items-baseline justify-between gap-3"><span className="text-[14px] font-semibold">{full(cur)}</span>{day && <span className="shrink-0 num text-[13px] font-semibold" style={{ color: day.n ? 'var(--accent)' : 'var(--text-secondary)' }}>{of(day)}</span>}</div>
+          <div className="flex items-baseline justify-between gap-3"><span className="text-[14px] font-semibold">{dayFull(cur)}</span>{day && <span className="shrink-0 num text-[13px] font-semibold" style={{ color: day.n ? 'var(--accent)' : 'var(--text-secondary)' }}>{of(day)}</span>}</div>
           {edit ? <HomeDayEdit key={cur} h={h} d={cur} setH={setH} onDone={() => setEdit(false)} /> : !day ? <p className="mt-1 text-[13px] t-sec">{RQ('В этот день списка ещё не было.', 'There was no list yet on this day.')}</p> : (
             <ul className="mt-2 space-y-1.5">{[...day.list.filter(x => x.on), ...day.list.filter(x => !x.on)].map(x => (
               <li key={x.it.id} className="flex items-center gap-2.5 text-[13px]">
@@ -11637,6 +11638,64 @@ function EmptyState({ icon, ghost, title, text, action, onAction, card }) {
   return card ? <section className={cardCls + " p-5"}>{body}</section> : body;
 }
 
+/* ---------- Что было в каждый день: для календаря активности ---------- */
+/* Тренировки по датам. n — номер тренировки в нынешней программе; у тренировок из других программ и удалённых номера нет.
+   Берём сами подходы, а не законченные тренировки: начатая и брошенная тоже была в этот день */
+function dayWorkouts(st) {
+  const dayOf = {}, out = {};
+  allDays(st).forEach(d => d.exercises.forEach(e => { if (!dayOf[e.id]) dayOf[e.id] = d; }));
+  Object.keys(st.logs || {}).forEach(k => {
+    const lg = st.logs[k], [c, w, id] = k.split('|'), day = dayOf[id];
+    ((lg && lg.sets) || []).forEach(s => {
+      if (!s || !s.done || !s.d) return;
+      const key = c + '|' + w + '|' + (day ? day.id : ''), g = out[s.d] = out[s.d] || {};
+      const o = g[key] = g[key] || { c: +c, w: +w, name: day ? day.name : '', n: day ? st.program.findIndex(d => d.id === day.id) + 1 : 0, sets: 0, ton: 0, ex: [] };
+      const x = lg.sub && lg.sub.name ? 'sub|' + lg.sub.name : id;
+      if (!o.ex.includes(x)) o.ex.push(x);
+      if (!isWarmupSet(s)) { o.sets += 1; o.ton += num(s.w) * num(s.r); }
+    });
+  });
+  Object.keys(out).forEach(d => {
+    const a = Object.values(out[d]);
+    /* удалённое из программы упражнение относим к тренировке, с которой его делали */
+    out[d] = a.filter(o => {
+      const to = o.name ? null : a.find(x => x.name && x.c === o.c && x.w === o.w);
+      if (to) { to.sets += o.sets; to.ton += o.ton; to.ex.push(...o.ex); }
+      return !to;
+    }).sort((x, y) => (x.n || 99) - (y.n || 99));
+  });
+  return out;
+}
+/* Дни «Вне зала»: заметки и отмеченные домашние упражнения вместе, как на самой вкладке */
+function outDays(st) {
+  const out = {}, at = d => out[d] = out[d] || { notes: [], home: 0 };
+  (st.notes || []).forEach(n => { if (n && n.date) at(n.date).notes.push(n); });
+  Object.keys((st.home && st.home.log) || {}).forEach(d => { const n = homeDone(st.home, d).length; if (n) at(d).home = n; });
+  return out;
+}
+/* Подробности выбранного дня под календарём */
+function ActivityDay({ cardio, d, exName, out, st, workouts }) {
+  const home = out && out.home ? homeDay(st.home, d) : null;
+  const Row = ({ icon, title, sub, more }) => (
+    <li className="flex items-start gap-2.5">
+      <span className="shrink-0 mt-0.5 flex" style={{ color: 'var(--accent)' }}><Icon n={icon} size={16} /></span>
+      <div className="min-w-0 flex-1 leading-snug"><div className="text-[14px] font-medium break-words">{title}</div>{sub && <div className="num text-[13px] t-sec">{sub}</div>}{more && <div className="text-[13px] t-sec break-words">{more}</div>}</div>
+    </li>
+  );
+  return (
+    <div className="rounded-[var(--radius-control)] bg-[var(--bg-control)] p-3" role="status" data-act-day={d}>
+      <div className="text-[14px] font-semibold">{dayFull(d)}</div>
+      {!workouts && !cardio.length && !out ? <p className="mt-1 text-[13px] t-sec">{RQ('В этот день записей нет.', 'Nothing recorded on this day.')}</p> : (
+        <ul className="mt-2 space-y-2.5">
+          {(workouts || []).map((o, i) => <Row key={'w' + i} icon="dumbbell" title={o.name || RQ('Тренировка не из нынешних программ', 'Workout from a removed program')} sub={[i18p("plural.sets", o.sets), o.ton > 0 && tonShort(o.ton), i18t("Cycle {{c}}, week {{w}}", { c: o.c, w: o.w })].filter(Boolean).join(' · ')} more={o.ex.map(exName).join(', ')} />)}
+          {cardio.map(x => <Row key={x.id} icon="activity" title={ctName(x.type)} sub={x.min > 0 ? x.min + ' ' + i18t("min") : ''} />)}
+          {home && <Row icon="bar" title={RQ('Домашние упражнения', 'Home exercises')} sub={tpl(RQ('{n} из {m}', '{n} of {m}'), { n: home.n, m: home.total })} more={home.list.filter(x => x.on).map(x => x.it.name).join(', ')} />}
+          {((out && out.notes) || []).map(n => { const t = TAGS.find(x => x.id === n.tag); return <Row key={n.id} icon={t ? t.icon : 'heart'} title={t ? t.name : i18t("Off-gym")} sub={n.amount} more={n.text} />; })}
+        </ul>
+      )}
+    </div>
+  );
+}
 /* ---------- Блоки «Аналитики»: каждый получает готовые цифры из StatsTab ---------- */
 /* Упражнения за период */
 function PeriodExercisesBlock({ exName, exRows, maxExTon }) {
@@ -11932,34 +11991,45 @@ function HistoryBlock({ histAll, histK, setHistAll, setHistK, wlist }) {
   );
 }
 /* Календарь активности */
-function ActivityBlock({ T, cardCount, cardSet, hmWeeks, outCount, outMap, st, trainCount, trainSet }) {
+function ActivityBlock({ T, cardCount, cardSet, exName, hmWeeks, outCount, outMap, st, trainCount, trainMap }) {
+  /* сразу раскрыта последняя тренировка: какая она была, видно без нажатий */
+  const [sel, setSel] = useState(() => { const past = hmWeeks.flat().filter(d => d <= T); return past.filter(d => trainMap[d]).pop() || past.filter(d => outMap[d] || cardSet[d]).pop() || null; });
+  const keep = useRef(null); if (sel) keep.current = sel;
+  const cur = sel || keep.current;
+  const nums = d => (trainMap[d] || []).map(o => o.n).filter(Boolean), numbered = hmWeeks.flat().some(d => nums(d).length > 0);
   return (
     <section className={cardCls + " p-4"}>
             <h2 className="text-[17px] font-semibold">{i18t("Activity calendar")}</h2>
-            <div className="text-[13px] t-sec mb-3">{RQ('Последние 8 недель, слева — дата понедельника', 'Last 8 weeks, Monday date on the left')}</div>
+            <div className="text-[13px] t-sec mb-3">{RQ('Последние 8 недель, слева — дата понедельника', 'Last 8 weeks, Monday date on the left')}.{numbered && ' ' + RQ('Цифра — номер тренировки в программе.', 'The number is the workout’s place in your program.')}</div>
             <div className="grid gap-1" style={{ gridTemplateColumns: '48px repeat(7, minmax(0, 1fr))' }}>
               <span />
               {[0, 1, 2, 3, 4, 5, 6].map(d => <span key={d} className={'text-center text-[11px] font-medium mb-0.5 ' + (d >= 5 ? 't-mut' : 't-sec')}>{weekdayShort(d)}</span>)}
               {hmWeeks.map((wk, w) => (
                 <React.Fragment key={w}>
                   <span className="num text-[11px] t-sec self-center whitespace-nowrap">{fmtDM(wk[0])}</span>
-                  {[0, 1, 2, 3, 4, 5, 6].map(d => {
-                    const ds = wk[d], fut = ds > T, tr = !!trainSet[ds], ot = outMap[ds], cd = !!cardSet[ds];
-                    const bg = fut ? 'transparent' : (tr && ot) ? 'var(--accent)' : tr ? 'var(--accent-mid)' : ot ? 'transparent' : 'var(--bg-control)';
-                    const shadow = [tr && ot ? '0 0 12px var(--glow-accent)' : '', ds === T ? '0 0 0 1.5px var(--accent)' : ''].filter(Boolean).join(', ');
-                    const bd = fut ? '1px dashed var(--border-subtle)' : (ot && !tr) ? '1.5px solid var(--accent-mid)' : '1.5px solid transparent';
-                    const label = fmtD(ds) + (tr ? i18t(", workout") : '') + (cd ? ', ' + i18t("cardio") : '') + (ot ? ', ' + ot.join(', ') : '');
-                    return <div key={d} title={label} aria-label={label} className="h-6 rounded-[7px]" style={{ border: bd, background: bg, boxShadow: shadow || 'none', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{cd && <span className="block w-1.5 h-1.5 rounded-full" style={{ background: 'var(--text-primary)' }} />}</div>;
+                  {wk.map(ds => {
+                    if (ds > T) return <span key={ds} aria-hidden="true" className="h-8 rounded-[8px]" style={{ border: '1px dashed var(--border-subtle)' }} />;
+                    const tr = trainMap[ds], ot = outMap[ds], cd = !!cardSet[ds];
+                    const bg = tr && ot ? 'var(--accent)' : tr ? 'var(--accent-mid)' : ot ? 'var(--accent-soft)' : 'var(--bg-control)';
+                    const shadow = sel === ds ? '0 0 0 2px var(--bg-card), 0 0 0 4px var(--text-primary)' : ds === T ? '0 0 0 1.5px var(--accent)' : 'none';
+                    const label = [dayFull(ds), ...(tr || []).map(o => o.name || i18t("Workout")), cd && i18t("cardio"), ot && RQ('вне зала', 'off-gym'), !tr && !cd && !ot && RQ('нет записей', 'no records')].filter(Boolean).join(', ');
+                    return (
+                      <button key={ds} onClick={() => setSel(v => v === ds ? null : ds)} aria-expanded={sel === ds} aria-controls="act-day" aria-label={label} className="h-8 rounded-[8px] flex items-center justify-center gap-1" style={{ ...tapStyle, border: '1.5px solid ' + (ot && !tr ? 'var(--accent-mid)' : 'transparent'), background: bg, boxShadow: shadow }}>
+                        {tr && nums(ds).length > 0 && <span className="num text-[13px] font-semibold" style={{ color: ot ? 'var(--on-accent)' : 'var(--text-primary)' }}>{nums(ds).join('+')}</span>}
+                        {cd && <span className="block w-1.5 h-1.5 rounded-full" style={{ background: tr && ot ? 'var(--on-accent)' : 'var(--text-primary)' }} />}
+                      </button>
+                    );
                   })}
                 </React.Fragment>
               ))}
             </div>
             <div className="flex flex-wrap gap-x-4 gap-y-1.5 mt-3 text-[13px] t-sec">
               <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-sm" style={{ background: 'var(--accent-mid)' }} />{i18t("Workout ·")}{' '}{trainCount}</span>
-              <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-sm" style={{ background: 'transparent', border: '1.5px solid var(--accent-mid)' }} />{i18t("Off-gym ·")}{' '}{outCount}</span>
-              <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-sm" style={{ background: 'var(--accent)', boxShadow: '0 0 12px var(--glow-accent)' }} />{i18t("Both")}</span>
+              <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-sm" style={{ background: 'var(--accent-soft)', border: '1.5px solid var(--accent-mid)' }} />{i18t("Off-gym ·")}{' '}{outCount}</span>
+              <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-sm" style={{ background: 'var(--accent)' }} />{i18t("Both")}</span>
               {(st.cardio || []).length > 0 && <span className="flex items-center gap-1.5"><span className="w-1.5 h-1.5 rounded-full" style={{ background: 'var(--text-primary)' }} />{i18t("Cardio ·")}{' '}{cardCount}</span>}
             </div>
+            <Reveal open={!!sel}><div id="act-day" className="pt-3">{cur && <ActivityDay cardio={(st.cardio || []).filter(x => x.date === cur)} d={cur} exName={exName} out={outMap[cur]} st={st} workouts={trainMap[cur]} />}</div></Reveal>
           </section>
   );
 }
@@ -12363,17 +12433,15 @@ function StatsTab({ st, setSt }) {
     return { id: e.id, name: e.name, be, bw, hist };
   });
   const noPrCount = prRows.filter(r => r.none).length;
-  const trainSet = {};
-  Object.keys(st.logs).forEach(k => ((st.logs[k] && st.logs[k].sets) || []).forEach(s => { if (s.done && s.d) trainSet[s.d] = true; }));
+  const trainMap = useMemo(() => dayWorkouts(st), [st.logs, st.program, st.programs]);
   const cardSet = {};
   (st.cardio || []).forEach(x => { cardSet[x.date] = true; });
-  const outMap = {};
-  st.notes.forEach(n => { (outMap[n.date] = outMap[n.date] || []).push((TAGS.find(x => x.id === n.tag) || { name: '' }).name); });
+  const outMap = useMemo(() => outDays(st), [st.notes, st.home]);
   const wdIdx = str => { const [y, m, d] = str.split('-').map(Number); return (new Date(y, m - 1, d).getDay() + 6) % 7; };
   const hmStart = addDays(addDays(T, -wdIdx(T)), -49);
   const hmWeeks = Array.from({ length: 8 }, (_, w) => Array.from({ length: 7 }, (_, d) => addDays(hmStart, w * 7 + d)));
   const hmDays = hmWeeks.flat().filter(ds => ds <= T);
-  const trainCount = hmDays.filter(ds => trainSet[ds]).length;
+  const trainCount = hmDays.filter(ds => trainMap[ds]).length;
   const outCount = hmDays.filter(ds => outMap[ds]).length;
   const cardCount = hmDays.filter(ds => cardSet[ds]).length;
   const trainingDays = new Set(scope.map(s => s.d).filter(Boolean)).size;
@@ -12481,7 +12549,7 @@ function StatsTab({ st, setSt }) {
           <HistoryBlock histAll={histAll} histK={histK} setHistAll={setHistAll} setHistK={setHistK} wlist={wlist} />
         ), true),
           A('cal', RQ('Календарь', 'Calendar'), 'cal', tl.cal, (
-          <ActivityBlock T={T} cardCount={cardCount} cardSet={cardSet} hmWeeks={hmWeeks} outCount={outCount} outMap={outMap} st={st} trainCount={trainCount} trainSet={trainSet} />
+          <ActivityBlock T={T} cardCount={cardCount} cardSet={cardSet} exName={exName} hmWeeks={hmWeeks} outCount={outCount} outMap={outMap} st={st} trainCount={trainCount} trainMap={trainMap} />
         ), true),
           A('cyc', i18t("Cycle volume"), 'chart', tl.cyc, (
           <CycleVolumeBlock c={cycC} cur={cur} fair={fair} hasPrev={hasPrev} prev={prev} st={st} />
