@@ -30,7 +30,7 @@ function LibSuggest({ q, ex, skip, onPick, limit = 6, up }) {
     <div role="group" aria-label={RQ('Подходящие упражнения', 'Matching exercises')} className={(up ? 'mb-2' : 'mt-2') + ' rounded-[var(--radius-control)] overflow-hidden bg-[var(--bg-card)] divide-y divide-[color:var(--border-subtle)]'}>
       {list.map(l => <button key={l.id} onClick={() => onPick(l)} className="w-full min-h-[44px] px-3 py-2 flex items-center justify-between gap-3 text-start" style={tapStyle}>
         <span className="min-w-0 text-[14px] font-semibold leading-snug t-pri">{mark(i18t(l.name))}</span>
-        <span className="shrink-0 text-[13px] t-sec">{i18t(EQ_KEYS[l.eq])}</span>
+        <span className="shrink-0 text-[13px] t-sec">{kindName(l)}</span>
       </button>)}
     </div>
   );
@@ -41,6 +41,10 @@ const GROUPS = [['chest', i18k("Chest")], ['back', i18k("Back & lats")], ['shoul
 /* В «Предплечьях» показываем и упражнения других разделов, где предплечья работают всерьёз */
 const inGroup = (l, g) => l.g === g || (g === 'fore' && !!l.w && l.w.fore >= 60);
 const EQ_KEYS = { barbell: i18k("Barbell"), dumbbell: i18k("Dumbbells"), machine: i18k("Machine"), cable: i18k("Cable"), body: i18k("Bodyweight") };
+/* Чем делают: порядок разделов внутри группы мышц. Смит относится к тренажёрам, гири отделены от гантелей; на расчёты (блины, шаг веса) это не влияет, там l.eq */
+const KIND_KEYS = [['barbell', EQ_KEYS.barbell], ['dumbbell', EQ_KEYS.dumbbell], ['kettle', i18k("Kettlebells")], ['machine', EQ_KEYS.machine], ['cable', EQ_KEYS.cable], ['body', EQ_KEYS.body]];
+const libKind = l => /^smith/i.test(l.name) || / smith /i.test(l.name) ? 'machine' : /kettlebell/i.test(l.name) ? 'kettle' : l.eq;
+const kindName = l => i18t((KIND_KEYS.find(x => x[0] === libKind(l)) || KIND_KEYS[0])[1]);
 const DEF_LIB = { e1: 'barbell-bent-over-row', e2: 'seated-calf-raise', e3: 'reverse-grip-extensions', e4: 'dip-machine-press', e5: 'reverse-pec-deck', e6: 'standing-calf-raise', e7: 'pec-deck-chest-fly', e8: 'squat', e9: 'lateral-raise-machine', e10: 'romanian-deadlift', e11: 'overhead-cable-triceps-extension', e12: 'hammer-curl', e13: 'leg-extension' };
 const libFor = e => {
   if (!e) return null;

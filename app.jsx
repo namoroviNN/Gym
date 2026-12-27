@@ -242,7 +242,7 @@ const SET_FS = 'max(var(--fld),clamp(16px,4.6vw,17px))', SET_FS_F = 'max(var(--f
 /* Колонки строки подхода. Вес не уже, чем нужно числу «102,5» при этом размере цифр: место отдают повторы */
 const setCols = (n, fs, rir, ok) => n + ' minmax(calc(' + fs + '*2.95 + 6px),1fr) minmax(0,1fr) ' + rir + ' ' + ok;
 const SET_COLS = setCols('clamp(26px,8vw,32px)', SET_FS, 'clamp(42px,13vw,56px)', '48px'), SET_COLS_F = setCols('clamp(28px,8vw,36px)', SET_FS_F, 'clamp(44px,14vw,64px)', 'clamp(48px,15vw,56px)');
-const APP = { version: '1.94.0', dev: 'DgrD otrYAd', email: 'borys.horlynskyi@gmail.com', tg: 'namorovin' };
+const APP = { version: '1.95.0', dev: 'DgrD otrYAd', email: 'borys.horlynskyi@gmail.com', tg: 'namorovin' };
 const hostedPages = () => { try { return !!document.querySelector('link[rel="manifest"]') && /^https?:$/.test(window.location.protocol); } catch (e) { return false; } };
 const copyText = async t => { try { await navigator.clipboard.writeText(t); return true; } catch (e) { return false; } };
 /* ---------- Журнал ошибок: только на устройстве, без записей о тренировках. Пишет window.__logErr из index.html (работает и до запуска приложения) ---------- */
@@ -5582,10 +5582,16 @@ function LibPanel({ onAdd, onRemove, onAddOwn, has, onClose, pick }) {
   useEffect(() => { if (rateBus.hide) rateBus.hide(); return () => { if (rateBus.flush) rateBus.flush(); }; }, []);
   const [q, setQ] = useState('');
   const [g, setG] = useState(curLib ? curLib.g : 'chest');
+  const [kind, setKind] = useState('');
   const [own, setOwn] = useState('');
   useEffect(() => { const k = e => { if (e.key === 'Escape') onClose(); }; window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k); }, []);
   const ql = q.trim().toLowerCase();
-  const list = ql ? libSearch(ql, pick ? primOf(pick) : null) : LIB.filter(l => inGroup(l, g)).sort((a, b) => (b.g === g) - (a.g === g));
+  const inG = LIB.filter(l => inGroup(l, g)).sort((a, b) => (b.g === g) - (a.g === g));
+  /* внутри группы мышц: сначала штанга, потом гантели, гири и дальше по KIND_KEYS; поиск идёт по всей библиотеке и сортируется по точности */
+  const kinds = ql ? [] : KIND_KEYS.map(([id, key]) => ({ id, name: i18t(key), xs: inG.filter(l => libKind(l) === id) })).filter(x => x.xs.length);
+  const kindOn = kinds.some(x => x.id === kind) ? kind : '';
+  const list = ql ? libSearch(ql, pick ? primOf(pick) : null) : kinds.filter(x => !kindOn || x.id === kindOn).flatMap(x => x.xs);
+  const headAt = new Map(kindOn ? [] : kinds.map(x => [x.xs[0], x]));
   const segOn = { background: 'var(--accent-soft)', color: 'var(--accent)', border: '1px solid var(--border-accent)' };
   const segOff = { background: 'var(--bg-control)', color: 'var(--text-secondary)', border: '1px solid transparent' };
   return ReactDOM.createPortal(
@@ -5599,19 +5605,24 @@ function LibPanel({ onAdd, onRemove, onAddOwn, has, onClose, pick }) {
         <div className="shrink-0 flex gap-1.5 overflow-x-auto py-1 -mx-4 px-4" style={{ scrollbarWidth: 'none' }} onClick={rowTap}>
           {GROUPS.map(([id, key]) => <button key={id} ref={el => { if (el && curLib && id === curLib.g && !el.dataset.s) { el.dataset.s = '1'; try { el.parentNode.scrollLeft = el.offsetLeft - el.parentNode.offsetLeft - 60; } catch (e) { quiet(e); } } }} aria-pressed={!ql && g === id} onClick={() => { setG(id); setQ(''); }} className="shrink-0 h-9 px-3 rounded-full text-[13px] font-semibold" style={{ ...(!ql && g === id ? segOn : segOff), touchAction: 'manipulation' }}>{i18t(key)}</button>)}
         </div>
-        <div className="overflow-y-auto flex-1 space-y-2 pt-2" style={{ minHeight: 0 }}>
+        {kinds.length > 1 && <div data-kinds="" role="group" aria-label={RQ('Чем делать', 'Equipment')} className="shrink-0 flex gap-1.5 overflow-x-auto py-1 -mx-4 px-4" style={{ scrollbarWidth: 'none' }} onClick={rowTap}>
+          {[{ id: '', name: RQ('Все', 'All'), xs: inG }, ...kinds].map(x => <button key={x.id} aria-pressed={kindOn === x.id} onClick={() => setKind(x.id)} className="shrink-0 h-9 px-3 rounded-full text-[13px] font-semibold inline-flex items-center gap-1.5" style={{ ...(kindOn === x.id ? segOn : segOff), touchAction: 'manipulation' }}>{x.name}<span className="num text-[12px] opacity-70">{x.xs.length}</span></button>)}
+        </div>}
+        <div key={g + kindOn} className="overflow-y-auto flex-1 space-y-2 pt-2" style={{ minHeight: 0 }}>
           {list.length === 0 && <div className="py-6 text-center text-[14px] t-mut">{i18t("Nothing found")}{onAddOwn && ql && <div className="mt-3"><button onClick={() => { onAddOwn(q.trim()); setQ(''); }} className="h-10 px-4 max-w-full rounded-full text-[14px] font-semibold" style={btnSoft}><span className="block truncate">{tpl(RQ('Записать «{n}» как своё', 'Save “{n}” as your own'), { n: q.trim() })}</span></button></div>}</div>}
           {list.map(l => {
             const n = has(l);
-            const mus = libMuscles(l);
+            const mus = libMuscles(l), head = headAt.get(l);
             return (
-              <div key={l.id} className="rounded-[var(--radius-control)] p-3" style={{ background: 'var(--bg-control)' }}>
+              <React.Fragment key={l.id}>
+              {head && <h3 data-kind={head.id} className="flex items-baseline gap-2 px-1 pt-2 text-[15px] font-semibold">{head.name}<span className="num text-[13px] font-normal t-sec">{head.xs.length}</span></h3>}
+              <div className="rounded-[var(--radius-control)] p-3" style={{ background: 'var(--bg-control)' }}>
                 <div className="flex items-start gap-3">
                   {POSE_OF[l.name] && <div className="shrink-0 rounded-[12px] bg-[var(--bg-card)]"><PoseButton lib={l} size={56} title={i18t(l.name)} about={i18t(l.d)} tip={i18t(l.t)} /></div>}
                   <div className="min-w-0 flex-1">
                     <div className="text-[15px] font-semibold leading-snug" style={{ overflowWrap: 'anywhere' }}>{i18t(l.name)}</div>
                     <div className="mt-1.5 flex flex-wrap gap-1">
-                      <span className="h-6 px-2 rounded-full inline-flex items-center text-[12px] font-semibold" style={{ background: 'var(--accent-soft)', color: 'var(--accent)' }}>{i18t(EQ_KEYS[l.eq])}</span>
+                      <span className="h-6 px-2 rounded-full inline-flex items-center text-[12px] font-semibold" style={{ background: 'var(--accent-soft)', color: 'var(--accent)' }}>{kindName(l)}</span>
                       {mus.slice(0, 2).map(m => <span key={m} className="h-6 px-2 rounded-full inline-flex items-center text-[12px] t-sec" style={{ background: 'var(--bg-card)' }}>{m}</span>)}
                     </div>
                   </div>
@@ -5622,6 +5633,7 @@ function LibPanel({ onAdd, onRemove, onAddOwn, has, onClose, pick }) {
                 <p className="mt-2 text-[14px] leading-snug t-sec">{i18t(l.d)}</p>
                 <p className="mt-1.5 text-[14px] leading-snug t-mut"><span style={{ color: 'var(--accent)', fontWeight: 600 }}>{i18t("Tip")}: </span>{i18t(l.t)}</p>
               </div>
+              </React.Fragment>
             );
           })}
           {onAddOwn && <div className="rounded-[var(--radius-control)] p-3" style={{ border: '1px dashed var(--border-subtle)' }}>
@@ -9898,7 +9910,7 @@ function LibSuggest({ q, ex, skip, onPick, limit = 6, up }) {
     <div role="group" aria-label={RQ('Подходящие упражнения', 'Matching exercises')} className={(up ? 'mb-2' : 'mt-2') + ' rounded-[var(--radius-control)] overflow-hidden bg-[var(--bg-card)] divide-y divide-[color:var(--border-subtle)]'}>
       {list.map(l => <button key={l.id} onClick={() => onPick(l)} className="w-full min-h-[44px] px-3 py-2 flex items-center justify-between gap-3 text-start" style={tapStyle}>
         <span className="min-w-0 text-[14px] font-semibold leading-snug t-pri">{mark(i18t(l.name))}</span>
-        <span className="shrink-0 text-[13px] t-sec">{i18t(EQ_KEYS[l.eq])}</span>
+        <span className="shrink-0 text-[13px] t-sec">{kindName(l)}</span>
       </button>)}
     </div>
   );
@@ -9909,6 +9921,10 @@ const GROUPS = [['chest', i18k("Chest")], ['back', i18k("Back & lats")], ['shoul
 /* В «Предплечьях» показываем и упражнения других разделов, где предплечья работают всерьёз */
 const inGroup = (l, g) => l.g === g || (g === 'fore' && !!l.w && l.w.fore >= 60);
 const EQ_KEYS = { barbell: i18k("Barbell"), dumbbell: i18k("Dumbbells"), machine: i18k("Machine"), cable: i18k("Cable"), body: i18k("Bodyweight") };
+/* Чем делают: порядок разделов внутри группы мышц. Смит относится к тренажёрам, гири отделены от гантелей; на расчёты (блины, шаг веса) это не влияет, там l.eq */
+const KIND_KEYS = [['barbell', EQ_KEYS.barbell], ['dumbbell', EQ_KEYS.dumbbell], ['kettle', i18k("Kettlebells")], ['machine', EQ_KEYS.machine], ['cable', EQ_KEYS.cable], ['body', EQ_KEYS.body]];
+const libKind = l => /^smith/i.test(l.name) || / smith /i.test(l.name) ? 'machine' : /kettlebell/i.test(l.name) ? 'kettle' : l.eq;
+const kindName = l => i18t((KIND_KEYS.find(x => x[0] === libKind(l)) || KIND_KEYS[0])[1]);
 const DEF_LIB = { e1: 'barbell-bent-over-row', e2: 'seated-calf-raise', e3: 'reverse-grip-extensions', e4: 'dip-machine-press', e5: 'reverse-pec-deck', e6: 'standing-calf-raise', e7: 'pec-deck-chest-fly', e8: 'squat', e9: 'lateral-raise-machine', e10: 'romanian-deadlift', e11: 'overhead-cable-triceps-extension', e12: 'hammer-curl', e13: 'leg-extension' };
 const libFor = e => {
   if (!e) return null;
@@ -12355,7 +12371,7 @@ function MuscleAdd({ id, setSt, st }) {
         <div className="divide-y divide-[color:var(--border-subtle)]">
           {ideas.map(l => { const on = inProg(l); return (
             <div key={l.id} data-idea={l.id} className="py-2.5 flex items-center gap-3">
-              <span className="min-w-0 flex-1"><span className="block text-[14px] font-medium leading-snug break-words" style={{ hyphens: 'auto' }}>{i18t(l.name)}</span><span className="block text-[13px] t-sec">{i18t(EQ_KEYS[l.eq])}</span></span>
+              <span className="min-w-0 flex-1"><span className="block text-[14px] font-medium leading-snug break-words" style={{ hyphens: 'auto' }}>{i18t(l.name)}</span><span className="block text-[13px] t-sec">{kindName(l)}</span></span>
               {on ? <span className="shrink-0 h-10 px-3 inline-flex items-center gap-1.5 text-[13px] font-semibold" style={{ color: 'var(--accent)' }}><Icon n="check" size={15} />{RQ('Добавлено', 'Added')}</span>
                 : <button onClick={() => add(l)} aria-label={i18t("Add") + ': ' + i18t(l.name)} className="shrink-0 h-10 px-4 rounded-full text-[13px] font-semibold" style={btnSoft}>{i18t("Add")}</button>}
             </div>); })}
