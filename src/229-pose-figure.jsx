@@ -98,7 +98,7 @@ const figBone = ([A, B], a, b, flip = 1, k = FIG_K) => {
 let _figId = 0;
 
 /* Одна поза. ghost — бледный силуэт начала под маленькой схемой, fine — крупная схема: мышцы с объёмом, как на карте */
-function PoseFigure({ P, q, mus, ghost, fine }) {
+function PoseFigure({ P, q, mus, ghost, fine, crownOnly }) {
   const [gid] = useState(() => 'fig-shade-' + (++_figId));
   const FILL = ghost ? 'var(--fig-far)' : 'var(--fig)', LINE = 'var(--fig-line)';
   const tone = m => mus.main.includes(m) ? 'var(--accent)' : mus.help.includes(m) ? 'var(--fig-help)' : 'var(--fig-rest)';
@@ -126,6 +126,7 @@ function PoseFigure({ P, q, mus, ghost, fine }) {
   /* макушка: to — в какую сторону смотрит нос, 0 — его не видно */
   const crown = to => <g key="crown">{part([`M${q.h[0]} ${q.h[1] - 7.2} a5.8 7.2 0 1 1 -.01 0Z`])}{!ghost && to !== 0 && <path d={`M${q.h[0] - 1.6} ${q.h[1] + to * 6.7} L${q.h[0]} ${q.h[1] + to * 9.2} L${q.h[0] + 1.6} ${q.h[1] + to * 6.7} Z`} fill={LINE} />}</g>;
 
+  if (crownOnly) return crown(0); /* вид от головы: голова ближе к зрителю, чем гриф */
   if (P.top) {
     const m = vMid(q.sl, q.sr), hands = vMid(q.wl, q.wr), A = P.a, B = { ...A, ...P.b }, to = Math.sign(A.wl[1] + A.wr[1] + B.wl[1] + B.wr[1] - 2 * (A.sl[1] + B.sl[1])) || -1, fwd = [0, to];
     const bend = (s, e, w) => { const c = (e[0] - s[0]) * (w[1] - e[1]) - (e[1] - s[1]) * (w[0] - e[0]), u = vUnit(s, e); return vLen(s, e) * vLen(e, w) * .12 < Math.abs(c) ? -Math.sign(c) : (hands[0] - s[0]) * -u[1] + (hands[1] - s[1]) * u[0] > 0 ? -1 : 1; };
