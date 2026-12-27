@@ -2,19 +2,21 @@
 const poseOf = lib => (lib && POSE[lib.pose || POSE_OF[lib.name]]) || null;
 function PoseSheet({ lib, title, about, tip, onClose }) {
   useDialogFocus(onClose);
-  const one = !poseOf(lib).b, from = RQ('Начало', 'Start'), to = RQ('Конец', 'End');
+  /* у каждого упражнения четыре картинки: два вида, в каждом начало и конец */
+  const [view1, pose2, view2] = poseView2(lib), hold = poseOf(lib).hold;
+  const from = RQ('Начало', 'Start'), to = hold === 2 ? RQ('В движении', 'Moving') : hold ? RQ('Удержание', 'Hold') : RQ('Конец', 'End');
   /* вид уже подписан над рядом, поэтому внизу остаётся только подпись про хват или угол */
-  const more = poseView2(lib), note = more ? !lib.pose && POSE_NOTE[lib.name] : poseNote(lib);
+  const note = !lib.pose && POSE_NOTE[lib.name];
   const Pic = ({ of, only, name, view }) => (
     <figure data-pose-pic={only} className="min-w-0 rounded-[var(--radius-control)] bg-[var(--bg-control)] p-2 flex flex-col items-center">
       <figcaption className="text-[14px] font-semibold mb-1">{name}</figcaption>
       <ExPose lib={of} size={260} only={only} label={title + ': ' + (view ? view + ', ' : '') + name} />
     </figure>
   );
-  const Pair = ({ of, view }) => (
+  const Pair = ({ of, view, names = [from, to] }) => (
     <div className="mt-3">
-      {view && <div className="mb-1.5 text-[14px] t-sec">{view}</div>}
-      <div className="grid grid-cols-2 gap-2"><Pic of={of} view={view} only="a" name={from} /><Pic of={of} view={view} only="b" name={to} /></div>
+      <div className="mb-1.5 text-[14px] t-sec">{view}</div>
+      <div className="grid grid-cols-2 gap-2"><Pic of={of} view={view} only="a" name={names[0]} /><Pic of={of} view={view} only="b" name={names[1]} /></div>
     </div>
   );
   return ReactDOM.createPortal(
@@ -27,9 +29,8 @@ function PoseSheet({ lib, title, about, tip, onClose }) {
               <h2 className="min-w-0 text-[20px] font-bold leading-snug break-words" style={{ letterSpacing: '-0.02em' }}>{title}</h2>
               <button aria-label={i18t("Close")} onClick={onClose} className="w-11 h-11 rounded-full bg-[var(--bg-control)] t-sec flex items-center justify-center shrink-0" style={tapStyle}><Icon n="x" size={17} /></button>
             </div>
-            {one ? <div className="mt-3 flex justify-center rounded-[var(--radius-control)] bg-[var(--bg-control)] p-2"><ExPose lib={lib} size={260} only="b" label={i18t("Diagram: {{n}}", { n: title })} /></div>
-              : <Pair of={lib} view={more && RQ(...VIEW_NAME[more[0]])} />}
-            {more && <Pair of={{ ...lib, pose: more[1] }} view={RQ(...VIEW_NAME[more[2]])} />}
+            <Pair of={lib} view={RQ(...VIEW_NAME[view1])} />
+            <Pair of={{ ...lib, pose: pose2 }} view={RQ(...VIEW_NAME[view2])} names={view2 === 'steps' ? [RQ('Шаг 1', 'Step 1'), RQ('Шаг 2', 'Step 2')] : undefined} />
             {note && <div className="mt-2 text-[14px] text-center">{RQ(...note)}</div>}
             <PoseMuscleKey lib={lib} />
             {about && <p className="mt-3 text-[14px] t-sec leading-snug">{about}</p>}

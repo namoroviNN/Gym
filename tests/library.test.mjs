@@ -76,6 +76,18 @@ test('второй вид в крупном окне: обе позы нарис
   for (const [, en] of names.matchAll(/', '([^']+)'\]/g)) assert.ok(de[en], `нет перевода «${en}»`);
 });
 
+test('четыре схемы везде: у каждого упражнения зала и «Вне зала» два вида, в каждом начало и конец', () => {
+  const src = read('src/230-exercise-pictures.jsx'), code = `${part(src, 'const POSE = {', '\n};')}\n};\n${part(src, 'const POSE_OF = {', '\n')}\n${part(src, 'const POSE_VIEW2 = {', '\n};')}\n};`;
+  const { POSE, POSE_OF, POSE_VIEW2 } = Function(`${code}; return { POSE, POSE_OF, POSE_VIEW2 }`)();
+  const home = [...read('src/420-home-library.jsx').matchAll(/ {2}HX\([^\n]*, '(\w+)'\),?\n/g)].map(m => m[1]).filter(k => POSE[k]);
+  assert.ok(home.length >= 20);
+  for (const k of new Set([...LIB.map(l => POSE_OF[l.name]), ...home])) {
+    const v = POSE_VIEW2[k];
+    assert.ok(v, `${k}: нет второго вида`);
+    for (const p of [k, v[1]]) assert.ok(POSE[p] && POSE[p].b && Object.keys(POSE[p].b).length, `${p}: нет начала и конца`);
+  }
+});
+
 test('схема не спорит с советом: наклон корпуса и противоположные рука с ногой', () => {
   const src = read('src/230-exercise-pictures.jsx'), of = part(src, 'const POSE_OF = {', '\n'), pose = n => of.split(`"${n}": '`)[1].split("'")[0];
   const get = n => Function(`return {${src.split(`\n  ${n}: {`)[1].split('\n')[0].replace(/^/, `${n}: {`)}}`)()[n];
@@ -98,7 +110,7 @@ test('анатомия: ни один сустав не выгнут в обра
   const src = read('src/230-exercise-pictures.jsx'), code = `${part(src, 'const POSE = {', '\n};')}\n};\n${part(src, 'const poseTurn = ', '\nfunction ExPose')}`;
   const { POSE, poseTurn, poseFace } = Function(`${code}; return { POSE, poseTurn, poseFace }`)();
   /* на виде сбоку рука, отведённая вбок или сложенная, выглядит иначе: гриф на спине, руки у головы или скрещены */
-  const folded = new Set(['nordicRev', 'backExt', 'facePull', 'hack', 'pendulum', 'bicycle', 'shoulderTap', 'door', 'handstand']);
+  const folded = new Set(['nordicRev', 'backExt', 'facePull', 'bicycle', 'shoulderTap', 'door', 'uprightCableSide']);
   const bad = [];
   for (const [n, P] of Object.entries(POSE)) for (const [st, q] of [['начало', P.a], ['конец', { ...P.a, ...P.b }]]) {
     if (!q.s || !q.p || P.nn) continue;
@@ -107,6 +119,24 @@ test('анатомия: ни один сустав не выгнут в обра
       const e = q['e' + i], w = q['w' + i], k = q['k' + i], a = q['a' + i];
       if (e && w && P.at !== 's' && !folded.has(n) && poseTurn(q.s, e, w) * face < -2) bad.push(`${n}, ${st}: локоть${i}`);
       if (k && a && n !== 'figure4' && poseTurn(q.p, k, a) * face > 4.5) bad.push(`${n}, ${st}: колено${i}`);
+    }
+  }
+  assert.deepEqual(bad, []);
+});
+
+test('анатомия: руки, ноги и корпус не длиннее настоящих', () => {
+  const POSE = Function(`${part(read('src/230-exercise-pictures.jsx'), 'const POSE = {', '\n};')}\n}; return POSE`)();
+  /* наклон к зрителю укорачивает часть тела на рисунке, а длиннее своей кости она быть не может */
+  const max = { torso: 38.5, upper: 19.5, fore: 19.2, thigh: 26.2, shin: 25.4 };
+  const arm = (s, e, w) => [['upper', s, e], ['fore', e, w]], leg = (p, k, a) => [['thigh', p, k], ['shin', k, a]];
+  const side = [['torso', 's', 'p'], ...arm('s', 'e', 'w'), ...arm('s', 'e2', 'w2'), ...leg('p', 'k', 'a'), ...leg('p', 'k2', 'a2')];
+  const front = [...arm('sl', 'el', 'wl'), ...arm('sr', 'er', 'wr'), ...leg('pl', 'kl', 'al'), ...leg('pr', 'kr', 'ar')];
+  const bad = [];
+  for (const [n, P] of Object.entries(POSE)) for (const [st, q] of [['начало', P.a], ['конец', { ...P.a, ...P.b }]]) {
+    for (const [bone, i, j] of q.sl ? front : side) {
+      if (!q[i] || !q[j]) continue;
+      const d = Math.hypot(q[i][0] - q[j][0], q[i][1] - q[j][1]);
+      if (d > max[bone]) bad.push(`${n}, ${st}: ${i}–${j} ${d.toFixed(1)}`);
     }
   }
   assert.deepEqual(bad, []);
