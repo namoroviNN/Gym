@@ -26,10 +26,16 @@ function LibPanel({ onAdd, onRemove, onAddOwn, has, onClose, pick }) {
   useEffect(() => { if (rateBus.hide) rateBus.hide(); return () => { if (rateBus.flush) rateBus.flush(); }; }, []);
   const [q, setQ] = useState('');
   const [g, setG] = useState(curLib ? curLib.g : 'chest');
+  const [kind, setKind] = useState('');
   const [own, setOwn] = useState('');
   useEffect(() => { const k = e => { if (e.key === 'Escape') onClose(); }; window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k); }, []);
   const ql = q.trim().toLowerCase();
-  const list = ql ? libSearch(ql, pick ? primOf(pick) : null) : LIB.filter(l => inGroup(l, g)).sort((a, b) => (b.g === g) - (a.g === g));
+  const inG = LIB.filter(l => inGroup(l, g)).sort((a, b) => (b.g === g) - (a.g === g));
+  /* внутри группы мышц: сначала штанга, потом гантели, гири и дальше по KIND_KEYS; поиск идёт по всей библиотеке и сортируется по точности */
+  const kinds = ql ? [] : KIND_KEYS.map(([id, key]) => ({ id, name: i18t(key), xs: inG.filter(l => libKind(l) === id) })).filter(x => x.xs.length);
+  const kindOn = kinds.some(x => x.id === kind) ? kind : '';
+  const list = ql ? libSearch(ql, pick ? primOf(pick) : null) : kinds.filter(x => !kindOn || x.id === kindOn).flatMap(x => x.xs);
+  const headAt = new Map(kindOn ? [] : kinds.map(x => [x.xs[0], x]));
   const segOn = { background: 'var(--accent-soft)', color: 'var(--accent)', border: '1px solid var(--border-accent)' };
   const segOff = { background: 'var(--bg-control)', color: 'var(--text-secondary)', border: '1px solid transparent' };
   return ReactDOM.createPortal(
@@ -43,19 +49,24 @@ function LibPanel({ onAdd, onRemove, onAddOwn, has, onClose, pick }) {
         <div className="shrink-0 flex gap-1.5 overflow-x-auto py-1 -mx-4 px-4" style={{ scrollbarWidth: 'none' }} onClick={rowTap}>
           {GROUPS.map(([id, key]) => <button key={id} ref={el => { if (el && curLib && id === curLib.g && !el.dataset.s) { el.dataset.s = '1'; try { el.parentNode.scrollLeft = el.offsetLeft - el.parentNode.offsetLeft - 60; } catch (e) { quiet(e); } } }} aria-pressed={!ql && g === id} onClick={() => { setG(id); setQ(''); }} className="shrink-0 h-9 px-3 rounded-full text-[13px] font-semibold" style={{ ...(!ql && g === id ? segOn : segOff), touchAction: 'manipulation' }}>{i18t(key)}</button>)}
         </div>
-        <div className="overflow-y-auto flex-1 space-y-2 pt-2" style={{ minHeight: 0 }}>
+        {kinds.length > 1 && <div data-kinds="" role="group" aria-label={RQ('Чем делать', 'Equipment')} className="shrink-0 flex gap-1.5 overflow-x-auto py-1 -mx-4 px-4" style={{ scrollbarWidth: 'none' }} onClick={rowTap}>
+          {[{ id: '', name: RQ('Все', 'All'), xs: inG }, ...kinds].map(x => <button key={x.id} aria-pressed={kindOn === x.id} onClick={() => setKind(x.id)} className="shrink-0 h-9 px-3 rounded-full text-[13px] font-semibold inline-flex items-center gap-1.5" style={{ ...(kindOn === x.id ? segOn : segOff), touchAction: 'manipulation' }}>{x.name}<span className="num text-[12px] opacity-70">{x.xs.length}</span></button>)}
+        </div>}
+        <div key={g + kindOn} className="overflow-y-auto flex-1 space-y-2 pt-2" style={{ minHeight: 0 }}>
           {list.length === 0 && <div className="py-6 text-center text-[14px] t-mut">{i18t("Nothing found")}{onAddOwn && ql && <div className="mt-3"><button onClick={() => { onAddOwn(q.trim()); setQ(''); }} className="h-10 px-4 max-w-full rounded-full text-[14px] font-semibold" style={btnSoft}><span className="block truncate">{tpl(RQ('Записать «{n}» как своё', 'Save “{n}” as your own'), { n: q.trim() })}</span></button></div>}</div>}
           {list.map(l => {
             const n = has(l);
-            const mus = libMuscles(l);
+            const mus = libMuscles(l), head = headAt.get(l);
             return (
-              <div key={l.id} className="rounded-[var(--radius-control)] p-3" style={{ background: 'var(--bg-control)' }}>
+              <React.Fragment key={l.id}>
+              {head && <h3 data-kind={head.id} className="flex items-baseline gap-2 px-1 pt-2 text-[15px] font-semibold">{head.name}<span className="num text-[13px] font-normal t-sec">{head.xs.length}</span></h3>}
+              <div className="rounded-[var(--radius-control)] p-3" style={{ background: 'var(--bg-control)' }}>
                 <div className="flex items-start gap-3">
                   {POSE_OF[l.name] && <div className="shrink-0 rounded-[12px] bg-[var(--bg-card)]"><PoseButton lib={l} size={56} title={i18t(l.name)} about={i18t(l.d)} tip={i18t(l.t)} /></div>}
                   <div className="min-w-0 flex-1">
                     <div className="text-[15px] font-semibold leading-snug" style={{ overflowWrap: 'anywhere' }}>{i18t(l.name)}</div>
                     <div className="mt-1.5 flex flex-wrap gap-1">
-                      <span className="h-6 px-2 rounded-full inline-flex items-center text-[12px] font-semibold" style={{ background: 'var(--accent-soft)', color: 'var(--accent)' }}>{i18t(EQ_KEYS[l.eq])}</span>
+                      <span className="h-6 px-2 rounded-full inline-flex items-center text-[12px] font-semibold" style={{ background: 'var(--accent-soft)', color: 'var(--accent)' }}>{kindName(l)}</span>
                       {mus.slice(0, 2).map(m => <span key={m} className="h-6 px-2 rounded-full inline-flex items-center text-[12px] t-sec" style={{ background: 'var(--bg-card)' }}>{m}</span>)}
                     </div>
                   </div>
@@ -66,6 +77,7 @@ function LibPanel({ onAdd, onRemove, onAddOwn, has, onClose, pick }) {
                 <p className="mt-2 text-[14px] leading-snug t-sec">{i18t(l.d)}</p>
                 <p className="mt-1.5 text-[14px] leading-snug t-mut"><span style={{ color: 'var(--accent)', fontWeight: 600 }}>{i18t("Tip")}: </span>{i18t(l.t)}</p>
               </div>
+              </React.Fragment>
             );
           })}
           {onAddOwn && <div className="rounded-[var(--radius-control)] p-3" style={{ border: '1px dashed var(--border-subtle)' }}>

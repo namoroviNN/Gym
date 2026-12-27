@@ -29,7 +29,7 @@ function MuscleAdd({ id, setSt, st }) {
         <div className="divide-y divide-[color:var(--border-subtle)]">
           {ideas.map(l => { const on = inProg(l); return (
             <div key={l.id} data-idea={l.id} className="py-2.5 flex items-center gap-3">
-              <span className="min-w-0 flex-1"><span className="block text-[14px] font-medium leading-snug break-words" style={{ hyphens: 'auto' }}>{i18t(l.name)}</span><span className="block text-[13px] t-sec">{i18t(EQ_KEYS[l.eq])}</span></span>
+              <span className="min-w-0 flex-1"><span className="block text-[14px] font-medium leading-snug break-words" style={{ hyphens: 'auto' }}>{i18t(l.name)}</span><span className="block text-[13px] t-sec">{kindName(l)}</span></span>
               {on ? <span className="shrink-0 h-10 px-3 inline-flex items-center gap-1.5 text-[13px] font-semibold" style={{ color: 'var(--accent)' }}><Icon n="check" size={15} />{RQ('Добавлено', 'Added')}</span>
                 : <button onClick={() => add(l)} aria-label={i18t("Add") + ': ' + i18t(l.name)} className="shrink-0 h-10 px-4 rounded-full text-[13px] font-semibold" style={btnSoft}>{i18t("Add")}</button>}
             </div>); })}
