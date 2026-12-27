@@ -47,3 +47,18 @@ test('у каждого домашнего упражнения есть схе�
     for (const k of [en, tip]) assert.ok(de[k.replace(/\\'/g, "'")], `${name}: нет перевода «${k}»`);
   }
 });
+
+test('подписи под схемами: упражнение есть в библиотеке, текст переведён', () => {
+  const src = read('src/230-exercise-pictures.jsx'), pairs = s => [...s.matchAll(/\['([^']+)', '([^']+)'\]/g)].map(m => m[2]);
+  const note = part(src, 'const POSE_NOTE = {', '\n};'), view = part(src, 'const VIEW_NOTE = {', '\n');
+  for (const [, n] of note.matchAll(/"([^"]+)": \[/g)) assert.ok(LIB.some(l => l.name === n), `нет упражнения ${n}`);
+  for (const k of [...pairs(note), ...pairs(view)]) assert.ok(de[k], `нет перевода «${k}»`);
+});
+
+test('схема показывает то, что обещает название', () => {
+  const of = part(read('src/230-exercise-pictures.jsx'), 'const POSE_OF = {', '\n'), pose = n => of.split(`"${n}": '`)[1].split("'")[0];
+  assert.notEqual(pose('Incline dumbbell flyes'), pose('Dumbbell flyes'));
+  assert.notEqual(pose('Dumbbell squeeze press'), pose('Close-grip bench press'));
+  assert.notEqual(pose('Suitcase carry'), pose("Farmer's walk"));
+  assert.notEqual(pose('Cross-body hammer curl'), pose('Hammer curl'));
+});
