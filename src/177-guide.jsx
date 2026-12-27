@@ -93,7 +93,7 @@ function GuideView({ odd, busyFor, restoreSub, st, setSt, day, wk, ci, last, set
         <div className="flex-1 num text-[14px] t-sec text-end">{tpl(RQ('Упражнение {a} из {b}', 'Exercise {a} of {b}'), { a: k + 1, b: n })}</div>
       </div>
       <section key={e.id} className={cardCls + ' enter p-4'}>
-        {l && !small && POSE_OF[l.name] && <div className="flex justify-center"><ExPose lib={l} size={104} label={i18t("Diagram: {{n}}", { n: i18t(l.name) })} /></div>}
+        {l && !small && POSE_OF[l.name] && <div className="flex justify-center"><PoseButton lib={l} size={104} title={i18t(l.name)} about={i18t(l.d)} tip={i18t(l.t)} /></div>}
         <h1 className="text-[20px] font-bold leading-snug text-center mt-1 break-words" lang={LOC()} style={{ textWrap: 'balance', letterSpacing: '-0.01em' }}>{c.gName}</h1>
         {l && <button onClick={() => setHow(h => !h)} aria-expanded={how} className="mx-auto h-10 px-3 text-[14px] font-semibold flex items-center gap-1" style={{ ...tapStyle, color: 'var(--accent)' }}>{i18t("How to perform")}<span className="flex" style={{ transform: how ? 'rotate(180deg)' : 'none', transition: 'transform var(--t-open) var(--ease)' }}><Icon n="chevd" size={15} /></span></button>}
         {l && <Reveal open={how}><div className="p-3 mb-2 rounded-[var(--radius-control)] bg-[var(--bg-control)]" onClick={ev => tapClose(ev, () => setHow(false))}><p className="text-[14px] t-sec leading-snug">{i18t(l.d)}</p><p className="text-[14px] leading-snug mt-1.5"><span style={{ color: 'var(--accent)', fontWeight: 600 }}>{i18t("Tip")}: </span>{i18t(l.t)}</p></div></Reveal>}

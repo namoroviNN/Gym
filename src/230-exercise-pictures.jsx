@@ -301,7 +301,8 @@ function poseArrows(P, A, B, eq) {
     return { from, to, dir: u };
   });
 }
-function ExPose({ lib, size = 120, label }) {
+/* at — момент движения от 0 до 1: рисуем одну фигуру в промежуточной позе (src/231-pose-motion.jsx) */
+function ExPose({ lib, size = 120, label, at = null }) {
   const key = lib && (lib.pose || POSE_OF[lib.name]);
   const P = key && POSE[key];
   if (!P) return null;
@@ -397,7 +398,7 @@ function ExPose({ lib, size = 120, label }) {
     return out;
   };
   const body = (q, o) => {
-    const l = (a, b, w, c) => ln((a ? a.join() : '') + w + (b ? b.join() : '') + (c || ''), a, b, w, c || fg);
+    let i = 0; const l = (a, b, w, c) => ln('b' + i++, a, b, w, c || fg);
     if (P.top) return <g>{l(q.sl, q.sr, 11)}{l(q.sl, q.el, 6)}{l(q.el, q.wl, 5)}{l(q.sr, q.er, 6)}{l(q.er, q.wr, 5)}<circle cx={q.h[0]} cy={q.h[1]} r="8.5" fill={fg} stroke="var(--bg-card)" strokeWidth="1.5" /></g>;
     if (front) return <g>
       <circle cx={q.h[0]} cy={q.h[1]} r="7" fill={fg} />
@@ -415,7 +416,7 @@ function ExPose({ lib, size = 120, label }) {
       {l(q.s, q.e, 8, 'var(--bg-card)')}{l(q.e, q.w, 7.5, 'var(--bg-card)')}{l(q.s, q.e, 5.5)}{l(q.e, q.w, 5)}{l(q.w, q.n, 4.2)}
     </g>;
   };
-  const A = P.a, B = P.b ? { ...A, ...P.b } : null;
+  const A = P.a, B = P.b ? { ...A, ...P.b } : null, now = B && at != null ? poseAt(A, B, at) : B || A;
   const arrow = ({ from, to, r, cw, dir: [x, y] }, i) => { const n = v => Math.round(v * 10) / 10, wing = d => `M${n(to[0])} ${n(to[1])} L${n(to[0] - x * 6 + y * 4.5 * d)} ${n(to[1] - y * 6 - x * 4.5 * d)}`; return <path key={'ar' + i} data-arrow="" d={`M${from.map(n).join(' ')} ${r ? `A ${n(r)} ${n(r)} 0 0 ${cw}` : 'L'} ${to.map(n).join(' ')} ${wing(1)} ${wing(-1)}`} fill="none" stroke={acc} strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />; };
   const note = size >= 90 && (POSE_NOTE[lib.pose ? '' : lib.name] || VIEW_NOTE[key]);
   const pic = (
@@ -423,12 +424,12 @@ function ExPose({ lib, size = 120, label }) {
       {!P.nof && <line x1="4" y1="113" x2="116" y2="113" stroke={mut} strokeWidth="1.5" strokeLinecap="round" opacity="0.5" />}
       <g transform={P.z ? `translate(${60 - 60 * P.z} ${112 - 112 * P.z}) scale(${P.z})` : undefined}>
         {(P.pr || []).map(prop)}
-        {B && <g opacity="0.28">{body(A)}{gear(A)}</g>}
-        {body(B || A)}{gear(B || A)}
-        {poseArrows(P, A, B, lib.eq).map(arrow)}
+        {B && at == null && <g opacity="0.28">{body(A)}{gear(A)}</g>}
+        {body(now)}{gear(now)}
+        {at == null && poseArrows(P, A, B, lib.eq).map(arrow)}
       </g>
     </svg>
   );
-  return note ? <div style={{ width: size }}>{pic}<div data-pose-note="" className="text-[12px] t-sec leading-tight text-center pb-1">{RQ(...note)}</div></div> : pic;
+  return note ? <div style={{ width: size }}>{pic}<div data-pose-note="" className={(size > 200 ? 'text-[14px]' : 'text-[12px]') + ' t-sec leading-tight text-center pb-1'}>{RQ(...note)}</div></div> : pic;
 }
 

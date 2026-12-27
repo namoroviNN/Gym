@@ -242,7 +242,7 @@ const SET_FS = 'max(var(--fld),clamp(16px,4.6vw,17px))', SET_FS_F = 'max(var(--f
 /* Колонки строки подхода. Вес не уже, чем нужно числу «102,5» при этом размере цифр: место отдают повторы */
 const setCols = (n, fs, rir, ok) => n + ' minmax(calc(' + fs + '*2.95 + 6px),1fr) minmax(0,1fr) ' + rir + ' ' + ok;
 const SET_COLS = setCols('clamp(26px,8vw,32px)', SET_FS, 'clamp(42px,13vw,56px)', '48px'), SET_COLS_F = setCols('clamp(28px,8vw,36px)', SET_FS_F, 'clamp(44px,14vw,64px)', 'clamp(48px,15vw,56px)');
-const APP = { version: '1.91.0', dev: 'DgrD otrYAd', email: 'borys.horlynskyi@gmail.com', tg: 'namorovin' };
+const APP = { version: '1.92.0', dev: 'DgrD otrYAd', email: 'borys.horlynskyi@gmail.com', tg: 'namorovin' };
 const hostedPages = () => { try { return !!document.querySelector('link[rel="manifest"]') && /^https?:$/.test(window.location.protocol); } catch (e) { return false; } };
 const copyText = async t => { try { await navigator.clipboard.writeText(t); return true; } catch (e) { return false; } };
 /* ---------- Журнал ошибок: только на устройстве, без записей о тренировках. Пишет window.__logErr из index.html (работает и до запуска приложения) ---------- */
@@ -3232,7 +3232,7 @@ function GuideView({ odd, busyFor, restoreSub, st, setSt, day, wk, ci, last, set
         <div className="flex-1 num text-[14px] t-sec text-end">{tpl(RQ('Упражнение {a} из {b}', 'Exercise {a} of {b}'), { a: k + 1, b: n })}</div>
       </div>
       <section key={e.id} className={cardCls + ' enter p-4'}>
-        {l && !small && POSE_OF[l.name] && <div className="flex justify-center"><ExPose lib={l} size={104} label={i18t("Diagram: {{n}}", { n: i18t(l.name) })} /></div>}
+        {l && !small && POSE_OF[l.name] && <div className="flex justify-center"><PoseButton lib={l} size={104} title={i18t(l.name)} about={i18t(l.d)} tip={i18t(l.t)} /></div>}
         <h1 className="text-[20px] font-bold leading-snug text-center mt-1 break-words" lang={LOC()} style={{ textWrap: 'balance', letterSpacing: '-0.01em' }}>{c.gName}</h1>
         {l && <button onClick={() => setHow(h => !h)} aria-expanded={how} className="mx-auto h-10 px-3 text-[14px] font-semibold flex items-center gap-1" style={{ ...tapStyle, color: 'var(--accent)' }}>{i18t("How to perform")}<span className="flex" style={{ transform: how ? 'rotate(180deg)' : 'none', transition: 'transform var(--t-open) var(--ease)' }}><Icon n="chevd" size={15} /></span></button>}
         {l && <Reveal open={how}><div className="p-3 mb-2 rounded-[var(--radius-control)] bg-[var(--bg-control)]" onClick={ev => tapClose(ev, () => setHow(false))}><p className="text-[14px] t-sec leading-snug">{i18t(l.d)}</p><p className="text-[14px] leading-snug mt-1.5"><span style={{ color: 'var(--accent)', fontWeight: 600 }}>{i18t("Tip")}: </span>{i18t(l.t)}</p></div></Reveal>}
@@ -3392,7 +3392,7 @@ function ExerciseCard({ askNow, busy, grip, gName, gripOpen, noLast, toggleGrip,
             <GoalLine st={st} name={gName} />
             <Reveal open={!!(techOpen[e.id] && libFor(e))}>{libFor(e) && (() => { const lb = libFor(e); return (
               <div className="mt-3 p-3 rounded-[var(--radius-control)] bg-[var(--bg-control)] flex gap-3">
-                {POSE_OF[lb.name] && <div className="shrink-0 rounded-[12px] bg-[var(--bg-card)] p-1 self-start"><ExPose lib={lb} size={96} label={i18t("Diagram: {{n}}", { n: i18t(lb.name) })} /></div>}
+                {POSE_OF[lb.name] && <div className="shrink-0 rounded-[12px] bg-[var(--bg-card)] p-1 self-start"><PoseButton lib={lb} size={96} title={i18t(lb.name)} about={i18t(lb.d)} tip={i18t(lb.t)} /></div>}
                 <div className="min-w-0 flex-1">
                   <div className="flex items-start justify-between gap-2"><div className="text-[14px] font-semibold">{i18t("How to perform")}</div><button aria-label={i18t("Close")} onClick={() => setTechOpen(o => ({ ...o, [e.id]: false }))} className="tap shrink-0 -mt-2 -me-2 w-10 h-10 rounded-full flex items-center justify-center t-sec" style={tapStyle}><Icon n="x" size={15} /></button></div>
                   <p className="text-[14px] t-sec leading-snug mt-1">{i18t(lb.d)}</p>
@@ -5263,7 +5263,8 @@ function poseArrows(P, A, B, eq) {
     return { from, to, dir: u };
   });
 }
-function ExPose({ lib, size = 120, label }) {
+/* at — момент движения от 0 до 1: рисуем одну фигуру в промежуточной позе (src/231-pose-motion.jsx) */
+function ExPose({ lib, size = 120, label, at = null }) {
   const key = lib && (lib.pose || POSE_OF[lib.name]);
   const P = key && POSE[key];
   if (!P) return null;
@@ -5359,7 +5360,7 @@ function ExPose({ lib, size = 120, label }) {
     return out;
   };
   const body = (q, o) => {
-    const l = (a, b, w, c) => ln((a ? a.join() : '') + w + (b ? b.join() : '') + (c || ''), a, b, w, c || fg);
+    let i = 0; const l = (a, b, w, c) => ln('b' + i++, a, b, w, c || fg);
     if (P.top) return <g>{l(q.sl, q.sr, 11)}{l(q.sl, q.el, 6)}{l(q.el, q.wl, 5)}{l(q.sr, q.er, 6)}{l(q.er, q.wr, 5)}<circle cx={q.h[0]} cy={q.h[1]} r="8.5" fill={fg} stroke="var(--bg-card)" strokeWidth="1.5" /></g>;
     if (front) return <g>
       <circle cx={q.h[0]} cy={q.h[1]} r="7" fill={fg} />
@@ -5377,7 +5378,7 @@ function ExPose({ lib, size = 120, label }) {
       {l(q.s, q.e, 8, 'var(--bg-card)')}{l(q.e, q.w, 7.5, 'var(--bg-card)')}{l(q.s, q.e, 5.5)}{l(q.e, q.w, 5)}{l(q.w, q.n, 4.2)}
     </g>;
   };
-  const A = P.a, B = P.b ? { ...A, ...P.b } : null;
+  const A = P.a, B = P.b ? { ...A, ...P.b } : null, now = B && at != null ? poseAt(A, B, at) : B || A;
   const arrow = ({ from, to, r, cw, dir: [x, y] }, i) => { const n = v => Math.round(v * 10) / 10, wing = d => `M${n(to[0])} ${n(to[1])} L${n(to[0] - x * 6 + y * 4.5 * d)} ${n(to[1] - y * 6 - x * 4.5 * d)}`; return <path key={'ar' + i} data-arrow="" d={`M${from.map(n).join(' ')} ${r ? `A ${n(r)} ${n(r)} 0 0 ${cw}` : 'L'} ${to.map(n).join(' ')} ${wing(1)} ${wing(-1)}`} fill="none" stroke={acc} strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />; };
   const note = size >= 90 && (POSE_NOTE[lib.pose ? '' : lib.name] || VIEW_NOTE[key]);
   const pic = (
@@ -5385,15 +5386,103 @@ function ExPose({ lib, size = 120, label }) {
       {!P.nof && <line x1="4" y1="113" x2="116" y2="113" stroke={mut} strokeWidth="1.5" strokeLinecap="round" opacity="0.5" />}
       <g transform={P.z ? `translate(${60 - 60 * P.z} ${112 - 112 * P.z}) scale(${P.z})` : undefined}>
         {(P.pr || []).map(prop)}
-        {B && <g opacity="0.28">{body(A)}{gear(A)}</g>}
-        {body(B || A)}{gear(B || A)}
-        {poseArrows(P, A, B, lib.eq).map(arrow)}
+        {B && at == null && <g opacity="0.28">{body(A)}{gear(A)}</g>}
+        {body(now)}{gear(now)}
+        {at == null && poseArrows(P, A, B, lib.eq).map(arrow)}
       </g>
     </svg>
   );
-  return note ? <div style={{ width: size }}>{pic}<div data-pose-note="" className="text-[12px] t-sec leading-tight text-center pb-1">{RQ(...note)}</div></div> : pic;
+  return note ? <div style={{ width: size }}>{pic}<div data-pose-note="" className={(size > 200 ? 'text-[14px]' : 'text-[12px]') + ' t-sec leading-tight text-center pb-1'}>{RQ(...note)}</div></div> : pic;
 }
 
+/* ---------- Движение схемы: промежуточная поза между началом и концом ---------- */
+/* Кости поворачиваются, а не сжимаются. Рука или нога, которая стоит на месте (пол, перекладина), там и остаётся: сустав между ней и телом
+   находим по длине двух костей. t — от 0 (начало) до 1 (конец) */
+function poseAt(A, B, t) {
+  if (!B || t >= 1) return B || A;
+  if (t <= 0) return A;
+  /* дальняя рука или нога, которой в начале не видно, выходит из-за ближней */
+  A = { ...A }; ['e', 'w', 'k', 'a', 't'].forEach(k => { if (B[k + 2] && !A[k + 2] && A[k]) A[k + 2] = A[k]; });
+  const mix = (a, b) => typeof a === 'number' ? a + (b - a) * t : a.map((v, i) => v + (b[i] - v) * t), q = {};
+  const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]), has = (...k) => k.every(x => Array.isArray(A[x]) && Array.isArray(B[x])), still = k => dist(A[k], B[k]) < 5;
+  /* конец кости: угол и длина меняются плавно, поворот — в ближнюю сторону */
+  const turn = (from, k) => {
+    const a = [A[k][0] - A[from][0], A[k][1] - A[from][1]], b = [B[k][0] - B[from][0], B[k][1] - B[from][1]];
+    const x = Math.atan2(a[1], a[0]), d = Math.atan2(b[1], b[0]) - x, an = x + Math.atan2(Math.sin(d), Math.cos(d)) * t, r = mix(Math.hypot(...a), Math.hypot(...b));
+    return [q[from][0] + Math.cos(an) * r, q[from][1] + Math.sin(an) * r];
+  };
+  const bend = (P, r, m, e) => (P[m][0] - P[r][0]) * (P[e][1] - P[r][1]) - (P[m][1] - P[r][1]) * (P[e][0] - P[r][0]);
+  const limb = (r, m, e) => {
+    if (!has(m, e)) return;
+    q[e] = mix(A[e], B[e]);
+    const u = bend(A, r, m, e), w = bend(B, r, m, e);
+    if (!still(e) || (Math.abs(u) > 60 && Math.abs(w) > 60 && u * w < 0)) { if (still(e)) q[m] = mix(A[m], B[m]); else { q[m] = turn(r, m); q[e] = turn(m, e); } return; }
+    const l1 = mix(dist(A[r], A[m]), dist(B[r], B[m])), l2 = mix(dist(A[m], A[e]), dist(B[m], B[e])), d = Math.max(0.01, dist(q[r], q[e]));
+    const x = Math.max(-l1, Math.min(l1, (l1 * l1 - l2 * l2 + d * d) / (2 * d))), h = Math.sqrt(Math.max(0, l1 * l1 - x * x)) * (u + w >= 0 ? -1 : 1), n = [(q[e][0] - q[r][0]) / d, (q[e][1] - q[r][1]) / d];
+    q[m] = [q[r][0] + n[0] * x - n[1] * h, q[r][1] + n[1] * x + n[0] * h];
+  };
+  Object.keys(A).forEach(k => { q[k] = A[k] && B[k] != null ? mix(A[k], B[k]) : A[k]; });
+  if (A.sl) { limb('sl', 'el', 'wl'); limb('sr', 'er', 'wr'); limb('pl', 'kl', 'al'); limb('pr', 'kr', 'ar'); if (A.a2 && B.a2) q.a2 = dist(A.a2, A.al) < 1 ? q.al : q.a2; return q; }
+  if (has('k', 'p') && still('k') && !still('p')) q.p = turn('k', 'p');
+  if (has('p', 's') && !still('s')) q.s = turn('p', 's');
+  q.h = turn('s', 'h');
+  limb('s', 'e', 'w'); limb('s', 'e2', 'w2'); limb('p', 'k', 'a'); limb('p', 'k2', 'a2');
+  if (has('t')) q.t = turn('a', 't');
+  if (has('t2', 'a2')) q.t2 = turn('a2', 't2');
+  if (has('n')) q.n = turn('w', 'n');
+  return q;
+}
+/* Ход времени: плавно туда, пауза, плавно обратно, пауза. ms — сколько прошло */
+const POSE_GO = 1300, POSE_HOLD = 600;
+const poseTime = ms => {
+  const x = ms % (2 * (POSE_GO + POSE_HOLD)), ease = v => (1 - Math.cos(Math.PI * v)) / 2;
+  return x < POSE_HOLD ? 0 : x < POSE_HOLD + POSE_GO ? ease((x - POSE_HOLD) / POSE_GO) : x < 2 * POSE_HOLD + POSE_GO ? 1 : 1 - ease((x - 2 * POSE_HOLD - POSE_GO) / POSE_GO);
+};
+const poseOf = lib => (lib && POSE[lib.pose || POSE_OF[lib.name]]) || null;
+/* Схема крупно. Если в системе выключена анимация, фигура стоит, пока человек сам не нажмёт «Показать движение» */
+function PoseSheet({ lib, title, about, tip, onClose }) {
+  useDialogFocus(onClose);
+  const moves = !!poseOf(lib).b, [run, setRun] = useState(() => moves && !reduceMotion()), [t, setT] = useState(null), ms = useRef(0);
+  useEffect(() => {
+    if (!run) return;
+    let id = 0, was = 0;
+    const step = now => { if (was) ms.current += Math.min(50, now - was); was = now; setT(poseTime(ms.current)); id = requestAnimationFrame(step); };
+    id = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(id);
+  }, [run]);
+  return ReactDOM.createPortal(
+    <div className="veil fixed inset-0" style={{ zIndex: 90 }} role="dialog" aria-modal="true" aria-label={title} onClick={ev => ev.stopPropagation()}>
+      <div className="absolute inset-0" style={{ background: 'var(--bg-app)', opacity: 0.72 }} onClick={onClose} />
+      <div className="enter absolute left-0 right-0 bottom-0 gutter" style={{ paddingBottom: 'calc(12px + env(safe-area-inset-bottom, 0px))' }}>
+        <div className="mx-auto max-w-md rounded-[var(--radius-card)] bg-[var(--bg-card)] flex flex-col overflow-hidden" style={{ border: '1px solid var(--border-accent)', maxHeight: '88vh' }}>
+          <div className="min-h-0 overflow-y-auto p-4">
+            <div className="flex items-start justify-between gap-3">
+              <h2 className="min-w-0 text-[20px] font-bold leading-snug break-words" style={{ letterSpacing: '-0.02em' }}>{title}</h2>
+              <button aria-label={i18t("Close")} onClick={onClose} className="w-11 h-11 rounded-full bg-[var(--bg-control)] t-sec flex items-center justify-center shrink-0" style={tapStyle}><Icon n="x" size={17} /></button>
+            </div>
+            <div className="mt-2 flex justify-center" data-pose-t={t == null ? '' : Math.round(t * 100)}><ExPose lib={lib} size={272} at={t} label={i18t("Diagram: {{n}}", { n: title })} /></div>
+            {moves && <button onClick={() => setRun(r => !r)} className="mt-3 mx-auto h-11 px-4 rounded-full text-[14px] font-semibold flex items-center gap-2" style={{ ...tapStyle, ...btnSoft }}><Icon n={run ? 'pause' : 'play'} size={15} />{run ? RQ('Остановить', 'Pause') : RQ('Показать движение', 'Show the movement')}</button>}
+            {about && <p className="mt-3 text-[14px] t-sec leading-snug">{about}</p>}
+            {tip && <p className="mt-1.5 text-[14px] leading-snug"><span style={{ color: 'var(--accent)', fontWeight: 600 }}>{i18t("Tip")}: </span>{tip}</p>}
+          </div>
+        </div>
+      </div>
+    </div>, document.body);
+}
+/* Маленькая схема, которая по нажатию открывается крупно. Значок в углу подсказывает, что фигура двигается */
+function PoseButton({ lib, size, title, about, tip, className = '' }) {
+  const [open, setOpen] = useState(false), P = poseOf(lib);
+  if (!P) return null;
+  return (
+    <>
+      <button type="button" data-pose-open="" onClick={() => setOpen(true)} aria-haspopup="dialog" aria-label={RQ('Показать крупно', 'Show larger') + ': ' + title} className={'relative block ' + className} style={tapStyle}>
+        <ExPose lib={lib} size={size} />
+        {P.b && <span aria-hidden="true" className="absolute flex items-center justify-center rounded-full" style={{ right: -4, bottom: -4, width: 20, height: 20, background: 'var(--accent-low)', color: 'var(--accent)', border: '1px solid var(--border-accent)' }}><Icon n="play" size={9} /></span>}
+      </button>
+      {open && <PoseSheet lib={lib} title={title} about={about} tip={tip} onClose={() => setOpen(false)} />}
+    </>
+  );
+}
 function ExHint({ lib, side }) {
   const [open, setOpen] = useState(false);
   if (!lib) return side ? <div className="flex justify-end">{side}</div> : null;
@@ -5406,7 +5495,7 @@ function ExHint({ lib, side }) {
       </button>{side}</div>
       <Reveal open={open}>{(
         <div className="pt-1 pb-1">
-          {POSE_OF[lib.name] && <div className="float-end ms-3 mb-1 rounded-[var(--radius-control)] bg-[var(--bg-card)] p-1"><ExPose lib={lib} size={104} label={i18t("Diagram: {{n}}", { n: i18t(lib.name) })} /></div>}
+          {POSE_OF[lib.name] && <div className="float-end ms-3 mb-1 rounded-[var(--radius-control)] bg-[var(--bg-card)] p-1"><PoseButton lib={lib} size={104} title={i18t(lib.name)} about={i18t(lib.d)} tip={i18t(lib.t)} /></div>}
           <p className="text-[13px] leading-snug t-pri">{i18t(lib.d)}</p>
           <p className="mt-2 text-[13px] leading-snug rounded-[var(--radius-control)] px-3 py-2" style={{ background: 'var(--accent-soft)' }}><span style={{ color: 'var(--accent)', fontWeight: 600 }}>{i18t("Tip")}: </span>{i18t(lib.t)}</p>
           {mus.length > 0 && <div className="mt-2 flex flex-wrap gap-1">{mus.map(m => <CatChip key={m}>{m}</CatChip>)}</div>}
@@ -5447,7 +5536,7 @@ function LibPanel({ onAdd, onRemove, onAddOwn, has, onClose, pick }) {
             return (
               <div key={l.id} className="rounded-[var(--radius-control)] p-3" style={{ background: 'var(--bg-control)' }}>
                 <div className="flex items-start gap-3">
-                  {POSE_OF[l.name] && <div className="shrink-0 rounded-[12px] bg-[var(--bg-card)]" aria-hidden="true"><ExPose lib={l} size={56} /></div>}
+                  {POSE_OF[l.name] && <div className="shrink-0 rounded-[12px] bg-[var(--bg-card)]"><PoseButton lib={l} size={56} title={i18t(l.name)} about={i18t(l.d)} tip={i18t(l.t)} /></div>}
                   <div className="min-w-0 flex-1">
                     <div className="text-[15px] font-semibold leading-snug" style={{ overflowWrap: 'anywhere' }}>{i18t(l.name)}</div>
                     <div className="mt-1.5 flex flex-wrap gap-1">
@@ -8391,8 +8480,8 @@ function HomeLibSheet({ h, setH, start, onAdd, onRemove, onClose }) {
           <div key={g + '|' + ql} className="page grid gap-2.5" style={{ gridTemplateColumns: 'repeat(2, minmax(0,1fr))' }}>
             {list.map(x => { const it = inList(x); const pose = x.pose || POSE_OF[x.lib]; return (
               <div key={x.id} className="rounded-[var(--radius-control)] flex flex-col overflow-hidden" style={{ background: 'var(--bg-control)', boxShadow: it ? 'inset 0 0 0 1.5px var(--border-accent)' : 'none', transition: 'box-shadow var(--dur) var(--ease)' }}>
-                <div className="relative flex items-center justify-center pt-2" style={{ background: 'linear-gradient(180deg, var(--accent-soft), transparent)' }} aria-hidden="true">
-                  {pose ? <ExPose lib={{ name: x.lib, pose: x.pose, eq: x.eq }} size={96} /> : <div style={{ height: 96 }} />}
+                <div className="relative flex items-center justify-center pt-2" style={{ background: 'linear-gradient(180deg, var(--accent-soft), transparent)' }}>
+                  {pose ? <PoseButton lib={{ name: x.lib, pose: x.pose, eq: x.eq }} size={96} title={x.name} tip={x.tip} /> : <div style={{ height: 96 }} />}
                   <span className="absolute top-2 right-2 num text-[12px] font-bold px-2 py-0.5 rounded-full" style={{ background: 'var(--bg-card)', color: 'var(--accent)' }}>{homeLibTarget(x)}</span>
                 </div>
                 <div className="p-2.5 pt-1.5 flex flex-col flex-1">
