@@ -110,7 +110,7 @@ test('анатомия: ни один сустав не выгнут в обра
   const src = read('src/230-exercise-pictures.jsx'), code = `${part(src, 'const POSE = {', '\n};')}\n};\n${part(src, 'const poseTurn = ', '\nfunction ExPose')}`;
   const { POSE, poseTurn, poseFace } = Function(`${code}; return { POSE, poseTurn, poseFace }`)();
   /* на виде сбоку рука, отведённая вбок или сложенная, выглядит иначе: гриф на спине, руки у головы или скрещены */
-  const folded = new Set(['nordicRev', 'backExt', 'facePull', 'bicycle', 'shoulderTap', 'door', 'uprightCableSide']);
+  const folded = new Set(['backExt', 'facePull', 'bicycle', 'shoulderTap', 'door', 'uprightCableSide', 'kbHigh']);
   const bad = [];
   for (const [n, P] of Object.entries(POSE)) for (const [st, q] of [['начало', P.a], ['конец', { ...P.a, ...P.b }]]) {
     if (!q.s || !q.p || P.nn) continue;

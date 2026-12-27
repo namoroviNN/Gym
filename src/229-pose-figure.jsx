@@ -25,11 +25,14 @@ const POSE_MUS = {
   door: { chest: 100, fdelt: 60 }, towelTwist: { fore: 100 }, fingerBand: { fore: 100 }, wristStretch: { fore: 100 }, lsit: { abs: 100, quads: 50, triceps: 50 }, kneeSqueeze: { add: 100 },
   slideCurl: { hams: 100, glutes: 60 }, rowBag: { lats: 100, upback: 80, biceps: 50, rdelt: 40 }, boxing: { fdelt: 100, triceps: 60, obl: 50, calves: 30 }, stairs: { quads: 100, glutes: 60, calves: 50 },
   skater: { glutes: 100, abd: 60, quads: 60, add: 40 }, neck: { traps: 100 }, figure4: { glutes: 100, abd: 60 }, calfWall: { calves: 100 }, cobra: { abs: 100, lback: 40 }, butterfly: { add: 100 },
+  clam: { abd: 100, glutes: 70 }, hydrant: { abd: 100, glutes: 80 }, gmBody: { hams: 100, glutes: 70, lback: 60 }, buttKick: { hams: 100, calves: 60 }, triStretch: { triceps: 100, lats: 40 }, sideStretch: { obl: 100, lats: 70 }, kneeHug: { glutes: 100, lback: 50 }, wallAngel: { upback: 100, sdelt: 60, rdelt: 60, traps: 40 },
 };
-const POSE_STRETCH = new Set(['hipOpen', 'fold', 'catCow', 'child', 'quad', 'door', 'wristStretch', 'neck', 'figure4', 'calfWall', 'cobra', 'butterfly']);
+const POSE_STRETCH = new Set(['hipOpen', 'fold', 'catCow', 'child', 'quad', 'door', 'wristStretch', 'neck', 'figure4', 'calfWall', 'cobra', 'butterfly', 'triStretch', 'sideStretch', 'kneeHug']);
 /* Мышцы упражнения для схемы: главные и помогающие */
 const poseMuscles = (lib, key) => {
-  const w = (lib.name && exWeights(null, lib.name)) || POSE_MUS[key] || {}, ids = Object.keys(w).filter(m => w[m] >= 30).sort((a, b) => w[b] - w[a]);
+  /* у второго вида своя поза, а мышцы те же, что у первого */
+  const own = POSE_MUS[key] ? key : Object.keys(POSE_MUS).find(k => POSE_VIEW2[k] && POSE_VIEW2[k][1] === key);
+  const w = (lib.name && exWeights(null, lib.name)) || POSE_MUS[own] || {}, ids = Object.keys(w).filter(m => w[m] >= 30).sort((a, b) => w[b] - w[a]);
   const top = Math.min(80, w[ids[0]] || 0);
   return { main: ids.filter(m => w[m] >= top), help: ids.filter(m => w[m] < top) };
 };
@@ -152,10 +155,13 @@ function PoseFigure({ P, q, mus, ghost, fine, crownOnly }) {
     /* наклон к зрителю: корпус короткий, сверху видна верхняя часть спины */
     const over = !P.back && !P.fr && hang < 21, back = P.back || q.bk || over, M = SHAPES[back ? 'back' : 'front'];
     const k0 = vLen(sl, sr) / 88, k1 = Math.max(vLen(pl, pr) / 47, .26);
+    const nk = vUnit(ms, q.h), nx = [-nk[1], nk[0]], lean = !over && nk[0] * t[0] + nk[1] * t[1] < -.3 && Math.abs(nk[0] * t[1] - nk[1] * t[0]) > .1;
     /* корпус: ширина плеч и таза берётся из позы, между ними плавный переход */
     const body = d => ([X, Y]) => {
       const f = (Math.max(Y, over ? 64 : 0) - 80) / 126, c = Math.max(0, Math.min(1, f)), k = k0 + (k1 - k0) * c, w = (X - 100) * k * d, along = f < 0 ? f * 126 * FIG_K : f > 1 ? hang + (f - 1) * 126 * FIG_K : f * hang;
-      return [ms[0] + t[0] * along + (x[0] * (1 - c) + hx[0] * c) * w, ms[1] + t[1] * along + (x[1] * (1 - c) + hx[1] * c) * w];
+      /* шея идёт за головой: выше ключиц ось корпуса плавно переходит в ось шеи */
+      const g = lean ? Math.max(0, Math.min(1, (70 - Y) / 14)) : 0, ax = [t[0] * (1 - g) - nk[0] * g, t[1] * (1 - g) - nk[1] * g], cr = [x[0] * (1 - g) + nx[0] * g, x[1] * (1 - g) + nx[1] * g];
+      return [ms[0] + ax[0] * along + (cr[0] * (1 - c) + hx[0] * c) * w, ms[1] + ax[1] * along + (cr[1] * (1 - c) + hx[1] * c) * w];
     };
     const sides = [1, -1], limbs = [[sl, q.el, q.wl, pl, q.kl, q.al, 1], [sr, q.er, q.wr, pr, q.kr, q.ar, -1]];
     const bone = (n, a, b, d) => a && b && figBone(FIG_BONE[n], a, b, d);
@@ -176,7 +182,7 @@ function PoseFigure({ P, q, mus, ghost, fine, crownOnly }) {
     const joined = arms.filter(a => !a.near), torsoIds = ['traps', 'upback', 'lats', 'lback', 'chU', 'chM', 'chL', 'obl', 'abs', 'abd', 'glutes'];
     const armTop = <g key="arms">{arms.map((a, j) => <g key={j}>{a.near && part([a.up])}{a.near && muscles(a.upMus)}{part(a.lo, false, [a.join])}{muscles([...a.loMus, ...a.upMus.filter(m => m && !a.near)])}</g>)}</g>;
     /* со спины руки, сведённые перед грудью, скрыты корпусом */
-    const hidden = P.back && q.wl[0] > sl[0] + 1 && q.wr[0] < sr[0] - 1 && q.wl[1] > q.h[1] + 6;
+    const hidden = P.back && q.wl[0] > sl[0] + 1 && q.wr[0] < sr[0] - 1 && q.wl[1] > q.h[1] + 6 && q.wr[1] > q.h[1] + 6;
     return <g>{defs}{hidden && armTop}
       {part([...legs.flatMap(l => l.skin), ...joined.map(a => a.up), ...sides.map(d => figMap(FIG_FRONT.torso, body(d))), ...(over ? [] : [limbPath(q.h, ms, 2.9, 2.9, 2.9, 3.4)])])}
       {muscles(legs.flatMap(l => l.mus))}{muscles(sides.flatMap(d => put(body(d), torsoIds)))}
@@ -184,7 +190,10 @@ function PoseFigure({ P, q, mus, ghost, fine, crownOnly }) {
   }
 
   /* вид сбоку */
-  const trunk = figBone(FIG_BONE_SIDE.torso, q.s, q.p, -side), [T, tm] = FIG_SIDE.torso, on = ids => muscles(ids.map(m => [m, figMap(tm[m], trunk)]));
+  /* q.cv — изгиб позвоночника: больше нуля спина круглая, меньше нуля прогиб */
+  const spine = figBone(FIG_BONE_SIDE.torso, q.s, q.p, -side), tu = vUnit(q.s, q.p), tl = vLen(q.s, q.p);
+  const trunk = !q.cv ? spine : z => { const v = spine(z), c = Math.max(0, Math.min(1, ((v[0] - q.s[0]) * tu[0] + (v[1] - q.s[1]) * tu[1]) / tl)), b = 4 * c * (1 - c) * -q.cv * side; return [v[0] - tu[1] * b, v[1] + tu[0] * b]; };
+  const [T, tm] = FIG_SIDE.torso, on = ids => muscles(ids.map(m => [m, figMap(tm[m], trunk)]));
   const leg = (p, k, a, toe, far) => {
     if (!p || !k || !a) return null;
     const th = figBone(FIG_BONE_SIDE.thigh, p, k, -side), sh = figBone(FIG_BONE_SIDE.shin, k, a, -side), v = vUnit(k, a), t = P.nn ? [a[0] + v[0] * 3, a[1] + v[1] * 3] : toe, z = t && vUnit(a, t), [H, hm] = FIG_SIDE.thigh, [S, sm] = FIG_SIDE.shin;
