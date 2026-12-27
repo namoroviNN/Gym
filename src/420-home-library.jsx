@@ -2,7 +2,7 @@
 const HG = (id, ru, en, icon) => ({ id, icon, get name() { return RQ(ru, en); } });
 const HOME_GROUPS = [
   HG('tips', 'Советы', 'Tips', 'trophy'), HG('bar', 'Турник и брусья', 'Bar and dips', 'bar'), HG('body', 'Без инвентаря', 'No equipment', 'activity'),
-  HG('db', 'Гантели', 'Dumbbells', 'dumbbell'), HG('grip', 'Предплечья и хват', 'Forearms and grip', 'hand'), HG('core', 'Пресс и кор', 'Abs and core', 'flame'), HG('cardio', 'Кардио дома', 'Home cardio', 'activity'), HG('mob', 'Растяжка', 'Stretching', 'heart'),
+  HG('db', 'Гантели', 'Dumbbells', 'dumbbell'), HG('kb', 'Гири', 'Kettlebells', 'kettle'), HG('grip', 'Предплечья и хват', 'Forearms and grip', 'hand'), HG('core', 'Пресс и кор', 'Abs and core', 'flame'), HG('cardio', 'Кардио дома', 'Home cardio', 'activity'), HG('mob', 'Растяжка', 'Stretching', 'heart'),
 ];
 /* Готовые наборы-примеры для советов: как собрать домашнюю тренировку */
 const HSET = (id, ru, en, dRu, dEn, ids) => ({ id, ids, get name() { return RQ(ru, en); }, get d() { return RQ(dRu, dEn); } });
@@ -10,6 +10,7 @@ const HOME_SETS = [
   HSET('novice', 'Новичку', 'For beginners', 'Если раньше не занимались: всё тело, без перегруза.', 'If you have never trained: the whole body, no overload.', ['apull', 'kpush', 'sq', 'bridge', 'plank', 'cat']),
   HSET('bar', 'Турник + пол, 10 минут', 'Bar + floor, 10 minutes', 'Короткий ежедневный минимум для всего тела.', 'A short daily minimum for the whole body.', ['pull', 'push', 'sq', 'plank']),
   HSET('db', 'С гантелями', 'With dumbbells', 'Если есть пара гантелей: спина, грудь, ноги, плечи и кор.', 'If you have a pair of dumbbells: back, chest, legs, shoulders and core.', ['row', 'dbpress', 'goblet', 'lat', 'hollow']),
+  HSET('kb', 'С гирей', 'With a kettlebell', 'Если есть одна гиря: ноги, спина, плечи и кор.', 'If you have one kettlebell: legs, back, shoulders and core.', ['kbswing', 'kbgob', 'kbrow', 'kbpress', 'kbtwist']),
   HSET('sit', 'Для сидячей работы', 'For desk workers', 'Осанка, спина и тазобедренные после дня за столом.', 'Posture, back and hips after a day at a desk.', ['band', 'superman', 'bridge', 'hip', 'cat']),
   Object.assign(HSET('lazy', 'Для ленивых', 'For the lazy', 'Мой ежедневный минимум в дополнение к авторским программам для зала: пять упражнений дома, которые добирают объём между тренировками. Нужны турник, брусья и гантели.', 'My daily minimum on top of the author\'s gym programs: five exercises at home that add volume between workouts. You need a pull-up bar, dip bars and dumbbells.', ['pull', 'dips', 'goblet', 'lat', 'mob']), { author: true, norms: { pull: [12, 20], dips: [12, 20], goblet: [12, 20] } }), /* не через ...: иначе название застынет на языке загрузки */
 ];
@@ -121,6 +122,25 @@ const HOME_LIB = [
   HX('calfst', 'mob', 'Растяжка икр у стены', 'Wall calf stretch', '', 'body', 'min', 2, 5, 'Руки в стену, задняя нога прямая, пятка на полу. Подайтесь вперёд до мягкого натяжения.', 'Hands on the wall, back leg straight, heel on the floor. Lean in until a gentle stretch.', 'calfWall'),
   HX('cobra', 'mob', 'Кобра', 'Cobra stretch', '', 'body', 'min', 1, 5, 'Лёжа на животе, приподнимите грудь на руках, таз на полу. Поясница без боли.', 'Lying face down, lift the chest with your arms, hips on the floor. No pain in the lower back.', 'cobra'),
   HX('butter', 'mob', 'Бабочка сидя', 'Butterfly stretch', '', 'body', 'min', 2, 5, 'Стопы вместе, колени в стороны. Мягко опускайте колени, без рывков. Внутренняя часть бедра.', 'Soles together, knees out. Let the knees sink gently, no bouncing. Inner thigh.', 'butterfly'),
+  /* гири и новые, 1.96 */
+  HX('kbswing', 'kb', 'Махи гирей', 'Kettlebell swings', 'Kettlebell swing', 'kettle', 'reps', 15, 30, 'Резко выпрямляйте таз, руки только ведут гирю. Спина ровная.', 'Snap the hips forward, the arms only guide the bell. Flat back.'),
+  HX('kbdl', 'kb', 'Становая тяга с гирей', 'Kettlebell deadlifts', 'Kettlebell deadlift', 'kettle', 'reps', 10, 20, 'Гиря между стопами, спина ровная. Начните с этого упражнения, потом переходите к махам.', 'Bell between the feet, flat back. Start here, then move on to swings.'),
+  HX('kbgob', 'kb', 'Гоблет-присед с гирей', 'Kettlebell goblet squats', 'Kettlebell goblet squat', 'kettle', 'reps', 10, 20, 'Держите гирю у груди за дужку. Садитесь глубоко, пятки на полу.', 'Hold the bell at your chest by the handle. Sit deep, heels down.'),
+  HX('kblunge', 'kb', 'Выпады с гирей у плеча', 'Kettlebell front rack lunges', 'Kettlebell front rack lunge', 'kettle', 'reps', 8, 16, 'Шаг назад, корпус прямой. Количество — на каждую ногу.', 'Step back, torso upright. The number is for each leg.'),
+  HX('kbrow', 'kb', 'Тяга гири в наклоне', 'Kettlebell rows', 'Kettlebell row', 'kettle', 'reps', 10, 20, 'Обопритесь рукой и коленом о диван или стул. Количество — на каждую руку.', 'Rest a hand and a knee on a sofa or chair. The number is for each arm.'),
+  HX('kbpress', 'kb', 'Жим гири стоя', 'Kettlebell presses', 'Kettlebell press', 'kettle', 'reps', 6, 15, 'Ягодицы и пресс напряжены, не отклоняйтесь. Количество — на каждую руку.', 'Glutes and abs tight, don’t lean. The number is for each arm.'),
+  HX('kbfloor', 'kb', 'Жим гири лёжа на полу', 'Kettlebell floor presses', 'Kettlebell floor press', 'kettle', 'reps', 8, 15, 'Грудь и трицепс без скамьи. Кисть ровная. Количество — на каждую руку.', 'Chest and triceps without a bench. Straight wrist. The number is for each arm.'),
+  HX('kbcurl', 'kb', 'Сгибания рук с гирей', 'Kettlebell curls', 'Kettlebell curl', 'kettle', 'reps', 8, 15, 'Локти у корпуса, без раскачки. С одной гирей работайте руками по очереди.', 'Elbows by the sides, no swinging. With one bell, switch arms.'),
+  HX('kbclean', 'kb', 'Взятие гири на грудь', 'Kettlebell cleans', 'Kettlebell clean', 'kettle', 'reps', 6, 12, 'Гиря идёт близко к телу и мягко ложится к плечу. Количество — на каждую руку.', 'The bell stays close and lands softly at the shoulder. The number is for each arm.'),
+  HX('kbsnatch', 'kb', 'Рывок гири', 'Kettlebell snatches', 'Kettlebell snatch', 'kettle', 'reps', 5, 12, 'Для тех, кто уже уверенно делает махи. Проверьте, что над головой хватает места.', 'For those already confident with swings. Check there is room overhead.'),
+  HX('kbgetup', 'kb', 'Турецкий подъём', 'Turkish get-ups', 'Turkish get-up', 'kettle', 'reps', 2, 6, 'Смотрите на гирю и вставайте по шагам. Сначала без веса. Количество — на каждую сторону.', 'Look at the bell and stand up step by step. First without weight. The number is for each side.'),
+  HX('kbmill', 'kb', 'Мельница с гирей', 'Kettlebell windmills', 'Kettlebell windmill', 'kettle', 'reps', 5, 10, 'Рука с гирей прямая, таз уходит в сторону. Количество — на каждую сторону.', 'The arm with the bell stays straight, the hip goes out to the side. The number is for each side.'),
+  HX('kbtwist', 'kb', 'Русские скручивания с гирей', 'Kettlebell Russian twists', 'Kettlebell Russian twist', 'kettle', 'reps', 12, 30, 'Поворачивайте грудь, а не только руки. Считайте касания в обе стороны.', 'Turn the chest, not only the arms. Count the touches on both sides.'),
+  HX('kbcarry', 'kb', 'Прогулка с гирей в одной руке', 'Kettlebell suitcase carry', 'Suitcase carry', 'kettle', 'sec', 30, 90, 'Идите ровно, не наклоняясь к гире. Хват и косые мышцы. Потом смените руку.', 'Walk tall without leaning toward the bell. Grip and obliques. Then switch hands.'),
+  HX('pistol', 'body', 'Присед на одной ноге «пистолетик»', 'Pistol squats', 'Pistol squat', 'body', 'reps', 3, 10, 'Начните с приседа на стул одной ногой, держась за опору. Количество — на каждую ногу.', 'Start with one-leg squats to a chair, holding on to a support. The number is for each leg.'),
+  HX('bear', 'core', 'Медвежья планка', 'Bear plank', 'Bear plank hold', 'body', 'sec', 20, 60, 'Ладони и носки на полу, колени чуть приподняты. Спина ровная.', 'Hands and toes on the floor, knees just off it. Flat back.'),
+  HX('reneg', 'db', 'Тяга гантелей в планке', 'Renegade rows', 'Renegade row', 'dumbbell', 'reps', 8, 16, 'Упритесь в гантели и тяните по очереди. Стопы шире, таз не качается.', 'Lean on the dumbbells and row in turn. Feet wider, hips still.'),
+  HX('thrust', 'db', 'Трастеры с гантелями', 'Dumbbell thrusters', 'Dumbbell thruster', 'dumbbell', 'reps', 8, 15, 'Присед и сразу жим над головой. Всё тело за одно движение.', 'A squat straight into an overhead press. Whole body in one movement.'),
 ];
 /* Вис, прогулка фермера и молотки живут в своих разделах, но хват нагружают не меньше */
 const GRIP_ALSO = ['hang', 'farmer', 'hammer'];

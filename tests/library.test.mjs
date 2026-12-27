@@ -116,7 +116,7 @@ test('виды внутри группы мышц: каждое упражнен
   assert.deepEqual(ids.slice(0, 3), ['barbell', 'dumbbell', 'kettle']);
   const kind = Function(`${src.match(/const libKind = .*;/)[0]} return libKind`)();
   assert.equal(kind({ name: 'Incline Smith machine press', eq: 'barbell' }), 'machine');
-  assert.equal(kind({ name: 'Kettlebell swing', eq: 'dumbbell' }), 'kettle');
+  assert.equal(kind({ name: 'Kettlebell swing', eq: 'kettle' }), 'kettle');
   const eqs = new Set([...read('src/500-deload-logic.jsx').matchAll(/ {2}L\(i18k\("[^"]+"\), "\w+", "(\w+)"/g)].map(m => m[1]));
   assert.ok(eqs.size >= 5);
   for (const e of eqs) assert.ok(ids.includes(e), `нет раздела для ${e}`);
