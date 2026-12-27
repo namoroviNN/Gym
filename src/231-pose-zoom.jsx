@@ -3,11 +3,18 @@ const poseOf = lib => (lib && POSE[lib.pose || POSE_OF[lib.name]]) || null;
 function PoseSheet({ lib, title, about, tip, onClose }) {
   useDialogFocus(onClose);
   const note = poseNote(lib), one = !poseOf(lib).b, from = RQ('Начало', 'Start'), to = RQ('Конец', 'End');
-  const Pic = ({ only, name }) => (
+  const more = POSE_VIEW2[lib.pose || POSE_OF[lib.name]], lib2 = more && { ...lib, pose: more[0] };
+  const Pic = ({ of, only, name, view }) => (
     <figure data-pose-pic={only} className="min-w-0 rounded-[var(--radius-control)] bg-[var(--bg-control)] p-2 flex flex-col items-center">
       <figcaption className="text-[14px] font-semibold mb-1">{name}</figcaption>
-      <ExPose lib={lib} size={260} only={only} label={title + ': ' + name} />
+      <ExPose lib={of} size={260} only={only} label={title + ': ' + (view ? view + ', ' : '') + name} />
     </figure>
+  );
+  const Pair = ({ of, view }) => (
+    <div className="mt-3">
+      {view && <div className="mb-1.5 text-[14px] t-sec">{view}</div>}
+      <div className="grid grid-cols-2 gap-2"><Pic of={of} view={view} only="a" name={from} /><Pic of={of} view={view} only="b" name={to} /></div>
+    </div>
   );
   return ReactDOM.createPortal(
     <div className="veil fixed inset-0" style={{ zIndex: 90 }} role="dialog" aria-modal="true" aria-label={title} onClick={ev => ev.stopPropagation()}>
@@ -20,7 +27,8 @@ function PoseSheet({ lib, title, about, tip, onClose }) {
               <button aria-label={i18t("Close")} onClick={onClose} className="w-11 h-11 rounded-full bg-[var(--bg-control)] t-sec flex items-center justify-center shrink-0" style={tapStyle}><Icon n="x" size={17} /></button>
             </div>
             {one ? <div className="mt-3 flex justify-center rounded-[var(--radius-control)] bg-[var(--bg-control)] p-2"><ExPose lib={lib} size={260} only="b" label={i18t("Diagram: {{n}}", { n: title })} /></div>
-              : <div className="mt-3 grid grid-cols-2 gap-2"><Pic only="a" name={from} /><Pic only="b" name={to} /></div>}
+              : <Pair of={lib} view={more && RQ(...more[1])} />}
+            {more && <Pair of={lib2} view={RQ(...VIEW_NOTE[more[0]])} />}
             {note && <div className="mt-2 text-[14px] text-center">{RQ(...note)}</div>}
             {about && <p className="mt-3 text-[14px] t-sec leading-snug">{about}</p>}
             {tip && <p className="mt-1.5 text-[14px] leading-snug"><span style={{ color: 'var(--accent)', fontWeight: 600 }}>{i18t("Tip")}: </span>{tip}</p>}

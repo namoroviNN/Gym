@@ -4999,6 +4999,7 @@ const POSE = {
   /* --- конец новых поз --- */
   /* Наклонная скамья сбоку и чуть сверху: видны и угол спинки, и обе руки, разведённые в стороны */
   flyInc: {a:{h:[25,56],s:[36,64],p:[64,86],e:[25,76],w:[12,82],k:[88,86],a:[92,109],t:[102,110],e2:[50,49],w2:[63,40]},b:{e:[30,49],w:[34,33],e2:[45,45],w2:[46,28]},pr:[['pad',26,71,60,95],['pad',60,95,76,95],['post',50,92,0,19]],g:'eq',two:1,ar:['w','w2']},
+  flyIncHead: {a:{h:[60,58],sl:[46,63],sr:[74,63],el:[31,67],er:[89,67],wl:[15,60],wr:[105,60],pl:[53,50],pr:[67,50],kl:[52,87],kr:[68,87],al:[52,109],ar:[68,109]},b:{el:[40,47],er:[80,47],wl:[55,35],wr:[65,35]},top:1,pr:[['pad',46,73,74,73],['box',49,75,22,17],['post',60,92,0,19]],g:'eq'},
   squeeze: {a:{h:[60,72],sl:[46,76],sr:[74,76],el:[33,68],er:[87,68],wl:[53,56],wr:[67,56],pl:[53,63],pr:[67,63],kl:[52,87],kr:[68,87],al:[52,109],ar:[68,109]},b:{el:[47,57],er:[73,57],wl:[53,38],wr:[67,38]},top:1,pr:[['pad',46,86,74,86],['post',60,88,0,23]],g:'eq'},
   hammerCross: {a:{h:[60,13],sl:[48,27],sr:[72,27],el:[43,44],wl:[42,61],er:[77,44],wr:[78,61],pl:[53,63],pr:[67,63],kl:[52,87],kr:[68,87],al:[52,109],ar:[68,109]},b:{el:[46,45],wl:[63,36]},g:'dbv',ag:7},
   suitcase: {a:{h:[60,13],sl:[48,27],sr:[72,27],el:[43,44],wl:[42,61],er:[80,43],wr:[84,59],pl:[53,63],pr:[67,63],kl:[52,87],kr:[70,84],al:[52,109],ar:[69,103]},g:'eq',one:1},
@@ -5233,7 +5234,9 @@ const POSE_NOTE = {
   "Diamond push-ups": ['Ладони рядом', 'Hands together'], "One-arm cable pushdown": ['Одной рукой', 'One arm'], "Plate front raise": ['Блин за края', 'Hold the plate by its edges'],
   "Incline dumbbell flyes": ['Скамья около 30°', 'Bench at about 30°'],
 };
-const VIEW_NOTE = { flyLie: ['Вид от головы', 'Seen from the head'], flyFloor: ['Вид от головы', 'Seen from the head'], squeeze: ['Вид от головы', 'Seen from the head'], pallof: ['Вид сверху', 'Seen from above'], twist: ['Сидя, вид спереди', 'Seated, front view'] };
+const VIEW_NOTE = { flyIncHead: ['Вид от головы', 'Seen from the head'], flyLie: ['Вид от головы', 'Seen from the head'], flyFloor: ['Вид от головы', 'Seen from the head'], squeeze: ['Вид от головы', 'Seen from the head'], pallof: ['Вид сверху', 'Seen from above'], twist: ['Сидя, вид спереди', 'Seated, front view'] };
+/* Второй вид того же движения: в крупном окне встаёт под первым. Поза → [вторая поза, подпись первого вида] */
+const POSE_VIEW2 = { flyInc: ['flyIncHead', ['Вид сбоку', 'Side view']] };
 const poseNote = lib => POSE_NOTE[lib.pose ? '' : lib.name] || VIEW_NOTE[lib.pose || POSE_OF[lib.name]];
 /* Стрелка движения: от бледной фигуры к яркой, рядом со снарядом или с той частью тела, которая движется.
    Рука вокруг локтя или плеча и нога вокруг колена или таза идут по дуге, остальное — по прямой. ar: 0 в схеме убирает стрелку, ar: ['w'] задаёт точку */
@@ -5401,11 +5404,18 @@ const poseOf = lib => (lib && POSE[lib.pose || POSE_OF[lib.name]]) || null;
 function PoseSheet({ lib, title, about, tip, onClose }) {
   useDialogFocus(onClose);
   const note = poseNote(lib), one = !poseOf(lib).b, from = RQ('Начало', 'Start'), to = RQ('Конец', 'End');
-  const Pic = ({ only, name }) => (
+  const more = POSE_VIEW2[lib.pose || POSE_OF[lib.name]], lib2 = more && { ...lib, pose: more[0] };
+  const Pic = ({ of, only, name, view }) => (
     <figure data-pose-pic={only} className="min-w-0 rounded-[var(--radius-control)] bg-[var(--bg-control)] p-2 flex flex-col items-center">
       <figcaption className="text-[14px] font-semibold mb-1">{name}</figcaption>
-      <ExPose lib={lib} size={260} only={only} label={title + ': ' + name} />
+      <ExPose lib={of} size={260} only={only} label={title + ': ' + (view ? view + ', ' : '') + name} />
     </figure>
+  );
+  const Pair = ({ of, view }) => (
+    <div className="mt-3">
+      {view && <div className="mb-1.5 text-[14px] t-sec">{view}</div>}
+      <div className="grid grid-cols-2 gap-2"><Pic of={of} view={view} only="a" name={from} /><Pic of={of} view={view} only="b" name={to} /></div>
+    </div>
   );
   return ReactDOM.createPortal(
     <div className="veil fixed inset-0" style={{ zIndex: 90 }} role="dialog" aria-modal="true" aria-label={title} onClick={ev => ev.stopPropagation()}>
@@ -5418,7 +5428,8 @@ function PoseSheet({ lib, title, about, tip, onClose }) {
               <button aria-label={i18t("Close")} onClick={onClose} className="w-11 h-11 rounded-full bg-[var(--bg-control)] t-sec flex items-center justify-center shrink-0" style={tapStyle}><Icon n="x" size={17} /></button>
             </div>
             {one ? <div className="mt-3 flex justify-center rounded-[var(--radius-control)] bg-[var(--bg-control)] p-2"><ExPose lib={lib} size={260} only="b" label={i18t("Diagram: {{n}}", { n: title })} /></div>
-              : <div className="mt-3 grid grid-cols-2 gap-2"><Pic only="a" name={from} /><Pic only="b" name={to} /></div>}
+              : <Pair of={lib} view={more && RQ(...more[1])} />}
+            {more && <Pair of={lib2} view={RQ(...VIEW_NOTE[more[0]])} />}
             {note && <div className="mt-2 text-[14px] text-center">{RQ(...note)}</div>}
             {about && <p className="mt-3 text-[14px] t-sec leading-snug">{about}</p>}
             {tip && <p className="mt-1.5 text-[14px] leading-snug"><span style={{ color: 'var(--accent)', fontWeight: 600 }}>{i18t("Tip")}: </span>{tip}</p>}

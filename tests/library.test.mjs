@@ -62,3 +62,14 @@ test('схема показывает то, что обещает названи
   assert.notEqual(pose('Suitcase carry'), pose("Farmer's walk"));
   assert.notEqual(pose('Cross-body hammer curl'), pose('Hammer curl'));
 });
+
+test('второй вид в крупном окне: обе позы нарисованы, подписи есть и переведены', () => {
+  const src = read('src/230-exercise-pictures.jsx'), view = part(src, 'const VIEW_NOTE = {', '\n');
+  const rows = [...part(src, 'const POSE_VIEW2 = {', '\n').matchAll(/(\w+): \['(\w+)', \['[^']+', '([^']+)'\]\]/g)];
+  assert.ok(rows.length);
+  for (const [, first, second, name] of rows) {
+    for (const p of [first, second]) assert.ok(src.includes(`\n  ${p}: {a:`), `нет позы ${p}`);
+    assert.ok(view.includes(`${second}: [`), `${second}: нет подписи вида`);
+    assert.ok(de[name], `нет перевода «${name}»`);
+  }
+});
