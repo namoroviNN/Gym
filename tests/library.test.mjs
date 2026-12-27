@@ -110,7 +110,7 @@ test('анатомия: ни один сустав не выгнут в обра
   const src = read('src/230-exercise-pictures.jsx'), code = `${part(src, 'const POSE = {', '\n};')}\n};\n${part(src, 'const poseTurn = ', '\nfunction ExPose')}`;
   const { POSE, poseTurn, poseFace } = Function(`${code}; return { POSE, poseTurn, poseFace }`)();
   /* на виде сбоку рука, отведённая вбок или сложенная, выглядит иначе: гриф на спине, руки у головы или скрещены */
-  const folded = new Set(['nordicRev', 'backExt', 'facePull', 'hack', 'pendulum', 'bicycle', 'shoulderTap', 'door', 'handstand', 'uprightCableSide']);
+  const folded = new Set(['nordicRev', 'backExt', 'facePull', 'bicycle', 'shoulderTap', 'door', 'uprightCableSide']);
   const bad = [];
   for (const [n, P] of Object.entries(POSE)) for (const [st, q] of [['начало', P.a], ['конец', { ...P.a, ...P.b }]]) {
     if (!q.s || !q.p || P.nn) continue;
@@ -119,6 +119,24 @@ test('анатомия: ни один сустав не выгнут в обра
       const e = q['e' + i], w = q['w' + i], k = q['k' + i], a = q['a' + i];
       if (e && w && P.at !== 's' && !folded.has(n) && poseTurn(q.s, e, w) * face < -2) bad.push(`${n}, ${st}: локоть${i}`);
       if (k && a && n !== 'figure4' && poseTurn(q.p, k, a) * face > 4.5) bad.push(`${n}, ${st}: колено${i}`);
+    }
+  }
+  assert.deepEqual(bad, []);
+});
+
+test('анатомия: руки, ноги и корпус не длиннее настоящих', () => {
+  const POSE = Function(`${part(read('src/230-exercise-pictures.jsx'), 'const POSE = {', '\n};')}\n}; return POSE`)();
+  /* наклон к зрителю укорачивает часть тела на рисунке, а длиннее своей кости она быть не может */
+  const max = { torso: 38.5, upper: 19.5, fore: 19.2, thigh: 26.2, shin: 25.4 };
+  const arm = (s, e, w) => [['upper', s, e], ['fore', e, w]], leg = (p, k, a) => [['thigh', p, k], ['shin', k, a]];
+  const side = [['torso', 's', 'p'], ...arm('s', 'e', 'w'), ...arm('s', 'e2', 'w2'), ...leg('p', 'k', 'a'), ...leg('p', 'k2', 'a2')];
+  const front = [...arm('sl', 'el', 'wl'), ...arm('sr', 'er', 'wr'), ...leg('pl', 'kl', 'al'), ...leg('pr', 'kr', 'ar')];
+  const bad = [];
+  for (const [n, P] of Object.entries(POSE)) for (const [st, q] of [['начало', P.a], ['конец', { ...P.a, ...P.b }]]) {
+    for (const [bone, i, j] of q.sl ? front : side) {
+      if (!q[i] || !q[j]) continue;
+      const d = Math.hypot(q[i][0] - q[j][0], q[i][1] - q[j][1]);
+      if (d > max[bone]) bad.push(`${n}, ${st}: ${i}–${j} ${d.toFixed(1)}`);
     }
   }
   assert.deepEqual(bad, []);
