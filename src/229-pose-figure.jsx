@@ -150,7 +150,7 @@ function PoseFigure({ P, q, mus, ghost, fine, crownOnly }) {
   if (front) {
     const { sl, sr, pl, pr } = q, ms = vMid(sl, sr), mp = vMid(pl, pr), t = vUnit(ms, mp), x = vUnit(sl, sr), hx = vUnit(pl, pr), hang = vLen(ms, mp);
     /* наклон к зрителю: корпус короткий, сверху видна верхняя часть спины */
-    const over = !P.back && hang < 21, back = P.back || over, M = SHAPES[back ? 'back' : 'front'];
+    const over = !P.back && !P.fr && hang < 21, back = P.back || q.bk || over, M = SHAPES[back ? 'back' : 'front'];
     const k0 = vLen(sl, sr) / 88, k1 = Math.max(vLen(pl, pr) / 47, .26);
     /* корпус: ширина плеч и таза берётся из позы, между ними плавный переход */
     const body = d => ([X, Y]) => {

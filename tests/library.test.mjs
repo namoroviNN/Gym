@@ -76,6 +76,18 @@ test('второй вид в крупном окне: обе позы нарис
   for (const [, en] of names.matchAll(/', '([^']+)'\]/g)) assert.ok(de[en], `нет перевода «${en}»`);
 });
 
+test('четыре схемы везде: у каждого упражнения зала и «Вне зала» два вида, в каждом начало и конец', () => {
+  const src = read('src/230-exercise-pictures.jsx'), code = `${part(src, 'const POSE = {', '\n};')}\n};\n${part(src, 'const POSE_OF = {', '\n')}\n${part(src, 'const POSE_VIEW2 = {', '\n};')}\n};`;
+  const { POSE, POSE_OF, POSE_VIEW2 } = Function(`${code}; return { POSE, POSE_OF, POSE_VIEW2 }`)();
+  const home = [...read('src/420-home-library.jsx').matchAll(/ {2}HX\([^\n]*, '(\w+)'\),?\n/g)].map(m => m[1]).filter(k => POSE[k]);
+  assert.ok(home.length >= 20);
+  for (const k of new Set([...LIB.map(l => POSE_OF[l.name]), ...home])) {
+    const v = POSE_VIEW2[k];
+    assert.ok(v, `${k}: нет второго вида`);
+    for (const p of [k, v[1]]) assert.ok(POSE[p] && POSE[p].b && Object.keys(POSE[p].b).length, `${p}: нет начала и конца`);
+  }
+});
+
 test('схема не спорит с советом: наклон корпуса и противоположные рука с ногой', () => {
   const src = read('src/230-exercise-pictures.jsx'), of = part(src, 'const POSE_OF = {', '\n'), pose = n => of.split(`"${n}": '`)[1].split("'")[0];
   const get = n => Function(`return {${src.split(`\n  ${n}: {`)[1].split('\n')[0].replace(/^/, `${n}: {`)}}`)()[n];
@@ -98,7 +110,7 @@ test('анатомия: ни один сустав не выгнут в обра
   const src = read('src/230-exercise-pictures.jsx'), code = `${part(src, 'const POSE = {', '\n};')}\n};\n${part(src, 'const poseTurn = ', '\nfunction ExPose')}`;
   const { POSE, poseTurn, poseFace } = Function(`${code}; return { POSE, poseTurn, poseFace }`)();
   /* на виде сбоку рука, отведённая вбок или сложенная, выглядит иначе: гриф на спине, руки у головы или скрещены */
-  const folded = new Set(['nordicRev', 'backExt', 'facePull', 'hack', 'pendulum', 'bicycle', 'shoulderTap', 'door', 'handstand']);
+  const folded = new Set(['nordicRev', 'backExt', 'facePull', 'hack', 'pendulum', 'bicycle', 'shoulderTap', 'door', 'handstand', 'uprightCableSide']);
   const bad = [];
   for (const [n, P] of Object.entries(POSE)) for (const [st, q] of [['начало', P.a], ['конец', { ...P.a, ...P.b }]]) {
     if (!q.s || !q.p || P.nn) continue;
