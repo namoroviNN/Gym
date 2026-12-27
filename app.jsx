@@ -4997,6 +4997,56 @@ const POSE = {
   rdl1: {a:{h:[60,13],s:[60,26],p:[60,62],e:[57,44],w:[62,60],k:[63,86],a:[60,109],t:[70,110],k2:[63,86],a2:[52,106],t2:[62,107]},b:{h:[94,50],s:[82,55],p:[47,63],e:[78,73],w:[82,89],k:[56,85],a:[60,108],k2:[25,72],a2:[2,70],t2:[1,79]},g:'eq'},
   crunchMach: {a:{h:[42,24],s:[41,37],p:[43,73],e:[59,41],w:[57,24],k:[63,87],a:[68,109],t:[78,110]},b:{h:[70,52],s:[60,44],p:[44,73],e:[69,59],w:[82,48],k:[64,86]},pr:[['pad',33,36,36,78],['pad',34,82,62,82],['post',46,84,0,27]],g:'handle'},
   /* --- конец новых поз --- */
+  /* --- вторые виды тех же упражнений (POSE_VIEW2) --- */
+  benchHead: {a:{h:[60,72],sl:[46,76],sr:[74,76],el:[32,80],er:[88,80],wl:[32,62],wr:[88,62],pl:[53,63],pr:[67,63],kl:[52,87],kr:[68,87],al:[52,109],ar:[68,109]},b:{el:[36,56],er:[84,56],wl:[34,38],wr:[86,38]},top:1,pr:[['pad',46,86,74,86],['post',60,88,0,23]],g:'eq'},
+  benchCloseHead: {a:{h:[60,72],sl:[46,76],sr:[74,76],el:[38,79],er:[82,79],wl:[46,62],wr:[74,62],pl:[53,63],pr:[67,63],kl:[52,87],kr:[68,87],al:[52,109],ar:[68,109]},b:{el:[43,57],er:[77,57],wl:[46,38],wr:[74,38]},top:1,pr:[['pad',46,86,74,86],['post',60,88,0,23]],g:'eq'},
+  benchSmithHead: {a:{h:[60,72],sl:[46,76],sr:[74,76],el:[32,80],er:[88,80],wl:[32,62],wr:[88,62],pl:[53,63],pr:[67,63],kl:[52,87],kr:[68,87],al:[52,109],ar:[68,109]},b:{el:[36,56],er:[84,56],wl:[34,38],wr:[86,38]},top:1,pr:[['pad',46,86,74,86],['post',60,88,0,23],['post',10,4,0,107],['post',110,4,0,107]],g:'bbf'},
+  inclineHead: {a:{h:[60,58],sl:[46,63],sr:[74,63],el:[31,67],er:[89,67],wl:[32,49],wr:[88,49],pl:[53,63],pr:[67,63],kl:[52,87],kr:[68,87],al:[52,109],ar:[68,109]},b:{el:[35,43],er:[85,43],wl:[34,25],wr:[86,25]},top:1,pr:[['pad',46,73,74,73],['box',49,75,22,17],['post',60,92,0,19]],g:'eq'},
+  inclineSmithHead: {a:{h:[60,58],sl:[46,63],sr:[74,63],el:[31,67],er:[89,67],wl:[32,49],wr:[88,49],pl:[53,63],pr:[67,63],kl:[52,87],kr:[68,87],al:[52,109],ar:[68,109]},b:{el:[35,43],er:[85,43],wl:[34,25],wr:[86,25]},top:1,pr:[['pad',46,73,74,73],['box',49,75,22,17],['post',60,92,0,19],['post',10,4,0,107],['post',110,4,0,107]],g:'bbf'},
+  declineHead: {a:{h:[60,84],sl:[46,88],sr:[74,88],el:[32,92],er:[88,92],wl:[32,74],wr:[88,74],pl:[53,63],pr:[67,63],kl:[52,87],kr:[68,87],al:[52,109],ar:[68,109]},b:{el:[36,68],er:[84,68],wl:[34,50],wr:[86,50]},top:1,pr:[['pad',46,98,74,98],['post',60,100,0,11]],g:'eq'},
+  floorHead: {a:{h:[60,97],sl:[46,100],sr:[74,100],el:[30,104],er:[90,104],wl:[31,87],wr:[89,87],pl:[53,63],pr:[67,63],kl:[52,87],kr:[68,87],al:[52,109],ar:[68,109]},b:{el:[36,81],er:[84,81],wl:[34,63],wr:[86,63]},top:1,g:'eq'},
+  skullHead: {a:{h:[60,72],sl:[46,76],sr:[74,76],el:[45,58],er:[75,58],wl:[48,63],wr:[72,63],pl:[53,63],pr:[67,63],kl:[52,87],kr:[68,87],al:[52,109],ar:[68,109]},b:{el:[45,58],er:[75,58],wl:[48,40],wr:[72,40]},top:1,pr:[['pad',46,86,74,86],['post',60,88,0,23]],g:'eq',ar:['wl','wr']},
+  flyLieSide: {a:{h:[25,62],s:[38,64],p:[74,64],k:[86,87],a:[98,109],t:[108,110],e:[29,77],w:[17,85],e2:[51,50],w2:[64,41]},b:{e:[32,48],w:[36,32],e2:[46,46],w2:[48,28]},pr:[['pad',18,72,82,72],['post',28,74,0,37],['post',74,74,0,37]],g:'eq',two:1,ar:['w','w2']},
+  flyFloorSide: {a:{h:[23,98],s:[36,100],p:[72,102],k:[91,88],a:[100,109],t:[110,110],e:[24,105],w:[9,106],e2:[50,87],w2:[64,79]},b:{e:[30,84],w:[34,68],e2:[44,82],w2:[46,64]},g:'eq',two:1,ar:['w','w2']},
+  squeezeSide: {a:{h:[25,62],s:[38,64],p:[74,64],k:[86,87],a:[98,109],t:[108,110],e:[53,72],w:[50,55]},b:{e:[40,47],w:[42,30]},pr:[['pad',18,72,82,72],['post',28,74,0,37],['post',74,74,0,37]],g:'eq'},
+  pecdeckTop: {a:{h:[60,80],sl:[46,80],sr:[74,80],el:[29,76],er:[91,76],wl:[22,58],wr:[98,58],pl:[53,63],pr:[67,63],kl:[52,87],kr:[68,87],al:[52,109],ar:[68,109]},b:{el:[46,63],er:[74,63],wl:[56,48],wr:[64,48]},top:1,nof:1,pr:[['pad',48,94,72,94]],g:'handle'},
+  revPecTop: {a:{h:[60,80],sl:[46,80],sr:[74,80],el:[46,63],er:[74,63],wl:[56,48],wr:[64,48],pl:[53,63],pr:[67,63],kl:[52,87],kr:[68,87],al:[52,109],ar:[68,109]},b:{el:[29,76],er:[91,76],wl:[13,70],wr:[107,70]},top:1,nof:1,pr:[['pad',50,67,70,67]],g:'handle'},
+  flySeatTop: {a:{h:[60,80],sl:[46,80],sr:[74,80],el:[30,76],er:[90,76],wl:[14,70],wr:[106,70],pl:[53,63],pr:[67,63],kl:[52,87],kr:[68,87],al:[52,109],ar:[68,109]},b:{el:[46,63],er:[74,63],wl:[56,48],wr:[64,48]},top:1,nof:1,pr:[['pad',48,94,72,94],['pulley',6,106],['pulley',114,106]],g:'handle',c:[6,106],c2:[114,106]},
+  revCrossTop: {a:{h:[60,80],sl:[46,80],sr:[74,80],el:[53,62],er:[67,62],wl:[67,50],wr:[53,50],pl:[53,63],pr:[67,63],kl:[52,87],kr:[68,87],al:[52,109],ar:[68,109]},b:{el:[29,76],er:[91,76],wl:[13,71],wr:[107,71]},top:1,nof:1,pr:[['pulley',6,14],['pulley',114,14]],g:'handle',c:[114,14],c2:[6,14]},
+  bandTop: {a:{h:[60,80],sl:[46,80],sr:[74,80],el:[46,63],er:[74,63],wl:[53,47],wr:[67,47],pl:[53,63],pr:[67,63],kl:[52,87],kr:[68,87],al:[52,109],ar:[68,109]},b:{el:[29,76],er:[91,76],wl:[12,73],wr:[108,73]},top:1,nof:1,g:'band'},
+  facePullTop: {a:{h:[60,80],sl:[46,80],sr:[74,80],el:[49,62],er:[71,62],wl:[56,45],wr:[64,45],pl:[53,63],pr:[67,63],kl:[52,87],kr:[68,87],al:[52,109],ar:[68,109]},b:{el:[27,76],er:[93,76],wl:[39,62],wr:[81,62]},top:1,nof:1,pr:[['pulley',60,8]],g:'handle',c:[60,8],c2:[60,8]},
+  extRotTop: {a:{h:[60,80],sl:[46,80],sr:[74,80],el:[41,81],er:[79,81],wl:[58,64],wr:[74,66],pl:[53,63],pr:[67,63],kl:[52,87],kr:[68,87],al:[52,109],ar:[68,109]},b:{wl:[24,64]},top:1,nof:1,pr:[['pulley',114,64]],g:'handle1',c:[114,64]},
+  crossSide: {a:{h:[67,15],s:[63,28],p:[56,63],k:[65,85],a:[68,109],t:[78,110],k2:[50,86],a2:[38,106],t2:[46,110],e:[52,20],w:[42,9]},b:{e:[69,45],w:[80,58]},pr:[['pulley',22,4]],g:'handle',c:[22,4]},
+  flyLowSide: {a:{h:[63,14],s:[60,27],p:[56,63],k:[65,85],a:[68,109],t:[78,110],k2:[50,86],a2:[38,106],t2:[46,110],e:[56,45],w:[48,60]},b:{e:[70,42],w:[82,29]},pr:[['pulley',14,106]],g:'handle',c:[14,106]},
+  pushFront: {a:{h:[60,66],sl:[46,75],sr:[74,75],el:[37,91],er:[83,91],wl:[36,109],wr:[84,109],pl:[53,63],pr:[67,63],kl:[52,87],kr:[68,87],al:[52,109],ar:[68,109]},b:{h:[60,91],sl:[46,97],sr:[74,97],el:[25,95],er:[95,95]},top:1,ar:['h'],ag:44},
+  pushNarrowFront: {a:{h:[60,66],sl:[46,75],sr:[74,75],el:[46,93],er:[74,93],wl:[55,109],wr:[65,109],pl:[53,63],pr:[67,63],kl:[52,87],kr:[68,87],al:[52,109],ar:[68,109]},b:{h:[60,89],sl:[46,95],sr:[74,95],el:[34,104],er:[86,104]},top:1,ar:['h'],ag:36},
+  chinFront: {a:{h:[60,25],sl:[47,39],sr:[73,39],pl:[53,74],pr:[67,74],kl:[54,94],kr:[66,94],al:[56,106],ar:[64,106],el:[46,24],er:[74,24],wl:[46,8],wr:[74,8]},b:{h:[60,10],sl:[47,24],sr:[73,24],pl:[53,59],pr:[67,59],kl:[54,80],kr:[66,80],al:[56,94],ar:[64,94],el:[41,36],er:[79,36]},pr:[['bar',20,8,80,0]],ar:['h'],ag:48},
+  neutralFront: {a:{h:[60,25],sl:[47,39],sr:[73,39],pl:[53,74],pr:[67,74],kl:[54,94],kr:[66,94],al:[56,106],ar:[64,106],el:[46,24],er:[74,24],wl:[46,8],wr:[74,8]},b:{h:[60,10],sl:[47,24],sr:[73,24],pl:[53,59],pr:[67,59],kl:[54,80],kr:[66,80],al:[56,94],ar:[64,94],el:[41,36],er:[79,36]},pr:[['ring',46,7,3],['ring',74,7,3],['bar',28,2,64,0]],ar:['h'],ag:48},
+  pulldownNarrow: {a:{h:[60,17],sl:[48,31],sr:[72,31],el:[44,21],er:[76,21],wl:[51,8],wr:[69,8],pl:[52,66],pr:[68,66],kl:[47,84],kr:[73,84],al:[47,108],ar:[73,108]},b:{el:[41,47],er:[79,47],wl:[52,34],wr:[68,34]},pr:[['seat',38,74,44,6],['pulley',60,0]],g:'lat',c:[60,0],z:0.94},
+  ohpSide: {a:{h:[58,13],s:[58,26],p:[58,62],k:[58,86],a:[58,109],t:[68,110],e:[66,41],w:[70,25]},b:{e:[62,9],w:[60,-8]},g:'eq',z:0.82},
+  ohpSeatSide: {a:{h:[48,30],s:[48,43],p:[48,79],k:[71,86],a:[74,109],t:[84,110],e:[54,59],w:[58,43]},b:{e:[51,26],w:[49,9]},pr:[['pad',34,87,60,87],['post',47,89,0,22],['pad',38,46,38,80]],g:'eq',z:0.86},
+  ohpArnoldSide: {a:{h:[48,30],s:[48,43],p:[48,79],k:[71,86],a:[74,109],t:[84,110],e:[62,54],w:[67,38]},b:{e:[51,26],w:[49,9]},pr:[['pad',34,87,60,87],['post',47,89,0,22],['pad',38,46,38,80]],g:'eq',z:0.86},
+  ohpSmithSide: {a:{h:[48,30],s:[48,43],p:[48,79],k:[71,86],a:[74,109],t:[84,110],e:[55,59],w:[58,43]},b:{e:[56,27],w:[58,10]},pr:[['pad',34,87,60,87],['post',47,89,0,22],['pad',38,46,38,80],['post',58,-8,0,119]],g:'bb',z:0.86},
+  ohpMachSide: {a:{h:[48,30],s:[48,43],p:[48,79],k:[71,86],a:[74,109],t:[84,110],e:[52,60],w:[56,43]},b:{e:[52,26],w:[53,9]},pr:[['pad',34,87,60,87],['post',47,89,0,22],['pad',38,46,38,80]],g:'handle',lv:[8,52],z:0.86},
+  rearDeltSide: {a:{h:[76,50],s:[65,57],p:[40,78],k:[62,86],a:[66,109],t:[76,110],e:[66,74],w:[67,91],e2:[68,74],w2:[70,89]},b:{e:[60,72],w:[53,86],e2:[73,43],w2:[81,33]},pr:[['pad',24,86,50,86],['post',36,88,0,23]],g:'eq',two:1,ar:['w']},
+  rearDeltStandSide: {a:{h:[85,39],s:[73,44],p:[42,60],k:[46,85],a:[50,109],t:[60,110],e:[73,61],w:[74,78],e2:[75,61],w2:[77,76]},b:{e:[67,59],w:[59,73],e2:[81,30],w2:[89,20]},g:'eq',two:1,ar:['w']},
+  squatView: {a:{h:[60,13],sl:[48,27],sr:[72,27],pl:[53,63],pr:[67,63],kl:[46,86],kr:[74,86],al:[42,109],ar:[78,109],el:[36,42],er:[84,42],wl:[34,24],wr:[86,24]},b:{h:[60,42],sl:[48,56],sr:[72,56],pl:[53,85],pr:[67,85],kl:[35,88],kr:[85,88],el:[36,71],er:[84,71],wl:[34,53],wr:[86,53]},g:'bbf'},
+  squatSmithView: {a:{h:[60,13],sl:[48,27],sr:[72,27],pl:[53,63],pr:[67,63],kl:[46,86],kr:[74,86],al:[42,109],ar:[78,109],el:[36,42],er:[84,42],wl:[34,24],wr:[86,24]},b:{h:[60,42],sl:[48,56],sr:[72,56],pl:[53,85],pr:[67,85],kl:[35,88],kr:[85,88],el:[36,71],er:[84,71],wl:[34,53],wr:[86,53]},g:'bbf',pr:[['post',12,4,0,107],['post',108,4,0,107]]},
+  squatBoxView: {a:{h:[60,13],sl:[48,27],sr:[72,27],pl:[53,63],pr:[67,63],kl:[46,86],kr:[74,86],al:[42,109],ar:[78,109],el:[36,42],er:[84,42],wl:[34,24],wr:[86,24]},b:{h:[60,42],sl:[48,56],sr:[72,56],pl:[53,85],pr:[67,85],kl:[35,88],kr:[85,88],el:[36,71],er:[84,71],wl:[34,53],wr:[86,53]},g:'bbf',pr:[['seat',42,90,36,20]]},
+  squatFrontView: {a:{h:[60,13],sl:[48,27],sr:[72,27],pl:[53,63],pr:[67,63],kl:[46,86],kr:[74,86],al:[42,109],ar:[78,109],el:[42,38],er:[78,38],wl:[45,25],wr:[75,25]},b:{h:[60,42],sl:[48,56],sr:[72,56],pl:[53,85],pr:[67,85],kl:[35,88],kr:[85,88],el:[42,67],er:[78,67],wl:[45,54],wr:[75,54]},g:'bbf'},
+  gobletView: {a:{h:[60,13],sl:[48,27],sr:[72,27],pl:[53,63],pr:[67,63],kl:[46,86],kr:[74,86],al:[42,109],ar:[78,109],el:[42,43],er:[78,43],wl:[56,35],wr:[64,35]},b:{h:[60,42],sl:[48,56],sr:[72,56],pl:[53,85],pr:[67,85],kl:[35,88],kr:[85,88],el:[43,72],er:[77,72],wl:[56,63],wr:[64,63]},g:'dbmid',ar:['h'],ag:30},
+  squatBodyView: {a:{h:[60,13],sl:[48,27],sr:[72,27],pl:[53,63],pr:[67,63],kl:[46,86],kr:[74,86],al:[42,109],ar:[78,109],el:[45,44],er:[75,44],wl:[43,61],wr:[77,61]},b:{h:[60,42],sl:[48,56],sr:[72,56],pl:[53,85],pr:[67,85],kl:[35,88],kr:[85,88],el:[47,64],er:[73,64],wl:[56,60],wr:[64,60]},ar:['h'],ag:30},
+  squatDbView: {a:{h:[60,13],sl:[48,27],sr:[72,27],pl:[53,63],pr:[67,63],kl:[46,86],kr:[74,86],al:[42,109],ar:[78,109],el:[41,44],er:[79,44],wl:[37,61],wr:[83,61]},b:{h:[60,42],sl:[48,56],sr:[72,56],pl:[53,85],pr:[67,85],kl:[35,88],kr:[85,88],el:[36,72],er:[84,72],wl:[28,88],wr:[92,88]},g:'eq'},
+  deadliftView: {a:{h:[60,46],sl:[48,56],sr:[72,56],pl:[53,76],pr:[67,76],kl:[50,89],kr:[70,89],al:[53,109],ar:[67,109],el:[43,76],er:[77,76],wl:[40,95],wr:[80,95]},b:{h:[60,13],sl:[48,27],sr:[72,27],pl:[53,63],pr:[67,63],kl:[53,86],kr:[67,86],el:[44,44],er:[76,44],wl:[42,61],wr:[78,61]},g:'bbf'},
+  deadliftDbView: {a:{h:[60,46],sl:[48,56],sr:[72,56],pl:[53,76],pr:[67,76],kl:[50,89],kr:[70,89],al:[53,109],ar:[67,109],el:[41,75],er:[79,75],wl:[37,93],wr:[83,93]},b:{h:[60,13],sl:[48,27],sr:[72,27],pl:[53,63],pr:[67,63],kl:[53,86],kr:[67,86],el:[44,44],er:[76,44],wl:[42,61],wr:[78,61]},g:'eq'},
+  rdlView: {a:{h:[60,13],sl:[48,27],sr:[72,27],pl:[53,63],pr:[67,63],kl:[53,86],kr:[67,86],el:[44,44],er:[76,44],wl:[42,61],wr:[78,61],al:[53,109],ar:[67,109]},b:{h:[60,43],sl:[47,50],sr:[73,50],pl:[53,62],pr:[67,62],kl:[52,87],kr:[68,87],el:[43,67],er:[77,67],wl:[41,84],wr:[79,84]},g:'eq'},
+  rowBarView: {a:{h:[60,42],sl:[47,47],sr:[73,47],pl:[53,62],pr:[67,62],kl:[52,86],kr:[68,86],al:[52,109],ar:[68,109],el:[42,64],er:[78,64],wl:[39,81],wr:[81,81]},b:{el:[33,51],er:[87,51],wl:[38,66],wr:[82,66]},g:'eq'},
+  rowPendlayView: {a:{h:[60,58],sl:[47,63],sr:[73,63],pl:[53,68],pr:[67,68],kl:[50,88],kr:[70,88],al:[52,109],ar:[68,109],el:[42,81],er:[78,81],wl:[38,98],wr:[82,98]},b:{el:[32,66],er:[88,66],wl:[37,81],wr:[83,81]},g:'bbf'},
+  sumoSide: {a:{h:[78,42],s:[69,52],p:[47,78],e:[68,70],w:[67,87],k:[67,87],a:[60,109],t:[70,110]},b:{h:[60,13],s:[60,26],p:[60,62],e:[62,44],w:[64,61],k:[60,86],a:[60,109],t:[70,110]},g:'bb',gr:14},
+  sumoSquatSide: {a:{h:[58,13],s:[58,26],p:[58,62],k:[58,86],a:[58,109],t:[68,110],e:[61,43],w:[64,59]},b:{h:[62,32],s:[59,44],p:[51,79],e:[62,61],w:[65,77],k:[70,88]},g:'dbv'},
+  twistSide: {a:{h:[42,50],s:[48,62],p:[62,99],k:[87,82],a:[102,106],t:[111,108],e:[57,78],w:[70,88]},b:{e:[63,70],w:[79,66]},ar:0},
+  pallofSide: {a:{h:[58,13],s:[58,26],p:[58,62],k:[58,86],a:[58,109],t:[68,110],e:[60,43],w:[74,37]},b:{e:[73,33],w:[91,33]},g:'handle'},
+  /* --- конец вторых видов --- */
   /* Наклонная скамья сбоку и чуть сверху: видны и угол спинки, и обе руки, разведённые в стороны */
   flyInc: {a:{h:[25,56],s:[36,64],p:[64,86],e:[25,76],w:[12,82],k:[88,86],a:[92,109],t:[102,110],e2:[50,49],w2:[63,40]},b:{e:[30,49],w:[34,33],e2:[45,45],w2:[46,28]},pr:[['pad',26,71,60,95],['pad',60,95,76,95],['post',50,92,0,19]],g:'eq',two:1,ar:['w','w2']},
   flyIncHead: {a:{h:[60,58],sl:[46,63],sr:[74,63],el:[31,67],er:[89,67],wl:[15,60],wr:[105,60],pl:[53,50],pr:[67,50],kl:[52,87],kr:[68,87],al:[52,109],ar:[68,109]},b:{el:[40,47],er:[80,47],wl:[55,35],wr:[65,35]},top:1,pr:[['pad',46,73,74,73],['box',49,75,22,17],['post',60,92,0,19]],g:'eq'},
@@ -5234,9 +5284,27 @@ const POSE_NOTE = {
   "Diamond push-ups": ['Ладони рядом', 'Hands together'], "One-arm cable pushdown": ['Одной рукой', 'One arm'], "Plate front raise": ['Блин за края', 'Hold the plate by its edges'],
   "Incline dumbbell flyes": ['Скамья около 30°', 'Bench at about 30°'],
 };
-const VIEW_NOTE = { flyIncHead: ['Вид от головы', 'Seen from the head'], flyLie: ['Вид от головы', 'Seen from the head'], flyFloor: ['Вид от головы', 'Seen from the head'], squeeze: ['Вид от головы', 'Seen from the head'], pallof: ['Вид сверху', 'Seen from above'], twist: ['Сидя, вид спереди', 'Seated, front view'] };
-/* Второй вид того же движения: в крупном окне встаёт под первым. Поза → [вторая поза, подпись первого вида] */
-const POSE_VIEW2 = { flyInc: ['flyIncHead', ['Вид сбоку', 'Side view']] };
+const VIEW_NOTE = { flyLie: ['Вид от головы', 'Seen from the head'], flyFloor: ['Вид от головы', 'Seen from the head'], squeeze: ['Вид от головы', 'Seen from the head'], pallof: ['Вид сверху', 'Seen from above'], twist: ['Сидя, вид спереди', 'Seated, front view'] };
+/* Второй вид того же движения: в крупном окне встаёт под первым. Нужен там, где один вид скрывает главное: хват, локти, стопы или наклон.
+   Поза (или упражнение, если поза у них общая) → [вид первой, вторая поза, её вид] */
+const VIEW_NAME = { side: ['Вид сбоку', 'Side view'], front: ['Вид спереди', 'Front view'], head: ['Вид от головы', 'Seen from the head'], top: ['Вид сверху', 'Seen from above'] };
+const POSE_VIEW2 = {
+  "Diamond push-ups": ['side', 'pushNarrowFront', 'front'],
+  bench: ['side', 'benchHead', 'head'], benchSmith: ['side', 'benchSmithHead', 'head'], benchClose: ['side', 'benchCloseHead', 'head'], incline: ['side', 'inclineHead', 'head'],
+  inclineSmith: ['side', 'inclineSmithHead', 'head'], decline: ['side', 'declineHead', 'head'], floorPress: ['side', 'floorHead', 'head'], skull: ['side', 'skullHead', 'head'],
+  flyInc: ['side', 'flyIncHead', 'head'], flyLie: ['head', 'flyLieSide', 'side'], flyFloor: ['head', 'flyFloorSide', 'side'], squeeze: ['head', 'squeezeSide', 'side'],
+  pecdeck: ['front', 'pecdeckTop', 'top'], revPec: ['front', 'revPecTop', 'top'], flySeat: ['front', 'flySeatTop', 'top'], revCross: ['front', 'revCrossTop', 'top'],
+  bandApart: ['front', 'bandTop', 'top'], extRot: ['front', 'extRotTop', 'top'], facePull: ['side', 'facePullTop', 'top'], crossover: ['front', 'crossSide', 'side'],
+  flyLow: ['front', 'flyLowSide', 'side'], pushUp: ['side', 'pushFront', 'front'], pushKnee: ['side', 'pushFront', 'front'], pullup: ['front', 'chin', 'side'],
+  chin: ['side', 'chinFront', 'front'], neutral: ['side', 'neutralFront', 'front'], pulldown: ['front', 'pulldownV', 'side'], pulldownV: ['side', 'pulldownNarrow', 'front'],
+  ohp: ['front', 'ohpSide', 'side'], pushPress: ['side', 'ohp', 'front'], ohpDb: ['front', 'ohpSeatSide', 'side'], ohpArnold: ['front', 'ohpArnoldSide', 'side'],
+  ohpSmith: ['front', 'ohpSmithSide', 'side'], ohpMach: ['front', 'ohpMachSide', 'side'], rearDelt: ['front', 'rearDeltSide', 'side'], rearDeltStand: ['front', 'rearDeltStandSide', 'side'],
+  squat: ['side', 'squatView', 'front'], squatSmith: ['side', 'squatSmithView', 'front'], squatBox: ['side', 'squatBoxView', 'front'], squatFront: ['side', 'squatFrontView', 'front'],
+  goblet: ['side', 'gobletView', 'front'], squatBody: ['side', 'squatBodyView', 'front'], squatDb: ['side', 'squatDbView', 'front'], deadlift: ['side', 'deadliftView', 'front'],
+  deadliftDb: ['side', 'deadliftDbView', 'front'], rdl: ['side', 'rdlView', 'front'], sumo: ['front', 'sumoSide', 'side'], sumoSquat: ['front', 'sumoSquatSide', 'side'],
+  rowBar: ['side', 'rowBarView', 'front'], rowPendlay: ['side', 'rowPendlayView', 'front'], twist: ['front', 'twistSide', 'side'], pallof: ['top', 'pallofSide', 'side'],
+};
+const poseView2 = lib => (!lib.pose && POSE_VIEW2[lib.name]) || POSE_VIEW2[lib.pose || POSE_OF[lib.name]];
 const poseNote = lib => POSE_NOTE[lib.pose ? '' : lib.name] || VIEW_NOTE[lib.pose || POSE_OF[lib.name]];
 /* Стрелка движения: от бледной фигуры к яркой, рядом со снарядом или с той частью тела, которая движется.
    Рука вокруг локтя или плеча и нога вокруг колена или таза идут по дуге, остальное — по прямой. ar: 0 в схеме убирает стрелку, ar: ['w'] задаёт точку */
@@ -5403,8 +5471,9 @@ function ExPose({ lib, size = 120, label, only = '' }) {
 const poseOf = lib => (lib && POSE[lib.pose || POSE_OF[lib.name]]) || null;
 function PoseSheet({ lib, title, about, tip, onClose }) {
   useDialogFocus(onClose);
-  const note = poseNote(lib), one = !poseOf(lib).b, from = RQ('Начало', 'Start'), to = RQ('Конец', 'End');
-  const more = POSE_VIEW2[lib.pose || POSE_OF[lib.name]], lib2 = more && { ...lib, pose: more[0] };
+  const one = !poseOf(lib).b, from = RQ('Начало', 'Start'), to = RQ('Конец', 'End');
+  /* вид уже подписан над рядом, поэтому внизу остаётся только подпись про хват или угол */
+  const more = poseView2(lib), note = more ? !lib.pose && POSE_NOTE[lib.name] : poseNote(lib);
   const Pic = ({ of, only, name, view }) => (
     <figure data-pose-pic={only} className="min-w-0 rounded-[var(--radius-control)] bg-[var(--bg-control)] p-2 flex flex-col items-center">
       <figcaption className="text-[14px] font-semibold mb-1">{name}</figcaption>
@@ -5428,8 +5497,8 @@ function PoseSheet({ lib, title, about, tip, onClose }) {
               <button aria-label={i18t("Close")} onClick={onClose} className="w-11 h-11 rounded-full bg-[var(--bg-control)] t-sec flex items-center justify-center shrink-0" style={tapStyle}><Icon n="x" size={17} /></button>
             </div>
             {one ? <div className="mt-3 flex justify-center rounded-[var(--radius-control)] bg-[var(--bg-control)] p-2"><ExPose lib={lib} size={260} only="b" label={i18t("Diagram: {{n}}", { n: title })} /></div>
-              : <Pair of={lib} view={more && RQ(...more[1])} />}
-            {more && <Pair of={lib2} view={RQ(...VIEW_NOTE[more[0]])} />}
+              : <Pair of={lib} view={more && RQ(...VIEW_NAME[more[0]])} />}
+            {more && <Pair of={{ ...lib, pose: more[1] }} view={RQ(...VIEW_NAME[more[2]])} />}
             {note && <div className="mt-2 text-[14px] text-center">{RQ(...note)}</div>}
             {about && <p className="mt-3 text-[14px] t-sec leading-snug">{about}</p>}
             {tip && <p className="mt-1.5 text-[14px] leading-snug"><span style={{ color: 'var(--accent)', fontWeight: 600 }}>{i18t("Tip")}: </span>{tip}</p>}

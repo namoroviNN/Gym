@@ -2,8 +2,9 @@
 const poseOf = lib => (lib && POSE[lib.pose || POSE_OF[lib.name]]) || null;
 function PoseSheet({ lib, title, about, tip, onClose }) {
   useDialogFocus(onClose);
-  const note = poseNote(lib), one = !poseOf(lib).b, from = RQ('Начало', 'Start'), to = RQ('Конец', 'End');
-  const more = POSE_VIEW2[lib.pose || POSE_OF[lib.name]], lib2 = more && { ...lib, pose: more[0] };
+  const one = !poseOf(lib).b, from = RQ('Начало', 'Start'), to = RQ('Конец', 'End');
+  /* вид уже подписан над рядом, поэтому внизу остаётся только подпись про хват или угол */
+  const more = poseView2(lib), note = more ? !lib.pose && POSE_NOTE[lib.name] : poseNote(lib);
   const Pic = ({ of, only, name, view }) => (
     <figure data-pose-pic={only} className="min-w-0 rounded-[var(--radius-control)] bg-[var(--bg-control)] p-2 flex flex-col items-center">
       <figcaption className="text-[14px] font-semibold mb-1">{name}</figcaption>
@@ -27,8 +28,8 @@ function PoseSheet({ lib, title, about, tip, onClose }) {
               <button aria-label={i18t("Close")} onClick={onClose} className="w-11 h-11 rounded-full bg-[var(--bg-control)] t-sec flex items-center justify-center shrink-0" style={tapStyle}><Icon n="x" size={17} /></button>
             </div>
             {one ? <div className="mt-3 flex justify-center rounded-[var(--radius-control)] bg-[var(--bg-control)] p-2"><ExPose lib={lib} size={260} only="b" label={i18t("Diagram: {{n}}", { n: title })} /></div>
-              : <Pair of={lib} view={more && RQ(...more[1])} />}
-            {more && <Pair of={lib2} view={RQ(...VIEW_NOTE[more[0]])} />}
+              : <Pair of={lib} view={more && RQ(...VIEW_NAME[more[0]])} />}
+            {more && <Pair of={{ ...lib, pose: more[1] }} view={RQ(...VIEW_NAME[more[2]])} />}
             {note && <div className="mt-2 text-[14px] text-center">{RQ(...note)}</div>}
             {about && <p className="mt-3 text-[14px] t-sec leading-snug">{about}</p>}
             {tip && <p className="mt-1.5 text-[14px] leading-snug"><span style={{ color: 'var(--accent)', fontWeight: 600 }}>{i18t("Tip")}: </span>{tip}</p>}

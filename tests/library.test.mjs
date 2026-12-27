@@ -63,13 +63,15 @@ test('схема показывает то, что обещает названи
   assert.notEqual(pose('Cross-body hammer curl'), pose('Hammer curl'));
 });
 
-test('второй вид в крупном окне: обе позы нарисованы, подписи есть и переведены', () => {
-  const src = read('src/230-exercise-pictures.jsx'), view = part(src, 'const VIEW_NOTE = {', '\n');
-  const rows = [...part(src, 'const POSE_VIEW2 = {', '\n').matchAll(/(\w+): \['(\w+)', \['[^']+', '([^']+)'\]\]/g)];
-  assert.ok(rows.length);
-  for (const [, first, second, name] of rows) {
-    for (const p of [first, second]) assert.ok(src.includes(`\n  ${p}: {a:`), `нет позы ${p}`);
-    assert.ok(view.includes(`${second}: [`), `${second}: нет подписи вида`);
-    assert.ok(de[name], `нет перевода «${name}»`);
+test('второй вид в крупном окне: обе позы нарисованы, виды разные и переведены', () => {
+  const src = read('src/230-exercise-pictures.jsx'), names = part(src, 'const VIEW_NAME = {', '\n'), of = part(src, 'const POSE_OF = {', '\n');
+  const rows = [...part(src, 'const POSE_VIEW2 = {', '\n};').matchAll(/(?:(\w+)|"([^"]+)"): \['(\w+)', '(\w+)', '(\w+)'\]/g)];
+  assert.ok(rows.length > 40);
+  for (const [, pose, name, view, second, view2] of rows) {
+    if (name) assert.ok(LIB.some(l => l.name === name), `нет упражнения ${name}`);
+    for (const p of [pose || of.split(`"${name}": '`)[1].split("'")[0], second]) assert.match(src, new RegExp(`\\n  ${p}: \\{a:.*b:\\{`), `${p}: нет начала и конца`);
+    assert.notEqual(view, view2, `${pose || name}: оба вида одинаковые`);
+    for (const v of [view, view2]) assert.ok(names.includes(`${v}: [`), `${second}: неизвестный вид ${v}`);
   }
+  for (const [, en] of names.matchAll(/', '([^']+)'\]/g)) assert.ok(de[en], `нет перевода «${en}»`);
 });
