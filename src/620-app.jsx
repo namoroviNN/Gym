@@ -166,9 +166,14 @@ function App() {
   const tabs = (cardioMode ? [['c-log', i18t("Cardio"), 'activity'], ['c-weight', i18t("Weight"), 'trend'], ['c-prog', RQ('Цели', 'Goals'), 'trophy']]
     : [['log', i18t("Diary"), 'dumbbell'], ['program', i18t("Program"), 'list'], ['stats', i18t("Analytics"), 'chart']]).concat(tail);
   const ui = st.ui || normUi(null);
+  const goalsWas = useRef(null);
   useEffect(() => {
     try {
-      const gs = st.sGoals || [];
+      const gs = st.sGoals || [], was = goalsWas.current;
+      goalsWas.current = { logs: st.logs, sGoals: st.sGoals };
+      /* поменялись только записи: ошибочный подход исправили, и цель снова в работе. Загрузка копии меняет и цели — её не трогаем */
+      const lost = was && was.logs !== st.logs && was.sGoals === st.sGoals ? goalsLost(st, was.logs) : [];
+      if (lost.length) { setSt(p => ({ ...p, sGoals: (p.sGoals || []).map(g => (lost.includes(g.id) ? { ...g, done: false, doneAt: '' } : g)) })); return; }
       if (!gs.some(g => !g.done)) return;
       const T = today(), hit = [];
       gs.forEach(g => { if (g.done) return; const c = goalCalc(st, g, T); if (c.reached) hit.push({ id: g.id, at: c.reachedAt || T, g }); });
