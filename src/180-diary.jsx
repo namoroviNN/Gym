@@ -68,7 +68,7 @@ function LogTab({ st, setSt, sw, cyc, last, setLast, moveSets }) {
   const [col, setCol] = useState(() => (mem0 && mem0.col) || {});
   const [planOpen, setPlanOpen] = useState({}), [gripOpen, setGripOpen] = useState({});
   const toggleGrip = id => setGripOpen(o => ({ ...o, [id]: !o[id] }));
-  const odd = useOdd({ st, k0: memKey, ctxOf: e => ctxOf(e), setField: (...a) => setField(...a) });
+  const odd = useOdd({ st, k0: memKey, ctxOf: e => ctxOf(e), setField: (...a) => setField(...a), editDone: (...a) => editDone(...a) });
   const [focus, setFocus] = useState(() => (mem0 && mem0.focus && day.exercises.some(x => x.id === mem0.focus) ? mem0.focus : null));
   usePopToRoot(!!focus, () => setFocus(null));
   useBack(() => setFocus(null), !!focus && st.guide !== true && day.exercises.some(x => x.id === focus), 1, 'focus');
@@ -84,7 +84,7 @@ function LogTab({ st, setSt, sw, cyc, last, setLast, moveSets }) {
   const ckKey = mk ? 'mk:' + mk.id : st.cycle + '|' + st.week + '|' + day.id;
   const ci = (st.checkins && st.checkins[ckKey]) || null;
   const acts = useSetActions({ st, setSt, sw, cyc, last, setLast, day, wk, ci, odd, focus, setCol, setSummary, setHintTick, cardRefs, startSkip, moveSets });
-  const { updateSets, setMeta, metaOf, toggleDisc, lockProps, setField, ssTrans, ssNext, notDone, toggleDone, mainAction, isNow, doneSt, mainBtn, addSet, delSetAt, swipeBusy, delSet } = acts;
+  const { updateSets, setMeta, metaOf, toggleDisc, editDone, setField, ssTrans, ssNext, notDone, toggleDone, mainAction, isNow, doneSt, mainBtn, addSet, delSetAt, swipeBusy, delSet } = acts;
   /* суперсеты: круг подходов, переход внутри круга пишется отдельно от отдыха между кругами */
   const ssEditable = !mkCand;
   const ssEdit = fn => setSt(p => ({ ...p, program: p.program.map(d => d.id !== day.id ? d : { ...d, exercises: fn(d.exercises) }) }));
@@ -158,7 +158,7 @@ function LogTab({ st, setSt, sw, cyc, last, setLast, moveSets }) {
   };
   let activeId = null;
   /* всё, что нужно строке подхода: одинаково для обычного режима и режима одного упражнения */
-  const setAct = { isNow, delSetAt, swipeBusy, setField, lockProps, toggleDone, mainBtn, doneSt, odd };
+  const setAct = { isNow, delSetAt, swipeBusy, setField, editDone, toggleDone, mainBtn, doneSt, odd };
   const ctxOf = e => setsView({ st, cyc, wk, isNow, activeId }, e);
 
   let total = 0, done = 0;

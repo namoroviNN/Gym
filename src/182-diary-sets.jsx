@@ -13,9 +13,13 @@ function useSetActions({ st, setSt, sw, cyc, last, setLast, day, wk, ci, odd, fo
   const metaOf = id => { const lg = st.logs[lk(st.cycle, st.week, id)] || {}; return { on: lg.discomfort === true, text: typeof lg.sessionNote === 'string' ? lg.sessionNote : '' }; };
   const toggleDisc = id => { const m = metaOf(id); setMeta(id, m.on ? { discomfort: false, sessionNote: '' } : { discomfort: true }); };
   /* смена веса рабочего подхода пересчитывает несделанную разминку, если она стоит по прошлой рекомендации (ручной ввод не трогаем) */
-  /* законченный подход закрыт для правок: чтобы исправить, снимают галочку */
-  const lockMsg = () => notify(RQ('Чтобы изменить, снимите галочку', 'Untick the set to change it'));
-  const lockProps = s => s.done ? { readOnly: true, onMouseDown: ev => ev.preventDefault(), onClick: lockMsg } : {};
+  const lockMsg = () => notify(RQ('Чтобы удалить, снимите галочку', 'Untick the set to delete it'));
+  /* правка сделанного подхода: меняются только эти числа. Неделя — та, что была на экране, даже если её уже переключили */
+  const editDone = (id, i, patch) => {
+    const k = lk(st.cycle, st.week, id);
+    undoable(RQ('Подход изменён', 'Set changed'));
+    setSt(p => { const lg = p.logs[k]; return lg && lg.sets && lg.sets[i] ? { ...p, logs: { ...p.logs, [k]: { ...lg, sets: lg.sets.map((x, j) => (j === i ? { ...x, ...patch } : x)) } } } : p; });
+  };
   const setField = (id, i, patch) => updateSets(id, sets => {
     if (sets[i] && sets[i].done) return sets;
     let next = sets.map((s, j) => j === i ? { ...s, ...patch } : s);
@@ -178,7 +182,7 @@ function useSetActions({ st, setSt, sw, cyc, last, setLast, day, wk, ci, odd, fo
   /* убрали добавленный советом пятый подход — в следующие тренировки он тоже не переносится */
   const dropExtra = id => { if (stallRec(st, id).xset && getSets(st.logs, st.cycle, st.week, id).filter(x => !x.wu).length === 5) setSt(p => setStall(p, id, { xset: 0 })); };
   const delSet = id => { const ws = getSets(st.logs, st.cycle, st.week, id), i = ws.length - 1; if (i < 0 || ws[i].wu) return; delSetAt(id, i); if (!ws[i].done) dropExtra(id); };
-  return { updateSets, setMeta, metaOf, toggleDisc, lockProps, setField, ssTrans, ssNext, notDone, toggleDone, mainAction, isNow, doneSt, mainBtn, addSet, delSetAt, swipeBusy, delSet };
+  return { updateSets, setMeta, metaOf, toggleDisc, editDone, setField, ssTrans, ssNext, notDone, toggleDone, mainAction, isNow, doneSt, mainBtn, addSet, delSetAt, swipeBusy, delSet };
 }
 /* Всё, что нужно для показа упражнения: подходы, рекомендация, поля, текущая строка. activeId — упражнение, которое сейчас выполняют */
 function setsView({ st, cyc, wk, isNow, activeId }, e) {

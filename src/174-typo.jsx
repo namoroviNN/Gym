@@ -42,29 +42,30 @@ const oddGuessR = (v, ref) => {
 const ODD_OK = { key: '', ids: {} };
 /* Вопрос на экране: check — вышли из поля, of — вопрос этого подхода, gate — нажали «Старт» или «Готово», не ответив:
    первое нажатие подсвечивает вопрос, второе считаем согласием */
-function useOdd({ st, k0, ctxOf, setField }) {
+function useOdd({ st, k0, ctxOf, setField, editDone }) {
   const [q, setQ] = useState(null);
   if (ODD_OK.key !== k0) { ODD_OK.key = k0; ODD_OK.ids = {}; }
   const val = (s, kind) => num(kind === 'w' ? s.w : s.r);
   /* где сейчас это число: подход могли убрать или вернуть, и номера сдвинулись. -1 — число уже поменяли */
-  const at = sets => { const j = q ? [q.i, q.i + sets.length - q.n].find(k => sets[k] && !sets[k].done && Math.abs(val(sets[k], q.kind) - q.v) < 0.01) : undefined; return j === undefined ? -1 : j; };
+  const at = sets => { const j = q ? [q.i, q.i + sets.length - q.n].find(k => sets[k] && !sets[k].done === !q.done && Math.abs(val(sets[k], q.kind) - q.v) < 0.01) : undefined; return j === undefined ? -1 : j; };
   const accept = () => { if (q) ODD_OK.ids[q.id] = 1; setQ(null); };
   return {
     of: (e, i, sets) => (q && q.id === e.id && at(sets) === i ? q : null),
-    check(e, i, kind) {
-      const c = ctxOf(e), s = c.sets[i]; if (!s || s.done || ODD_OK.ids[e.id]) return;
-      const v = val(s, kind), lib = c.sub ? null : libFor(e);
+    /* fixed — новое число сделанного подхода: в запись оно попадёт следующим кадром */
+    check(e, i, kind, fixed) {
+      const c = ctxOf(e), s = c.sets[i]; if (!s || (s.done && fixed == null) || ODD_OK.ids[e.id]) return;
+      const v = fixed == null ? val(s, kind) : fixed, lib = c.sub ? null : libFor(e);
       let refs = oddRefs(st, e, c.sets, i, c.sug);
       /* разминку сравниваем с рабочим весом, повторы — ещё и с планом */
       if (s.wu) { const b = workBase(c.sets, c.sug, (refs[0] || {}).w); refs = b > 0 ? [{ src: 'work', w: b, r: 0 }] : []; }
       if (kind === 'r') refs = [{ src: 'plan', w: 0, r: num(c.phR(s, i)) }, ...refs];
       const hit = kind === 'w' ? oddW(v, refs, s.wu, lib && lib.eq) : oddR(v, refs);
-      if (hit) setQ({ id: e.id, e, n: c.sets.length, i, kind, v, src: hit.src, ref: kind === 'w' ? hit.w : hit.r, guess: kind === 'w' ? oddGuess(v, hit.w, s.wu) : oddGuessR(v, hit.r), hot: 0 });
+      if (hit) setQ({ id: e.id, e, done: !!s.done, n: c.sets.length, i, kind, v, src: hit.src, ref: kind === 'w' ? hit.w : hit.r, guess: kind === 'w' ? oddGuess(v, hit.w, s.wu) : oddGuessR(v, hit.r), hot: 0 });
       else if (q && q.id === e.id && q.i === i && q.kind === kind) setQ(null);
     },
     fix() {
       const o = q, i = o ? at(ctxOf(o.e).sets) : -1; if (!o) return; setQ(null); if (i < 0) return;
-      if (o.guess > 0) { setField(o.id, i, o.kind === 'w' ? { w: kgStr(o.guess) } : { r: String(o.guess) }); return; }
+      if (o.guess > 0) { (o.done ? editDone : setField)(o.id, i, o.kind === 'w' ? { w: kgStr(o.guess) } : { r: String(o.guess) }); return; }
       const f = [(o.kind === 'w' ? 'w-' : 'r-') + o.id + '-' + i, (o.kind === 'w' ? 'fw-' : 'fr-') + i, o.kind === 'w' ? 'g-w' : 'g-r'].map(x => document.getElementById(x)).find(Boolean); if (f) f.focus();
     },
     ok: accept,

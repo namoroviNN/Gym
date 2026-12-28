@@ -243,7 +243,7 @@ const SET_FS = 'max(var(--fld),clamp(16px,4.6vw,17px))', SET_FS_F = 'max(var(--f
 /* Колонки строки подхода. Вес не уже, чем нужно числу «102,5» при этом размере цифр: место отдают повторы */
 const setCols = (n, fs, rir, ok) => n + ' minmax(calc(' + fs + '*2.95 + 6px),1fr) minmax(0,1fr) ' + rir + ' ' + ok;
 const SET_COLS = setCols('clamp(26px,8vw,32px)', SET_FS, 'clamp(42px,13vw,56px)', '48px'), SET_COLS_F = setCols('clamp(28px,8vw,36px)', SET_FS_F, 'clamp(44px,14vw,64px)', 'clamp(48px,15vw,56px)');
-const APP = { version: '2.0.1', dev: 'DgrD otrYAd', email: 'borys.horlynskyi@gmail.com', tg: 'namorovin' };
+const APP = { version: '2.1.0', dev: 'DgrD otrYAd', email: 'borys.horlynskyi@gmail.com', tg: 'namorovin' };
 const hostedPages = () => { try { return !!document.querySelector('link[rel="manifest"]') && /^https?:$/.test(window.location.protocol); } catch (e) { return false; } };
 const copyText = async t => { try { await navigator.clipboard.writeText(t); return true; } catch (e) { return false; } };
 /* ---------- Журнал ошибок: только на устройстве, без записей о тренировках. Пишет window.__logErr из index.html (работает и до запуска приложения) ---------- */
@@ -2960,29 +2960,30 @@ const oddGuessR = (v, ref) => {
 const ODD_OK = { key: '', ids: {} };
 /* Вопрос на экране: check — вышли из поля, of — вопрос этого подхода, gate — нажали «Старт» или «Готово», не ответив:
    первое нажатие подсвечивает вопрос, второе считаем согласием */
-function useOdd({ st, k0, ctxOf, setField }) {
+function useOdd({ st, k0, ctxOf, setField, editDone }) {
   const [q, setQ] = useState(null);
   if (ODD_OK.key !== k0) { ODD_OK.key = k0; ODD_OK.ids = {}; }
   const val = (s, kind) => num(kind === 'w' ? s.w : s.r);
   /* где сейчас это число: подход могли убрать или вернуть, и номера сдвинулись. -1 — число уже поменяли */
-  const at = sets => { const j = q ? [q.i, q.i + sets.length - q.n].find(k => sets[k] && !sets[k].done && Math.abs(val(sets[k], q.kind) - q.v) < 0.01) : undefined; return j === undefined ? -1 : j; };
+  const at = sets => { const j = q ? [q.i, q.i + sets.length - q.n].find(k => sets[k] && !sets[k].done === !q.done && Math.abs(val(sets[k], q.kind) - q.v) < 0.01) : undefined; return j === undefined ? -1 : j; };
   const accept = () => { if (q) ODD_OK.ids[q.id] = 1; setQ(null); };
   return {
     of: (e, i, sets) => (q && q.id === e.id && at(sets) === i ? q : null),
-    check(e, i, kind) {
-      const c = ctxOf(e), s = c.sets[i]; if (!s || s.done || ODD_OK.ids[e.id]) return;
-      const v = val(s, kind), lib = c.sub ? null : libFor(e);
+    /* fixed — новое число сделанного подхода: в запись оно попадёт следующим кадром */
+    check(e, i, kind, fixed) {
+      const c = ctxOf(e), s = c.sets[i]; if (!s || (s.done && fixed == null) || ODD_OK.ids[e.id]) return;
+      const v = fixed == null ? val(s, kind) : fixed, lib = c.sub ? null : libFor(e);
       let refs = oddRefs(st, e, c.sets, i, c.sug);
       /* разминку сравниваем с рабочим весом, повторы — ещё и с планом */
       if (s.wu) { const b = workBase(c.sets, c.sug, (refs[0] || {}).w); refs = b > 0 ? [{ src: 'work', w: b, r: 0 }] : []; }
       if (kind === 'r') refs = [{ src: 'plan', w: 0, r: num(c.phR(s, i)) }, ...refs];
       const hit = kind === 'w' ? oddW(v, refs, s.wu, lib && lib.eq) : oddR(v, refs);
-      if (hit) setQ({ id: e.id, e, n: c.sets.length, i, kind, v, src: hit.src, ref: kind === 'w' ? hit.w : hit.r, guess: kind === 'w' ? oddGuess(v, hit.w, s.wu) : oddGuessR(v, hit.r), hot: 0 });
+      if (hit) setQ({ id: e.id, e, done: !!s.done, n: c.sets.length, i, kind, v, src: hit.src, ref: kind === 'w' ? hit.w : hit.r, guess: kind === 'w' ? oddGuess(v, hit.w, s.wu) : oddGuessR(v, hit.r), hot: 0 });
       else if (q && q.id === e.id && q.i === i && q.kind === kind) setQ(null);
     },
     fix() {
       const o = q, i = o ? at(ctxOf(o.e).sets) : -1; if (!o) return; setQ(null); if (i < 0) return;
-      if (o.guess > 0) { setField(o.id, i, o.kind === 'w' ? { w: kgStr(o.guess) } : { r: String(o.guess) }); return; }
+      if (o.guess > 0) { (o.done ? editDone : setField)(o.id, i, o.kind === 'w' ? { w: kgStr(o.guess) } : { r: String(o.guess) }); return; }
       const f = [(o.kind === 'w' ? 'w-' : 'r-') + o.id + '-' + i, (o.kind === 'w' ? 'fw-' : 'fr-') + i, o.kind === 'w' ? 'g-w' : 'g-r'].map(x => document.getElementById(x)).find(Boolean); if (f) f.focus();
     },
     ok: accept,
@@ -3022,19 +3023,39 @@ function OddAsk({ q, onFix, onOk }) {
     )}</Reveal>
   );
 }
+/* ---------- Правка сделанного подхода ----------
+   Вес, повторы и запас меняют прямо в строке, галочка, дата и отдых остаются. Пока человек печатает, запись прежняя: новое число
+   попадает в неё, когда он вышел из поля. Пустой вес и пустые повторы не записываем, возвращается прежнее число.
+   doneEdit — что поменять в записи; null — менять нечего */
+function doneEdit(s, kind, text) {
+  if (kind === 'rir') { const v = parseRir(text); return rirText(v) === rirText(s.rir) ? null : { rir: v }; }
+  if (kind === 'r') { const v = num(text); return v > 0 && v !== num(s.r) ? { r: String(v) } : null; }
+  const kg = parseWeightInput(text, wUnit());
+  return kg > 0 && text !== doneText(s, 'w') && Math.abs(kg - num(s.w)) > 0.001 ? { w: kgStr(kg) } : null;
+}
+const doneText = (s, kind) => kind === 'rir' ? rirText(s.rir) : kind === 'r' ? String(s.r == null ? '' : s.r) : num(s.w) > 0 ? fW(num(s.w)) : '';
+function DoneField({ s, kind, onSave, ...rest }) {
+  const [draft, setDraft] = useState(null), save = useRef(null);
+  const clean = v => kind === 'w' ? cleanW(v) : kind === 'r' ? v.replace(/[^0-9]/g, '').slice(0, 3) : rirText(parseRir(v));
+  useEffect(() => { save.current = () => { const p = draft == null ? null : doneEdit(s, kind, draft); if (p) onSave(p); }; });
+  /* сняли галочку или ушли с экрана, не выходя из поля: число не теряется */
+  useEffect(() => () => save.current(), []);
+  return <input {...rest} inputMode={kind === 'w' ? 'decimal' : 'numeric'} value={draft == null ? doneText(s, kind) : draft} onFocus={selAll} onChange={ev => setDraft(clean(ev.target.value))} onBlur={() => { save.current(); setDraft(null); }} onKeyDown={ev => { if (ev.key === 'Enter') ev.currentTarget.blur(); }} />;
+}
 /* ---------- Строка подхода: одна на обычный режим и режим одного упражнения (big) ---------- */
-function SetLine({ e, c, s, i, big, isNow, delSetAt, swipeBusy, setField, lockProps, toggleDone, mainBtn, doneSt, odd }) {
+function SetLine({ e, c, s, i, big, isNow, delSetAt, swipeBusy, setField, editDone, toggleDone, mainBtn, doneSt, odd }) {
   const r0 = useRef(null); /* повторы при входе в поле: вышли, не изменив, — вопросов нет */
   const now = isNow(e.id, i) && !s.done, dim = s.done ? 0.72 : 1, H = big ? 'h-14' : 'h-12', ID = big ? ['fw-' + i, 'fr-' + i, 'frir-' + i] : ['w', 'r', 'rir'].map(x => x + '-' + e.id + '-' + i);
   const inp = 'rounded-[var(--radius-control)] w-full px-0.5 text-center font-semibold num ' + H + ' ' + c.fld(s, i), fs = big ? SET_FS_F : SET_FS;
+  const doneField = (kind, id, label) => <DoneField key={'done-' + kind} s={s} kind={kind} id={id} aria-label={label} className={inp} style={{ opacity: dim, fontSize: fs }} placeholder="—" onSave={p => { editDone(e.id, i, p); if (kind !== 'rir') odd.check(e, i, kind, num(p[kind])); }} />;
   return (<>
     <SwipeRow onDelete={() => delSetAt(e.id, i)} disabled={s.done || (swipeBusy(e.id) && !s.was)} className={'grid gap-2 items-center' + (isFresh(e.id, i) ? ' enter' : '') + (now ? ' set-now' : '')} style={{ gridTemplateColumns: big ? SET_COLS_F : SET_COLS }}>
       <span aria-label={s.wu ? i18t("Warm-up set ") + (c.wuIdx(i) + 1) : i18t("Working set ") + (c.wIdx(i) + 1)} aria-current={now ? 'step' : undefined} className={'num font-bold text-center ' + (big ? 'text-[15px]' : 'text-[14px]')} style={{ color: now ? 'var(--accent)' : s.wu ? 'var(--text-muted)' : 'var(--text-primary)', opacity: dim }}>{s.wu ? i18t("W") + (c.wuIdx(i) + 1) : c.wIdx(i) + 1}</span>
-      <WInput aria-label={i18t("Weight, set {{n}}", { n: i + 1 })} id={ID[0]} className={inp} style={{ opacity: dim, fontSize: fs }} placeholder={c.phW(s, i)} kg={s.w} onKg={v => setField(e.id, i, { w: v })} onLeave={() => odd.check(e, i, 'w')} {...lockProps(s)} />
-      <input aria-label={i18t("Reps, set {{n}}", { n: i + 1 })} id={ID[1]} inputMode="numeric" className={inp} style={{ opacity: dim, fontSize: fs }} placeholder={c.phR(s, i)} value={s.r} onFocus={ev => { r0.current = s.r; selAll(ev); }} onBlur={() => { if (s.r !== r0.current) odd.check(e, i, 'r'); }} onChange={ev => setField(e.id, i, { r: ev.target.value.replace(/[^0-9]/g, '') })} {...lockProps(s)} />
+      {s.done ? doneField('w', ID[0], i18t("Weight, set {{n}}", { n: i + 1 })) : <WInput aria-label={i18t("Weight, set {{n}}", { n: i + 1 })} id={ID[0]} className={inp} style={{ opacity: dim, fontSize: fs }} placeholder={c.phW(s, i)} kg={s.w} onKg={v => setField(e.id, i, { w: v })} onLeave={() => odd.check(e, i, 'w')} />}
+      {s.done ? doneField('r', ID[1], i18t("Reps, set {{n}}", { n: i + 1 })) : <input aria-label={i18t("Reps, set {{n}}", { n: i + 1 })} id={ID[1]} inputMode="numeric" className={inp} style={{ opacity: dim, fontSize: fs }} placeholder={c.phR(s, i)} value={s.r} onFocus={ev => { r0.current = s.r; selAll(ev); }} onBlur={() => { if (s.r !== r0.current) odd.check(e, i, 'r'); }} onChange={ev => setField(e.id, i, { r: ev.target.value.replace(/[^0-9]/g, '') })} />}
       {s.wu
         ? <span aria-label={i18t("RIR is not needed for warm-up")} className={'flex items-center justify-center t-mut ' + (big ? 'h-14 text-[20px]' : 'h-12 text-[18px]')}>—</span>
-        : <input aria-label={i18t("RIR, set {{n}}", { n: i + 1 })} id={ID[2]} inputMode="numeric" maxLength={3} className={inp} style={{ opacity: dim, fontSize: fs }} placeholder="—" value={rirText(s.rir)} onFocus={selAll} onChange={ev => setField(e.id, i, { rir: parseRir(ev.target.value) })} {...lockProps(s)} />}
+        : s.done ? doneField('rir', ID[2], i18t("RIR, set {{n}}", { n: i + 1 })) : <input aria-label={i18t("RIR, set {{n}}", { n: i + 1 })} id={ID[2]} inputMode="numeric" maxLength={3} className={inp} style={{ opacity: dim, fontSize: fs }} placeholder="—" value={rirText(s.rir)} onFocus={selAll} onChange={ev => setField(e.id, i, { rir: parseRir(ev.target.value) })} />}
       {(!s.done && i === c.curIdx && !s.was && !canRetick(s, Date.now())) ? mainBtn(e, i, big ? 'h-14 w-14' : 'h-12 w-12', !!big)
         : <button aria-label={i18t("Set done")} aria-pressed={!!s.done} onClick={() => toggleDone(e, i)} className={'rounded-full flex items-center justify-center border-2 ' + (big ? 'h-14 w-14' : 'h-12 w-12')} style={doneSt(s, i === c.curW)}>
           {s.done && <span className="pop flex"><Icon n="check" size={big ? 26 : 24} sw={3} /></span>}
@@ -3546,7 +3567,7 @@ function LogTab({ st, setSt, sw, cyc, last, setLast, moveSets }) {
   const [col, setCol] = useState(() => (mem0 && mem0.col) || {});
   const [planOpen, setPlanOpen] = useState({}), [gripOpen, setGripOpen] = useState({});
   const toggleGrip = id => setGripOpen(o => ({ ...o, [id]: !o[id] }));
-  const odd = useOdd({ st, k0: memKey, ctxOf: e => ctxOf(e), setField: (...a) => setField(...a) });
+  const odd = useOdd({ st, k0: memKey, ctxOf: e => ctxOf(e), setField: (...a) => setField(...a), editDone: (...a) => editDone(...a) });
   const [focus, setFocus] = useState(() => (mem0 && mem0.focus && day.exercises.some(x => x.id === mem0.focus) ? mem0.focus : null));
   usePopToRoot(!!focus, () => setFocus(null));
   useBack(() => setFocus(null), !!focus && st.guide !== true && day.exercises.some(x => x.id === focus), 1, 'focus');
@@ -3562,7 +3583,7 @@ function LogTab({ st, setSt, sw, cyc, last, setLast, moveSets }) {
   const ckKey = mk ? 'mk:' + mk.id : st.cycle + '|' + st.week + '|' + day.id;
   const ci = (st.checkins && st.checkins[ckKey]) || null;
   const acts = useSetActions({ st, setSt, sw, cyc, last, setLast, day, wk, ci, odd, focus, setCol, setSummary, setHintTick, cardRefs, startSkip, moveSets });
-  const { updateSets, setMeta, metaOf, toggleDisc, lockProps, setField, ssTrans, ssNext, notDone, toggleDone, mainAction, isNow, doneSt, mainBtn, addSet, delSetAt, swipeBusy, delSet } = acts;
+  const { updateSets, setMeta, metaOf, toggleDisc, editDone, setField, ssTrans, ssNext, notDone, toggleDone, mainAction, isNow, doneSt, mainBtn, addSet, delSetAt, swipeBusy, delSet } = acts;
   /* суперсеты: круг подходов, переход внутри круга пишется отдельно от отдыха между кругами */
   const ssEditable = !mkCand;
   const ssEdit = fn => setSt(p => ({ ...p, program: p.program.map(d => d.id !== day.id ? d : { ...d, exercises: fn(d.exercises) }) }));
@@ -3636,7 +3657,7 @@ function LogTab({ st, setSt, sw, cyc, last, setLast, moveSets }) {
   };
   let activeId = null;
   /* всё, что нужно строке подхода: одинаково для обычного режима и режима одного упражнения */
-  const setAct = { isNow, delSetAt, swipeBusy, setField, lockProps, toggleDone, mainBtn, doneSt, odd };
+  const setAct = { isNow, delSetAt, swipeBusy, setField, editDone, toggleDone, mainBtn, doneSt, odd };
   const ctxOf = e => setsView({ st, cyc, wk, isNow, activeId }, e);
 
   let total = 0, done = 0;
@@ -3816,9 +3837,13 @@ function useSetActions({ st, setSt, sw, cyc, last, setLast, day, wk, ci, odd, fo
   const metaOf = id => { const lg = st.logs[lk(st.cycle, st.week, id)] || {}; return { on: lg.discomfort === true, text: typeof lg.sessionNote === 'string' ? lg.sessionNote : '' }; };
   const toggleDisc = id => { const m = metaOf(id); setMeta(id, m.on ? { discomfort: false, sessionNote: '' } : { discomfort: true }); };
   /* смена веса рабочего подхода пересчитывает несделанную разминку, если она стоит по прошлой рекомендации (ручной ввод не трогаем) */
-  /* законченный подход закрыт для правок: чтобы исправить, снимают галочку */
-  const lockMsg = () => notify(RQ('Чтобы изменить, снимите галочку', 'Untick the set to change it'));
-  const lockProps = s => s.done ? { readOnly: true, onMouseDown: ev => ev.preventDefault(), onClick: lockMsg } : {};
+  const lockMsg = () => notify(RQ('Чтобы удалить, снимите галочку', 'Untick the set to delete it'));
+  /* правка сделанного подхода: меняются только эти числа. Неделя — та, что была на экране, даже если её уже переключили */
+  const editDone = (id, i, patch) => {
+    const k = lk(st.cycle, st.week, id);
+    undoable(RQ('Подход изменён', 'Set changed'));
+    setSt(p => { const lg = p.logs[k]; return lg && lg.sets && lg.sets[i] ? { ...p, logs: { ...p.logs, [k]: { ...lg, sets: lg.sets.map((x, j) => (j === i ? { ...x, ...patch } : x)) } } } : p; });
+  };
   const setField = (id, i, patch) => updateSets(id, sets => {
     if (sets[i] && sets[i].done) return sets;
     let next = sets.map((s, j) => j === i ? { ...s, ...patch } : s);
@@ -3981,7 +4006,7 @@ function useSetActions({ st, setSt, sw, cyc, last, setLast, day, wk, ci, odd, fo
   /* убрали добавленный советом пятый подход — в следующие тренировки он тоже не переносится */
   const dropExtra = id => { if (stallRec(st, id).xset && getSets(st.logs, st.cycle, st.week, id).filter(x => !x.wu).length === 5) setSt(p => setStall(p, id, { xset: 0 })); };
   const delSet = id => { const ws = getSets(st.logs, st.cycle, st.week, id), i = ws.length - 1; if (i < 0 || ws[i].wu) return; delSetAt(id, i); if (!ws[i].done) dropExtra(id); };
-  return { updateSets, setMeta, metaOf, toggleDisc, lockProps, setField, ssTrans, ssNext, notDone, toggleDone, mainAction, isNow, doneSt, mainBtn, addSet, delSetAt, swipeBusy, delSet };
+  return { updateSets, setMeta, metaOf, toggleDisc, editDone, setField, ssTrans, ssNext, notDone, toggleDone, mainAction, isNow, doneSt, mainBtn, addSet, delSetAt, swipeBusy, delSet };
 }
 /* Всё, что нужно для показа упражнения: подходы, рекомендация, поля, текущая строка. activeId — упражнение, которое сейчас выполняют */
 function setsView({ st, cyc, wk, isNow, activeId }, e) {

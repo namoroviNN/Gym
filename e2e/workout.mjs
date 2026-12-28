@@ -126,6 +126,49 @@ test('полный дневник: правка веса, снятая гало�
   assert.deepEqual(errors, []);
 });
 
+test('сделанный подход правят прямо в строке: галочка, дата и отдых остаются', async t => {
+  const { page, errors } = await open(t);
+  await button(page, 'Начать').click();
+  await button(page, 'Полный дневник').click();
+  await page.getByLabel('Рабочий вес').first().fill('60');
+  await button(page, 'Заполнить').first().click();
+  const id = (await page.locator('input[id^="w-"]').first().getAttribute('id')).split('-')[1];
+  const field = (k, i) => page.locator(`#${k}-${id}-${i}`), row = i => field('w', i).locator('xpath=..').getByRole('button', { name: 'Подход выполнен' });
+  await field('r', 2).fill('9');
+  await row(2).click();
+  await row(3).click();
+  await waitSaved(page, enoughDone, 2);
+  const [before, next] = doneSets(await saved(page));
+
+  await field('r', 2).fill('7');
+  await field('rir', 2).fill('0');
+  await field('w', 2).fill('57,5');
+  await field('w', 2).blur();
+  await waitSaved(page, s => doneSets(s)[0].w === '57,5');
+  assert.deepEqual(doneSets(await saved(page)), [{ ...before, w: '57,5', r: '7', rir: 0 }, next]);
+
+  await field('r', 2).fill(''); // стёрли и передумали: прежнее число на месте
+  await field('r', 2).blur();
+  assert.equal(await field('r', 2).inputValue(), '7');
+
+  await field('r', 2).fill('8');
+  await field('r', 2).blur();
+  await waitSaved(page, s => doneSets(s)[0].r === '8');
+  await button(page, 'Отменить').click();
+  await waitSaved(page, s => doneSets(s)[0].r === '7');
+
+  await field('r', 2).fill('70'); // лишний ноль: вопрос тот же, что и при обычном вводе
+  await field('r', 2).blur();
+  await button(page, 'Исправить на 7').click();
+  await waitSaved(page, s => doneSets(s)[0].r === '7');
+
+  await field('r', 2).fill('6'); // галочку сняли, не выходя из поля: число не потерялось
+  await row(2).evaluate(b => b.click());
+  await waitSaved(page, s => enoughDone(s, 1));
+  assert.equal(await field('r', 2).inputValue(), '6');
+  assert.deepEqual(errors, []);
+});
+
 test('без интернета приложение открывается с прежними записями', async t => {
   const { page, context, errors } = await open(t, { serviceWorkers: 'allow' });
   await button(page, 'Начать').click();
