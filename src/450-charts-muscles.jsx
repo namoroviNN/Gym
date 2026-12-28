@@ -32,6 +32,7 @@ const EX_MUSCLES = {
   e4: { chest: 100, triceps: 60, fdelt: 40 },
   e5: { rdelt: 100, upback: 50 },
   e6: { calves: 100 },
+  e14: { calves: 100 },
   e7: { chest: 100, fdelt: 30 },
   e8: { quads: 100, glutes: 50 },
   e9: { sdelt: 100 },

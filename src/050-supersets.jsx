@@ -36,7 +36,7 @@ function ssNextCell(run, id, i, setsOf) {
 const defaultState = () => ({
   program: [
     { id: 'd1', name: i18t("Workout 1"), exercises: [ex('e1', i18t("Bent-over row"), 2.5), ex('e13', i18t("Leg extension"), 2.5), ex('e11', i18t("Overhead cable triceps extension"), 1.5), ex('e2', i18t("Seated calf raise"), 2.5)] },
-    { id: 'd2', name: i18t("Workout 2"), exercises: [ex('e4', i18t("Dip machine press"), 2.5), ex('e5', i18t("Reverse pec deck"), 1.5), ex('e6', i18t("Standing calf raise"), 2.5), ex('e12', i18t("Hammer curl"), 1.5)] },
+    { id: 'd2', name: i18t("Workout 2"), exercises: [ex('e4', i18t("Dip machine press"), 2.5), ex('e5', i18t("Reverse pec deck"), 1.5), ex('e14', i18t("Calf press on leg press"), 2.5), ex('e12', i18t("Hammer curl"), 1.5)] },
     { id: 'd3', name: i18t("Workout 3"), exercises: [ex('e8', i18t("Squat"), 2.5), ex('e9', i18t("Lateral raise machine"), 1.5), ex('e10', i18t("Romanian deadlift"), 2.5)] },
   ],
   cycle: 1, maxCycle: 1, week: 1, day: 'd1', logs: {}, notes: [], progId: 'main', progName: '', programs: {}, mode: 'strength', ui: normUi(null), sGoals: [], deloads: [], dlSkip: '', cardio: [], body: [], girth: [], cGoals: { min: 150, sessions: 3, kcal: 0, target: 0 }, v: 2,

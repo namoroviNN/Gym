@@ -2,7 +2,7 @@
 function readState(raw) {
   try {
     const p = JSON.parse(raw);
-    if (p && Array.isArray(p.program) && p.program.length && p.logs) return markBorn(sane(renameOld(migrate({ ...defaultState(), ...p, v: p.v || 1 }))));
+    if (p && Array.isArray(p.program) && p.program.length && p.logs) return newCalves(markBorn(sane(renameOld(migrate({ ...defaultState(), ...p, v: p.v || 1 })))));
   } catch (e) { quiet(e); }
   return null;
 }
