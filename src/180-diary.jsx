@@ -178,9 +178,7 @@ function LogTab({ st, setSt, sw, cyc, last, setLast, moveSets }) {
   const adjust = (e, i, what, dir) => {
     const c = ctxOf(e), s = c.sets[i]; if (!s || s.done) return;
     if (what === 'r') { setField(e.id, i, { r: String(Math.max(0, (num(s.r) || num(c.phR(s, i))) + dir)) }); return; }
-    const b = num(s.w) || c.phWkg(s, i);
-    if (wUnit() === 'lbs') { const nl = Math.max(0, Math.round(b * KG_LBS * 2) / 2 + dir * lbsStep(e.step)); setField(e.id, i, { w: nl > 0 ? kgStr(nl / KG_LBS) : '' }); return; }
-    const v = Math.max(0, Math.round((b + dir * e.step) * 100) / 100); setField(e.id, i, { w: v > 0 ? String(v).replace('.', ',') : '' });
+    setField(e.id, i, { w: stepW(num(s.w) || c.phWkg(s, i), dir, e.step) });
   };
   const on = workoutOn(st, { working: cyc.phase === 'work', resting: sw.running && sw.sec <= REST_MAX });
   const sheets = (<>
@@ -190,7 +188,7 @@ function LogTab({ st, setSt, sw, cyc, last, setLast, moveSets }) {
   </>);
   if (st.guide === true) return (
     <div>
-      <GuideView odd={odd} busyFor={e => (canBusy(e) ? busyFor(e) : null)} restoreSub={restoreSub} st={st} setSt={setSt} day={day} wk={wk} ci={ci} last={last} setsOf={id => getSets(st.logs, st.cycle, st.week, id)} ctxOf={ctxOf} ssNext={ssNext} sw={sw} setField={setField} adjust={adjust} toggleDone={toggleDone} notDone={notDone} finishPress={finishPress} fillStart={fillStart} startSkip={startSkip} setStartSkip={setStartSkip}
+      <GuideView odd={odd} busyFor={e => (canBusy(e) ? busyFor(e) : null)} restoreSub={restoreSub} st={st} setSt={setSt} day={day} wk={wk} ci={ci} last={last} setsOf={id => getSets(st.logs, st.cycle, st.week, id)} ctxOf={ctxOf} ssNext={ssNext} sw={sw} setField={setField} editDone={editDone} adjust={adjust} notDone={notDone} finishPress={finishPress} fillStart={fillStart} startSkip={startSkip} setStartSkip={setStartSkip}
         working={cyc.phase === 'work' && day.exercises.some(x => x.id === cyc.ex) ? { id: cyc.ex, i: cyc.i } : null} action={mainAction} aimRest={t => { if (cyc.target && cyc.phase !== 'work' && (cyc.target.id !== t.id || cyc.target.i !== t.i)) cyc.aim(t); }} onSummary={() => setSummary(true)} pendingMk={mk ? [] : pendingMk} openMk={openMk} safety={!mk && !on && safetyShown(st) ? <SafetyCard st={st} onChange={() => setHintTick(t => t + 1)} /> : null} />
       {sheets}
     </div>

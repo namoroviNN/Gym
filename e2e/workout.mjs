@@ -169,6 +169,48 @@ test('сделанный подход правят прямо в строке: �
   assert.deepEqual(errors, []);
 });
 
+test('пошаговая тренировка: правка любого сделанного подхода вместе с запасом', async t => {
+  const { page, errors } = await open(t);
+  await button(page, 'Начать').click();
+  await button(page, 'Начать тренировку').click();
+  await page.getByLabel('Рабочий вес').fill('40');
+  await button(page, 'Заполнить').click();
+  const doSet = async name => { await button(page, 'Старт').click(); await button(page, name).click(); };
+  for (const name of ['Разминка сделана', 'Разминка сделана', 'Подход сделан', 'Подход сделан']) await doSet(name);
+  await waitSaved(page, enoughDone, 2);
+  const [before, next] = doneSets(await saved(page));
+
+  await button(page, 'Исправить сделанный подход').click();
+  await page.locator('[data-fix="2"]').click(); // первый рабочий, а не последний
+  await page.getByText('Подход 1 из 4: исправьте и сохраните').waitFor();
+  await page.locator('#g-r').fill('7');
+  await button(page, 'Плюс один повтор').click(); // шаг от только что вписанного числа
+  await page.locator('#g-rir').fill('0');
+  await button(page, 'Увеличить запас').click();
+  await button(page, 'Сохранить').click();
+  await page.getByText('Подход 3 из 4').waitFor();
+  await waitSaved(page, s => doneSets(s)[0].rir === 1);
+  assert.deepEqual(doneSets(await saved(page)), [{ ...before, r: '8', rir: 1 }, next]);
+
+  await button(page, 'Исправить сделанный подход').click(); // последнего подхода на самом деле не было
+  await page.locator('[data-fix="3"]').click();
+  await button(page, 'Этот подход я не делал').click();
+  await waitSaved(page, enoughDone, 1);
+  await page.getByText('Подход 2 из 4').waitFor();
+
+  for (let n = 0; n < 3; n++) await doSet('Подход сделан');
+  await waitSaved(page, enoughDone, 4);
+  await button(page, 'План').click(); // законченное упражнение открывается из плана
+  await page.locator('[data-gx]').first().click();
+  await page.locator('[data-fix="5"]').first().click();
+  await page.locator('#g-r').fill('5');
+  await button(page, 'Сохранить').click();
+  await page.locator('[data-guide="plan"]').waitFor();
+  await waitSaved(page, s => doneSets(s)[3].r === '5');
+  assert.equal(doneSets(await saved(page)).length, 4);
+  assert.deepEqual(errors, []);
+});
+
 test('без интернета приложение открывается с прежними записями', async t => {
   const { page, context, errors } = await open(t, { serviceWorkers: 'allow' });
   await button(page, 'Начать').click();

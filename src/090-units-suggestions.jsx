@@ -52,6 +52,11 @@ const fE = kg => { const v = Number(kg); return !isFinite(v) ? '—' : wUnit() =
 const kgStr = kg => String(r3(kg)).replace('.', ',');
 /* шаг для lbs: ближайшее кратное 2,5 lbs, не меньше 2,5 */
 const lbsStep = stepKg => Math.max(2.5, Math.round(stepKg * KG_LBS / 2.5) * 2.5);
+/* вес на шаг больше или меньше, как его записать; ниже нуля — пусто */
+const stepW = (kg, dir, step) => {
+  if (wUnit() === 'lbs') { const nl = Math.max(0, Math.round(kg * KG_LBS * 2) / 2 + dir * lbsStep(step)); return nl > 0 ? kgStr(nl / KG_LBS) : ''; }
+  const v = Math.max(0, Math.round((kg + dir * step) * 100) / 100); return v > 0 ? String(v).replace('.', ',') : '';
+};
 const stepDisp = stepKg => wUnit() === 'lbs' ? fmtN(lbsStep(stepKg)) : fmtN(stepKg);
 const stepAdj = (step, dir) => wUnit() === 'lbs'
   ? r3(Math.max(0.5, Math.round(step * KG_LBS * 2) / 2 + dir * 0.5) / KG_LBS)

@@ -9,6 +9,12 @@ function doneEdit(s, kind, text) {
   return kg > 0 && text !== doneText(s, 'w') && Math.abs(kg - num(s.w)) > 0.001 ? { w: kgStr(kg) } : null;
 }
 const doneText = (s, kind) => kind === 'rir' ? rirText(s.rir) : kind === 'r' ? String(s.r == null ? '' : s.r) : num(s.w) > 0 ? fW(num(s.w)) : '';
+/* шаг кнопками «−» и «+»: пустых повторов и запаса больше десяти не бывает */
+function doneStep(s, what, dir, step) {
+  if (what === 'rir') return { rir: Math.min(10, Math.max(0, (parseRir(rirText(s.rir)) || 0) + dir)) };
+  if (what === 'r') return { r: String(Math.max(1, num(s.r) + dir)) };
+  return { w: stepW(num(s.w), dir, step) };
+}
 function DoneField({ s, kind, onSave, ...rest }) {
   const [draft, setDraft] = useState(null), save = useRef(null);
   const clean = v => kind === 'w' ? cleanW(v) : kind === 'r' ? v.replace(/[^0-9]/g, '').slice(0, 3) : rirText(parseRir(v));
