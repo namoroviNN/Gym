@@ -301,6 +301,37 @@ test('записана только первая неделя: на следую
   assert.deepEqual(errors, []);
 });
 
+test('рекорд и цель пересчитываются после правки сделанного подхода', async t => {
+  const { page, context, errors } = await open(t);
+  await button(page, 'Начать').click();
+  await button(page, 'Полный дневник').click();
+  await waitSaved(page, s => s.guide === false);
+  const state = await saved(page), { id, name } = state.program[0].exercises[0];
+  await page.close();
+  const old = { w: '50', r: '12', rir: 2, wu: false, done: true, d: '2026-01-05', t: 1767600000000 };
+  const goal = (gid, target, done) => ({ id: gid, name, key: name.toLowerCase(), kind: 'e1rm', target, start: 60, created: '2026-01-01', due: '', done, doneAt: done ? '2026-01-05' : '' });
+  const p = await context.newPage();
+  p.on('pageerror', e => errors.push(e.message));
+  await p.addInitScript(([k, v]) => { if (!sessionStorage.seeded) { sessionStorage.seeded = 1; localStorage.setItem(k, v); } }, [KEY, JSON.stringify({ ...state, week: 2, logs: { [`1|1|${id}`]: { sets: [old] } }, sGoals: [goal('old', 65, true), goal('new', 76, false)] })]);
+  await p.goto(url);
+  const done = s => Object.fromEntries(s.sGoals.map(g => [g.id, g.done])), field = k => p.locator(`#${k}-${id}-2`);
+  const reps = async (v, reached) => { await field('r').fill(v); await field('r').blur(); await waitSaved(p, s => s.logs[`1|2|${id}`].sets[2].r === v && done(s).new === reached); };
+  await field('w').fill('55');
+  await field('r').fill('12');
+  await field('w').locator('xpath=..').getByRole('button', { name: 'Подход выполнен' }).click(); // 77 кг на раз
+  await waitSaved(p, s => done(s).new);
+  await reps('11', false); // 75,2 кг: до цели 76 не хватает
+  assert.equal(done(await saved(p)).old, true, 'цель, достигнутая раньше, остаётся');
+  await button(p, 'Отменить').click(); // вернули 12 повторов — цель снова достигнута
+  await waitSaved(p, s => done(s).new);
+  await reps('11', false);
+  await reps('13', true);
+  await reps('11', false);
+  await button(p, 'Аналитика').click();
+  await p.getByText('75,2 кг').first().waitFor();
+  assert.deepEqual(errors, []);
+});
+
 test('без интернета приложение открывается с прежними записями', async t => {
   const { page, context, errors } = await open(t, { serviceWorkers: 'allow' });
   await button(page, 'Начать').click();

@@ -243,7 +243,7 @@ const SET_FS = 'max(var(--fld),clamp(16px,4.6vw,17px))', SET_FS_F = 'max(var(--f
 /* Колонки строки подхода. Вес не уже, чем нужно числу «102,5» при этом размере цифр: место отдают повторы */
 const setCols = (n, fs, rir, ok) => n + ' minmax(calc(' + fs + '*2.95 + 6px),1fr) minmax(0,1fr) ' + rir + ' ' + ok;
 const SET_COLS = setCols('clamp(26px,8vw,32px)', SET_FS, 'clamp(42px,13vw,56px)', '48px'), SET_COLS_F = setCols('clamp(28px,8vw,36px)', SET_FS_F, 'clamp(44px,14vw,64px)', 'clamp(48px,15vw,56px)');
-const APP = { version: '2.2.0', dev: 'DgrD otrYAd', email: 'borys.horlynskyi@gmail.com', tg: 'namorovin' };
+const APP = { version: '2.2.1', dev: 'DgrD otrYAd', email: 'borys.horlynskyi@gmail.com', tg: 'namorovin' };
 const hostedPages = () => { try { return !!document.querySelector('link[rel="manifest"]') && /^https?:$/.test(window.location.protocol); } catch (e) { return false; } };
 const copyText = async t => { try { await navigator.clipboard.writeText(t); return true; } catch (e) { return false; } };
 /* ---------- Журнал ошибок: только на устройстве, без записей о тренировках. Пишет window.__logErr из index.html (работает и до запуска приложения) ---------- */
@@ -10232,6 +10232,9 @@ function goalCalc(st, g, T) {
   return { cur, base, progress, reached, reachedAt: hit ? hit.d : '', hasPace, slopeWk, forecast, far, daysLeft, needWk, status, hist: rp.slice(-12).map(p => rd1(p.raw)), sessions: gp.pts.length };
 }
 const goalCur = (st, key, kind) => rd1(goalPoints(st, key).best[kind === 'weight' ? 'wt' : 'e1']);
+/* Достигнутые цели, которые держались на исправленном или убранном подходе: с прежними записями (was) цель выполнена, с нынешними — нет.
+   Если такая же цель уже поставлена заново, старую не возвращаем */
+const goalsLost = (st, was) => (st.sGoals || []).filter((g, _, all) => g.done && goalCur(st, g.key, g.kind) < g.target - 1e-6 && goalCur({ ...st, logs: was }, g.key, g.kind) >= g.target - 1e-6 && !all.some(x => !x.done && x.key === g.key && x.kind === g.kind)).map(g => g.id);
 function goalExercises(st) {
   const seen = {}, out = [];
   const add = n => { const k = goalKey(n); if (n && !seen[k]) { seen[k] = 1; out.push(n); } };
@@ -14169,9 +14172,14 @@ function App() {
   const tabs = (cardioMode ? [['c-log', i18t("Cardio"), 'activity'], ['c-weight', i18t("Weight"), 'trend'], ['c-prog', RQ('Цели', 'Goals'), 'trophy']]
     : [['log', i18t("Diary"), 'dumbbell'], ['program', i18t("Program"), 'list'], ['stats', i18t("Analytics"), 'chart']]).concat(tail);
   const ui = st.ui || normUi(null);
+  const goalsWas = useRef(null);
   useEffect(() => {
     try {
-      const gs = st.sGoals || [];
+      const gs = st.sGoals || [], was = goalsWas.current;
+      goalsWas.current = { logs: st.logs, sGoals: st.sGoals };
+      /* поменялись только записи: ошибочный подход исправили, и цель снова в работе. Загрузка копии меняет и цели — её не трогаем */
+      const lost = was && was.logs !== st.logs && was.sGoals === st.sGoals ? goalsLost(st, was.logs) : [];
+      if (lost.length) { setSt(p => ({ ...p, sGoals: (p.sGoals || []).map(g => (lost.includes(g.id) ? { ...g, done: false, doneAt: '' } : g)) })); return; }
       if (!gs.some(g => !g.done)) return;
       const T = today(), hit = [];
       gs.forEach(g => { if (g.done) return; const c = goalCalc(st, g, T); if (c.reached) hit.push({ id: g.id, at: c.reachedAt || T, g }); });

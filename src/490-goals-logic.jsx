@@ -81,6 +81,9 @@ function goalCalc(st, g, T) {
   return { cur, base, progress, reached, reachedAt: hit ? hit.d : '', hasPace, slopeWk, forecast, far, daysLeft, needWk, status, hist: rp.slice(-12).map(p => rd1(p.raw)), sessions: gp.pts.length };
 }
 const goalCur = (st, key, kind) => rd1(goalPoints(st, key).best[kind === 'weight' ? 'wt' : 'e1']);
+/* Достигнутые цели, которые держались на исправленном или убранном подходе: с прежними записями (was) цель выполнена, с нынешними — нет.
+   Если такая же цель уже поставлена заново, старую не возвращаем */
+const goalsLost = (st, was) => (st.sGoals || []).filter((g, _, all) => g.done && goalCur(st, g.key, g.kind) < g.target - 1e-6 && goalCur({ ...st, logs: was }, g.key, g.kind) >= g.target - 1e-6 && !all.some(x => !x.done && x.key === g.key && x.kind === g.kind)).map(g => g.id);
 function goalExercises(st) {
   const seen = {}, out = [];
   const add = n => { const k = goalKey(n); if (n && !seen[k]) { seen[k] = 1; out.push(n); } };
