@@ -211,6 +211,43 @@ test('пошаговая тренировка: правка любого сде�
   assert.deepEqual(errors, []);
 });
 
+test('правка сделанного подхода не меняет длительность: ни его, ни того, что идёт сейчас', async t => {
+  const { page, errors } = await open(t);
+  await page.clock.install();
+  await page.reload();
+  await button(page, 'Начать').click();
+  await button(page, 'Начать тренировку').click();
+  await page.getByLabel('Рабочий вес').fill('40');
+  await button(page, 'Заполнить').click();
+  const pass = s => page.clock.runFor(s * 1000), near = (v, n) => assert.ok(v >= n && v <= n + 3, `длительность ${v}, ожидали ${n}`);
+  for (const name of ['Разминка сделана', 'Разминка сделана', 'Подход сделан']) {
+    await button(page, 'Старт').click(); await pass(35);
+    await button(page, name).click(); await pass(150); // правим позже двух минут после отметки
+  }
+  const first = async () => { await pass(1); return doneSets(await saved(page))[0]; };
+  const before = await first();
+  near(before.workDuration, 35);
+
+  await button(page, 'Исправить сделанный подход').click(); await pass(1);
+  await page.locator('[data-fix="2"]').click();
+  await page.locator('#g-r').fill('7');
+  await button(page, 'Увеличить запас').click(); await pass(60); // сколько ни держать правку открытой
+  await button(page, 'Сохранить').click();
+  assert.deepEqual(await first(), { ...before, r: '7', rir: 3 });
+
+  await button(page, 'План').click();
+  await button(page, 'Полный дневник').click(); await pass(1);
+  const id = (await page.locator('input[id^="w-"]').first().getAttribute('id')).split('-')[1];
+  await page.locator(`#main-${id}-3`).click(); await pass(20); // идёт второй подход, правим первый
+  await page.locator(`#r-${id}-2`).fill('6');
+  await page.locator(`#rir-${id}-2`).fill('1');
+  await page.locator(`#rir-${id}-2`).blur(); await pass(20);
+  await page.locator(`#main-${id}-3`).click();
+  assert.deepEqual(await first(), { ...before, r: '6', rir: 1 });
+  near(doneSets(await saved(page))[1].workDuration, 40);
+  assert.deepEqual(errors, []);
+});
+
 test('без интернета приложение открывается с прежними записями', async t => {
   const { page, context, errors } = await open(t, { serviceWorkers: 'allow' });
   await button(page, 'Начать').click();
