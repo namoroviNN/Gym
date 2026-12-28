@@ -243,7 +243,7 @@ const SET_FS = 'max(var(--fld),clamp(16px,4.6vw,17px))', SET_FS_F = 'max(var(--f
 /* Колонки строки подхода. Вес не уже, чем нужно числу «102,5» при этом размере цифр: место отдают повторы */
 const setCols = (n, fs, rir, ok) => n + ' minmax(calc(' + fs + '*2.95 + 6px),1fr) minmax(0,1fr) ' + rir + ' ' + ok;
 const SET_COLS = setCols('clamp(26px,8vw,32px)', SET_FS, 'clamp(42px,13vw,56px)', '48px'), SET_COLS_F = setCols('clamp(28px,8vw,36px)', SET_FS_F, 'clamp(44px,14vw,64px)', 'clamp(48px,15vw,56px)');
-const APP = { version: '2.0.0', dev: 'DgrD otrYAd', email: 'borys.horlynskyi@gmail.com', tg: 'namorovin' };
+const APP = { version: '2.0.1', dev: 'DgrD otrYAd', email: 'borys.horlynskyi@gmail.com', tg: 'namorovin' };
 const hostedPages = () => { try { return !!document.querySelector('link[rel="manifest"]') && /^https?:$/.test(window.location.protocol); } catch (e) { return false; } };
 const copyText = async t => { try { await navigator.clipboard.writeText(t); return true; } catch (e) { return false; } };
 /* ---------- Журнал ошибок: только на устройстве, без записей о тренировках. Пишет window.__logErr из index.html (работает и до запуска приложения) ---------- */
@@ -407,7 +407,7 @@ function ssNextCell(run, id, i, setsOf) {
 const defaultState = () => ({
   program: [
     { id: 'd1', name: i18t("Workout 1"), exercises: [ex('e1', i18t("Bent-over row"), 2.5), ex('e13', i18t("Leg extension"), 2.5), ex('e11', i18t("Overhead cable triceps extension"), 1.5), ex('e2', i18t("Seated calf raise"), 2.5)] },
-    { id: 'd2', name: i18t("Workout 2"), exercises: [ex('e4', i18t("Dip machine press"), 2.5), ex('e5', i18t("Reverse pec deck"), 1.5), ex('e6', i18t("Standing calf raise"), 2.5), ex('e12', i18t("Hammer curl"), 1.5)] },
+    { id: 'd2', name: i18t("Workout 2"), exercises: [ex('e4', i18t("Dip machine press"), 2.5), ex('e5', i18t("Reverse pec deck"), 1.5), ex('e14', i18t("Calf press on leg press"), 2.5), ex('e12', i18t("Hammer curl"), 1.5)] },
     { id: 'd3', name: i18t("Workout 3"), exercises: [ex('e8', i18t("Squat"), 2.5), ex('e9', i18t("Lateral raise machine"), 1.5), ex('e10', i18t("Romanian deadlift"), 2.5)] },
   ],
   cycle: 1, maxCycle: 1, week: 1, day: 'd1', logs: {}, notes: [], progId: 'main', progName: '', programs: {}, mode: 'strength', ui: normUi(null), sGoals: [], deloads: [], dlSkip: '', cardio: [], body: [], girth: [], cGoals: { min: 150, sessions: 3, kcal: 0, target: 0 }, v: 2,
@@ -572,7 +572,7 @@ function replaceEx(state, pid, dayId, oldId, nx, oldName) {
   /* вернули то, что уже стояло на этом месте, — возвращается и его история */
   const back = prevOf(cur).find(x => (nx.lib && x.lib === nx.lib) || String(x.name).trim().toLowerCase() === String(nx.name).trim().toLowerCase());
   const prev = [...(used ? [old] : []), ...prevOf(cur).filter(x => x !== back)].slice(0, PREV_MAX);
-  const ne = { ...(back || { id: 'x' + uid(), name: nx.name, step: nx.step > 0 ? nx.step : 2.5, note: '', ...(nx.lib ? { lib: nx.lib } : {}) }), ...(ss ? { ss } : {}), ...(cur.from ? { from: cur.from } : {}), ...(prev.length ? { prev } : {}) };
+  const ne = { ...(back || { id: nx.id || 'x' + uid(), name: nx.name, step: nx.step > 0 ? nx.step : 2.5, note: '', ...(nx.lib ? { lib: nx.lib } : {}) }), ...(ss ? { ss } : {}), ...(cur.from ? { from: cur.from } : {}), ...(prev.length ? { prev } : {}) };
   registerLib([{ exercises: [ne] }]);
   let out = editProgState(state, pid, pr => pr.map(d => d.id !== dayId ? d : { ...d, exercises: d.exercises.map(e => e.id === oldId ? ne : e) }));
   const act = pid === (state.progId || 'main'), box = act ? state : (state.programs || {})[pid];
@@ -588,6 +588,18 @@ function replaceEx(state, pid, dayId, oldId, nx, oldName) {
   }
   if (Array.isArray(state.makeups)) out = { ...out, makeups: state.makeups.map(m => m.done || m.dayId !== dayId || !Array.isArray(m.items) || anyDoneLog((state.logs || {})[lk(m.c, m.w, oldId)]) ? m : { ...m, items: m.items.map(it => it.id === oldId ? { ...it, id: ne.id, name: ne.name } : it) }) };
   return { state: out, id: ne.id, kept };
+}
+/* Один раз при переходе на 2.0.1: в программе от автора «Икры стоя» заменены на «Икры в жиме ногами».
+   Только если набор упражнений в ней не меняли; старые подходы остаются в prev. Номер постоянный, чтобы две открытые копии дневника не разошлись */
+const MAIN_OLD = 'd1:e1,e11,e13,e2|d2:e12,e4,e5,e6|d3:e10,e8,e9';
+function newCalves(s) {
+  if (s.calfV) return s;
+  const out = { ...s, calfV: 1 }, act = (s.progId || 'main') === 'main', box = act ? s : (s.programs || {}).main;
+  if (!box || !Array.isArray(box.program)) return out;
+  const old = box.program.flatMap(d => d.exercises).find(e => e.id === 'e6');
+  if (!old || trName(old.name, 'en') !== 'Standing calf raise') return out;
+  if (box.program.map(d => d.id + ':' + d.exercises.map(e => e.id).sort().join(',')).sort().join('|') !== MAIN_OLD) return out;
+  return replaceEx(out, 'main', 'd2', 'e6', { id: 'e14', name: i18t("Calf press on leg press"), step: old.step }, null).state;
 }
 function normProgram(arr) {
   const nm = v => { const n = parseFloat(String(v).replace(',', '.')); return isFinite(n) ? n : 0; };
@@ -978,7 +990,7 @@ const hasSaved = () => { try { return !!localStorage.getItem(KEY); } catch (e) {
 function readState(raw) {
   try {
     const p = JSON.parse(raw);
-    if (p && Array.isArray(p.program) && p.program.length && p.logs) return markBorn(sane(renameOld(migrate({ ...defaultState(), ...p, v: p.v || 1 }))));
+    if (p && Array.isArray(p.program) && p.program.length && p.logs) return newCalves(markBorn(sane(renameOld(migrate({ ...defaultState(), ...p, v: p.v || 1 })))));
   } catch (e) { quiet(e); }
   return null;
 }
@@ -9613,6 +9625,7 @@ const EX_MUSCLES = {
   e4: { chest: 100, triceps: 60, fdelt: 40 },
   e5: { rdelt: 100, upback: 50 },
   e6: { calves: 100 },
+  e14: { calves: 100 },
   e7: { chest: 100, fdelt: 30 },
   e8: { quads: 100, glutes: 50 },
   e9: { sdelt: 100 },
@@ -10655,7 +10668,7 @@ const EQ_KEYS = { barbell: i18k("Barbell"), dumbbell: i18k("Dumbbells"), machine
 const KIND_KEYS = [['barbell', EQ_KEYS.barbell], ['dumbbell', EQ_KEYS.dumbbell], ['kettle', EQ_KEYS.kettle], ['machine', EQ_KEYS.machine], ['cable', EQ_KEYS.cable], ['body', EQ_KEYS.body]];
 const libKind = l => /^smith/i.test(l.name) || / smith /i.test(l.name) ? 'machine' : l.eq;
 const kindName = l => i18t((KIND_KEYS.find(x => x[0] === libKind(l)) || KIND_KEYS[0])[1]);
-const DEF_LIB = { e1: 'barbell-bent-over-row', e2: 'seated-calf-raise', e3: 'reverse-grip-extensions', e4: 'dip-machine-press', e5: 'reverse-pec-deck', e6: 'standing-calf-raise', e7: 'pec-deck-chest-fly', e8: 'squat', e9: 'lateral-raise-machine', e10: 'romanian-deadlift', e11: 'overhead-cable-triceps-extension', e12: 'hammer-curl', e13: 'leg-extension' };
+const DEF_LIB = { e1: 'barbell-bent-over-row', e2: 'seated-calf-raise', e3: 'reverse-grip-extensions', e4: 'dip-machine-press', e5: 'reverse-pec-deck', e6: 'standing-calf-raise', e7: 'pec-deck-chest-fly', e8: 'squat', e9: 'lateral-raise-machine', e10: 'romanian-deadlift', e11: 'overhead-cable-triceps-extension', e12: 'hammer-curl', e13: 'leg-extension', e14: 'calf-press-on-leg-press' };
 const libFor = e => {
   if (!e) return null;
   if (e.lib && LIB_BY_ID[e.lib]) return LIB_BY_ID[e.lib];

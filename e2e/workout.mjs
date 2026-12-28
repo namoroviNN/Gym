@@ -174,3 +174,38 @@ test('схема упражнения открывается крупно: на�
   await page.getByText(/^Упражнение 1 из/).waitFor();
   assert.deepEqual(errors, []);
 });
+
+/* дневник, начатый до 2.0.1: в программе от автора ещё стоят «Икры стоя» */
+const oldDiary = (state, edit) => {
+  const s = structuredClone(state), d2 = s.program[1];
+  delete s.calfV;
+  d2.exercises[2] = { ...d2.exercises[2], id: 'e6', name: 'Икры стоя' };
+  s.logs = { '1|1|e6': { sets: [{ w: '50', r: '12', rir: 2, done: true, d: '2026-12-01', wu: false }] } };
+  Object.assign(s, { week: 2, day: 'd2', guide: false });
+  edit?.(s);
+  return s;
+};
+for (const [name, edit, want] of [
+  ['замена доходит до прежних пользователей, подходы остаются', null, ['e14', 'Икры в жиме ногами']],
+  ['начатые сегодня икры стоя остаются до конца тренировки', s => { s.week = 1; }, ['e14', 'Икры в жиме ногами']],
+  ['изменённую программу замена не трогает', s => { s.program[0].exercises.pop(); }, ['e6', 'Икры стоя']],
+  ['вернувший икры стоя остаётся с ними', s => { s.calfV = 1; }, ['e6', 'Икры стоя']],
+]) test('программа от автора: ' + name, async t => {
+  const { page, errors } = await open(t);
+  await button(page, 'Начать').click();
+  await waitSaved(page, s => s.program.length === 3);
+  const fresh = await saved(page);
+  assert.equal(fresh.program[1].exercises[2].name, 'Икры в жиме ногами', 'новый человек сразу получает новое упражнение');
+  const before = oldDiary(fresh, edit);
+  /* запись при закрытии страницы затёрла бы подмену, поэтому подменяем до запуска приложения */
+  await page.addInitScript(([k, v]) => { if (!sessionStorage.getItem('old')) { sessionStorage.setItem('old', '1'); localStorage.setItem(k, v); } }, [KEY, JSON.stringify(before)]);
+  await page.reload();
+  await waitSaved(page, s => s.calfV === 1);
+  const state = await saved(page), calves = state.program[1].exercises[2];
+  assert.deepEqual([calves.id, calves.name], want);
+  assert.equal(state.logs['1|1|e6'].sets[0].w, '50', 'старые подходы на месте');
+  if (want[0] === 'e14') assert.equal(calves.prev[0].id, 'e6');
+  if (before.week === 1 || want[0] === 'e6') await page.getByText('Икры стоя').first().waitFor();
+  else await page.getByText('Икры в жиме ногами').first().waitFor();
+  assert.deepEqual(errors, []);
+});

@@ -89,7 +89,7 @@ function replaceEx(state, pid, dayId, oldId, nx, oldName) {
   /* вернули то, что уже стояло на этом месте, — возвращается и его история */
   const back = prevOf(cur).find(x => (nx.lib && x.lib === nx.lib) || String(x.name).trim().toLowerCase() === String(nx.name).trim().toLowerCase());
   const prev = [...(used ? [old] : []), ...prevOf(cur).filter(x => x !== back)].slice(0, PREV_MAX);
-  const ne = { ...(back || { id: 'x' + uid(), name: nx.name, step: nx.step > 0 ? nx.step : 2.5, note: '', ...(nx.lib ? { lib: nx.lib } : {}) }), ...(ss ? { ss } : {}), ...(cur.from ? { from: cur.from } : {}), ...(prev.length ? { prev } : {}) };
+  const ne = { ...(back || { id: nx.id || 'x' + uid(), name: nx.name, step: nx.step > 0 ? nx.step : 2.5, note: '', ...(nx.lib ? { lib: nx.lib } : {}) }), ...(ss ? { ss } : {}), ...(cur.from ? { from: cur.from } : {}), ...(prev.length ? { prev } : {}) };
   registerLib([{ exercises: [ne] }]);
   let out = editProgState(state, pid, pr => pr.map(d => d.id !== dayId ? d : { ...d, exercises: d.exercises.map(e => e.id === oldId ? ne : e) }));
   const act = pid === (state.progId || 'main'), box = act ? state : (state.programs || {})[pid];
@@ -105,6 +105,18 @@ function replaceEx(state, pid, dayId, oldId, nx, oldName) {
   }
   if (Array.isArray(state.makeups)) out = { ...out, makeups: state.makeups.map(m => m.done || m.dayId !== dayId || !Array.isArray(m.items) || anyDoneLog((state.logs || {})[lk(m.c, m.w, oldId)]) ? m : { ...m, items: m.items.map(it => it.id === oldId ? { ...it, id: ne.id, name: ne.name } : it) }) };
   return { state: out, id: ne.id, kept };
+}
+/* Один раз при переходе на 2.0.1: в программе от автора «Икры стоя» заменены на «Икры в жиме ногами».
+   Только если набор упражнений в ней не меняли; старые подходы остаются в prev. Номер постоянный, чтобы две открытые копии дневника не разошлись */
+const MAIN_OLD = 'd1:e1,e11,e13,e2|d2:e12,e4,e5,e6|d3:e10,e8,e9';
+function newCalves(s) {
+  if (s.calfV) return s;
+  const out = { ...s, calfV: 1 }, act = (s.progId || 'main') === 'main', box = act ? s : (s.programs || {}).main;
+  if (!box || !Array.isArray(box.program)) return out;
+  const old = box.program.flatMap(d => d.exercises).find(e => e.id === 'e6');
+  if (!old || trName(old.name, 'en') !== 'Standing calf raise') return out;
+  if (box.program.map(d => d.id + ':' + d.exercises.map(e => e.id).sort().join(',')).sort().join('|') !== MAIN_OLD) return out;
+  return replaceEx(out, 'main', 'd2', 'e6', { id: 'e14', name: i18t("Calf press on leg press"), step: old.step }, null).state;
 }
 function normProgram(arr) {
   const nm = v => { const n = parseFloat(String(v).replace(',', '.')); return isFinite(n) ? n : 0; };
