@@ -169,6 +169,34 @@ test('сделанный подход правят прямо в строке: �
   assert.deepEqual(errors, []);
 });
 
+test('новое упражнение: вес подставлен по записям на ту же мышцу', async t => {
+  const { page: first, context, errors } = await open(t, { deviceScaleFactor: 2 });
+  await button(first, 'Начать').click();
+  await button(first, 'Полный дневник').click();
+  await waitSaved(first, s => s.guide === false);
+  const s = await saved(first), d = new Date().toLocaleDateString('sv');
+  await first.close(); // два открытых окна подхватывают записи друг друга
+  /* присед записан сегодня, разгибания ног ещё ни разу */
+  s.program[0].exercises = [{ id: 'zz1', name: 'Приседания со штангой', lib: 'squat', step: 2.5, note: '' }, { id: 'zz2', name: 'Разгибания ног', lib: 'leg-extension', step: 2.5, note: '' }];
+  s.day = s.program[0].id;
+  const done = { w: '100', r: '8', rir: 2, wu: false, done: true, d };
+  s.logs = { [`${s.cycle}|${s.week}|zz1`]: { sets: [done, done, done, done] } };
+  const page = await context.newPage();
+  page.on('pageerror', e => errors.push(e.message));
+  await page.addInitScript(([k, v]) => localStorage.setItem(k, v), [KEY, JSON.stringify(s)]);
+  await page.goto(url);
+  const card = page.locator('[data-sw="zz2"]');
+  await card.getByText('Попробуйте начать с 50 кг').waitFor();
+  await card.getByText('100 кг × 8').waitFor();
+  assert.equal(await card.getByLabel('Рабочий вес').inputValue(), '50');
+  await card.getByRole('button', { name: 'Как это посчитано' }).click();
+  await card.getByText(/осторожная оценка/).waitFor();
+  if (process.env.SHOT) { await card.scrollIntoViewIfNeeded(); await page.waitForTimeout(600); await page.screenshot({ path: process.env.SHOT }); }
+  await card.getByRole('button', { name: 'Заполнить' }).click();
+  await waitSaved(page, s => (Object.entries(s.logs).find(([k]) => k.endsWith('|zz2')) || [0, {}])[1].sets?.filter(x => !x.wu && x.w === '50').length === 4);
+  assert.deepEqual(errors, []);
+});
+
 test('пошаговая тренировка: правка любого сделанного подхода вместе с запасом', async t => {
   const { page, errors } = await open(t);
   await button(page, 'Начать').click();

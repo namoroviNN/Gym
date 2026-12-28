@@ -32,20 +32,27 @@ function FirstSetCoach({ st, setSt, working }) {
 }
 
 /* Стартовый вес: для упражнения без истории спрашиваем рабочий вес и заполняем разминку и рабочие подходы.
-   now — упражнение, которое сейчас на очереди: вопрос раскрыт только у него, у остальных — короткая кнопка */
-function StartWeight({ now, step, eq, onFill, onSkip, initial }) {
+   now — упражнение, которое сейчас на очереди: вопрос раскрыт только у него, у остальных — короткая кнопка.
+   Мышцу уже тренировали другими упражнениями — вес сразу подставлен по тем записям (src/538-start-weight.jsx) */
+function StartWeight({ st, e, grip, now, step, eq, onFill, onSkip, initial }) {
   const [asked, setAsked] = useState(false);
-  const [v, setV] = useState(initial > 0 ? String(fW(initial)) : '');
+  const { logs, program, programs, imported, cycle, week, deloads } = st;
+  const est = useMemo(() => (initial > 0 ? null : startGuess({ logs, program, programs, imported, cycle, week, deloads, progId: st.progId }, e, grip)), [logs, program, programs, imported, cycle, week, deloads, st.progId, e, grip, initial]);
+  /* пока человек ничего не вписал, число следует за расчётом: похожее упражнение могут сделать и на этой же тренировке */
+  const [typed, setV] = useState(null), ready = initial > 0 ? initial : est ? est.kg : 0;
+  const v = typed != null ? typed : ready > 0 ? String(fW(ready)) : '';
   const [help, setHelp] = useState(false);
   const kg = parseWeightInput(v, wUnit());
   /* первый вес сравнить не с чем: переспрашиваем, только если он велик для такого снаряда */
   const [q, setQ] = useState(null);
-  const fill = () => { const hit = q || Math.abs(kg - initial) < 0.01 ? null : oddW(kg, [], false, eq); if (hit) setQ({ kind: 'w', src: '', ref: 0, v: kg, guess: oddGuess(kg, 0), hot: 0 }); else onFill(kg); };
-  if (!now && !asked) return <button data-askw="1" onClick={() => setAsked(true)} className="mt-2 w-full h-10 rounded-[var(--radius-control)] text-[14px] font-semibold flex items-center justify-center gap-1.5" style={{ ...tapStyle, color: 'var(--accent)', background: 'var(--bg-control)' }}><Icon n="plus" size={15} />{RQ('Указать рабочий вес', 'Set your working weight')}</button>;
+  const fill = () => { const hit = q || Math.abs(kg - ready) < 0.01 ? null : oddW(kg, [], false, eq); if (hit) setQ({ kind: 'w', src: '', ref: 0, v: kg, guess: oddGuess(kg, 0), hot: 0 }); else onFill(kg); };
+  if (!now && !asked) return <button data-askw="1" onClick={() => setAsked(true)} className="mt-2 w-full h-10 rounded-[var(--radius-control)] text-[14px] font-semibold flex items-center justify-center gap-1.5" style={{ ...tapStyle, color: 'var(--accent)', background: 'var(--bg-control)' }}><Icon n="plus" size={15} />{est ? tpl(RQ('Рабочий вес: примерно {w}', 'Working weight: about {w}'), { w: fW(est.kg) + '\u00a0' + wLab() }) : RQ('Указать рабочий вес', 'Set your working weight')}</button>;
   return (
     <div className="mt-3 p-3.5 rounded-[var(--radius-control)]" style={{ background: 'var(--accent-soft)', border: '1px solid var(--border-accent)' }}>
-      <div className="text-[15px] font-semibold">{i18t("What weight do you usually use here?")}</div>
-      <div className="text-[14px] t-sec mt-0.5 leading-snug">{i18t("We'll fill in the working sets and work out the warm-up.")}</div>
+      <div className="text-[15px] font-semibold">{est ? tpl(RQ('Попробуйте начать с {w}', 'Try starting with {w}'), { w: fW(est.kg) + '\u00a0' + wLab() }) : i18t("What weight do you usually use here?")}</div>
+      {est ? <div data-startfrom="" className="text-[14px] t-sec mt-0.5 leading-snug">{est.same ? RQ('По вашим записям этого упражнения:', 'From your records of this exercise:') : RQ('По вашим записям на ту же группу мышц:', 'From your records for the same muscle group:')}
+        <ul className="mt-1 space-y-0.5">{est.from.map((x, i) => <li key={i} className="flex items-baseline justify-between gap-3"><span className="min-w-0 break-words">{x.name}</span><span className="shrink-0 num font-semibold t-pri">{fW(x.w) + '\u00a0' + wLab() + ' × ' + x.r}</span></li>)}</ul>
+      </div> : <div className="text-[14px] t-sec mt-0.5 leading-snug">{i18t("We'll fill in the working sets and work out the warm-up.")}</div>}
       <div className="flex flex-wrap gap-2 mt-2.5">
         <label className="relative min-w-0" style={{ flex: '999 1 150px' }}>
           <span className="sr-only">{i18t("Working weight")}</span>
@@ -56,10 +63,10 @@ function StartWeight({ now, step, eq, onFill, onSkip, initial }) {
       </div>
       <div className={q ? 'mt-2.5' : ''}><OddAsk q={q} onFix={() => (q.guess > 0 ? onFill(q.guess) : setQ(null))} onOk={() => onFill(kg)} /></div>
       <div className="flex items-center justify-between gap-3 mt-2">
-        <button onClick={() => setHelp(h => !h)} aria-expanded={help} className="h-9 text-[13px] font-semibold" style={{ ...tapStyle, color: 'var(--accent)' }}>{i18t("Not sure where to start?")}</button>
+        <button onClick={() => setHelp(h => !h)} aria-expanded={help} className="h-9 text-[13px] font-semibold" style={{ ...tapStyle, color: 'var(--accent)' }}>{est ? RQ('Как это посчитано', 'How this is worked out') : i18t("Not sure where to start?")}</button>
         <button onClick={onSkip} className="h-9 text-[13px] font-semibold t-sec" style={tapStyle}>{i18t("Skip")}</button>
       </div>
-      {help && <p className="text-[14px] t-sec leading-snug">{i18t("Pick a light weight you can lift 15 times with clean form: an empty bar (20 kg), light dumbbells or the lightest stack on the machine. If the last reps feel easy, add {{s}} next time. The app will then suggest weights by itself.", { s: fW(step) + ' ' + wLab() })}</p>}
+      {help && <p className="text-[14px] t-sec leading-snug">{est ? tpl(RQ('Это осторожная оценка: примерно на {r} повт., чтобы оставалось ещё 2 или больше. Тренажёры в залах разные, поэтому проверьте вес на разминке. Если легко, добавьте {s}. Знаете свой вес — впишите его. После первой тренировки приложение считает уже по самому упражнению.', 'This is a cautious estimate: about {r} reps with 2 or more left in reserve. Machines differ between gyms, so check the weight in the warm-up. If it feels easy, add {s}. If you know your weight, type it in. After the first workout the app goes by this exercise itself.'), { r: est.reps, s: fW(step) + ' ' + wLab() }) : i18t("Pick a light weight you can lift 15 times with clean form: an empty bar (20 kg), light dumbbells or the lightest stack on the machine. If the last reps feel easy, add {{s}} next time. The app will then suggest weights by itself.", { s: fW(step) + ' ' + wLab() })}</p>}
     </div>
   );
 }
