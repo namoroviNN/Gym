@@ -79,7 +79,7 @@ function ExerciseCard({ askNow, busy, grip, gName, gripOpen, noLast, toggleGrip,
             {metaOf(e.id).on && <DiscChip on onToggle={() => toggleDisc(e.id)} />}
             </div>}
             {metaOf(e.id).on && <DiscField id={`disc-${e.id}`} autoFocus={!metaOf(e.id).text} text={metaOf(e.id).text} onText={t => setMeta(e.id, { sessionNote: t })} />}
-            {!sug && !sub && !startSkip[e.id] && !sets.some(x => num(x.w) > 0) && noLast && <div data-sw={e.id}><StartWeight key={grip || 'std'} now={askNow} step={e.step} initial={grip ? 0 : impLastWork(st, dispName)} eq={(libFor(e) || {}).eq} onFill={kg => fillStart(e, kg)} onSkip={() => setStartSkip(o => ({ ...o, [e.id]: true }))} /></div>}
+            {!sug && !sub && !startSkip[e.id] && !sets.some(x => num(x.w) > 0) && noLast && <div data-sw={e.id}><StartWeight key={grip || 'std'} st={st} e={e} grip={grip} now={askNow} step={e.step} initial={grip ? 0 : impLastWork(st, dispName)} eq={(libFor(e) || {}).eq} onFill={kg => fillStart(e, kg)} onSkip={() => setStartSkip(o => ({ ...o, [e.id]: true }))} /></div>}
             {canStall && <StallNote st={st} setSt={setSt} e={e} day={day} />}
             <div className="sets grid gap-2 mt-2 items-center text-[13px] font-medium t-sec px-1" style={{ gridTemplateColumns: SET_COLS }}>
               <span>№</span><span className="text-center">{i18t("Weight, ") + wLab()}</span><span className="text-center">{i18t("Reps")}</span><span className="text-center"><TermTip id="rir" className="tap h-8 w-full" label={RQ('Запас', 'RIR')} /></span><span />
