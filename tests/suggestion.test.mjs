@@ -104,6 +104,45 @@ describe('suggestion: какая история учитывается', () => {
   });
 });
 
+describe('suggestion: такой недели цикла ещё не было', () => {
+  const w1 = { '1|1|e1': log([set(60, 12), set(60, 12)]) };
+
+  test('записана только первая неделя: дальше вес растёт под меньшие повторы', () => {
+    const s2 = suggestion(w1, 1, 2, EX), s3 = suggestion(w1, 1, 3, EX);
+    assert.deepEqual([s2.kind, s2.next, s2.reps], ['est', 65, 8]);
+    assert.deepEqual([s3.kind, s3.next, s3.reps], ['est', 70, 5]);
+  });
+
+  test('недели 2 и 3 пропущены целиком: в следующем цикле вес есть на каждой неделе', () => {
+    assert.deepEqual([1, 2, 3].map(w => suggestion(w1, 2, w, EX).next), [62.5, 65, 70]);
+  });
+
+  test('расчёт идёт от последней записи, а замены, облегчённые и разгрузки не считаются', () => {
+    const logs = { ...w1, '2|1|e1': log([set(70, 12)]), '2|2|e1': log([set(20, 9)], { light: true }) };
+    assert.equal(suggestion(logs, 2, 3, EX).base, 70);
+    assert.equal(suggestion(logs, 2, 3, EX, new Set(['2|1'])).base, 60);
+  });
+
+  test('записи более поздних недель не учитываются', () => {
+    assert.equal(suggestion({ '2|2|e1': log([set(60, 8)]) }, 1, 2, EX), null);
+  });
+
+  test('подходы без запаса дают меньший вес, но не ниже прежнего', () => {
+    assert.equal(suggestion({ '1|1|e1': log([set(60, 10, 0)]) }, 1, 2, EX).next, 60);
+  });
+
+  test('повторов стало больше: вес ниже, но не ноль', () => {
+    assert.equal(suggestion({ '1|2|e1': log([set(100, 8)]) }, 2, 1, EX).next, 92.5);
+    assert.equal(suggestion({ '1|2|e1': log([set(1, 8)]) }, 2, 1, EX).next, 1);
+  });
+
+  test('одинаковый диапазон каждую неделю: обычная прогрессия от прошлой недели', () => {
+    applyPer({ preset: 'flat' });
+    const s = suggestion({ '1|1|e1': log([set(60, 12), set(60, 12)]) }, 1, 2, EX);
+    assert.deepEqual([s.kind, s.next, s.reps, s.week], ['up', 62.5, 8, 1]);
+  });
+});
+
 describe('suggestion: старт нового цикла', () => {
   test('без истории недели 1: 92,5% от пика последней недели с округлением до шага', () => {
     const s = suggestion({ '1|3|e1': log([set(100, 5), set(95, 5)]) }, 2, 1, EX);

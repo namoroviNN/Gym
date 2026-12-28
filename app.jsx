@@ -243,7 +243,7 @@ const SET_FS = 'max(var(--fld),clamp(16px,4.6vw,17px))', SET_FS_F = 'max(var(--f
 /* Колонки строки подхода. Вес не уже, чем нужно числу «102,5» при этом размере цифр: место отдают повторы */
 const setCols = (n, fs, rir, ok) => n + ' minmax(calc(' + fs + '*2.95 + 6px),1fr) minmax(0,1fr) ' + rir + ' ' + ok;
 const SET_COLS = setCols('clamp(26px,8vw,32px)', SET_FS, 'clamp(42px,13vw,56px)', '48px'), SET_COLS_F = setCols('clamp(28px,8vw,36px)', SET_FS_F, 'clamp(44px,14vw,64px)', 'clamp(48px,15vw,56px)');
-const APP = { version: '2.0.1', dev: 'DgrD otrYAd', email: 'borys.horlynskyi@gmail.com', tg: 'namorovin' };
+const APP = { version: '2.1.0', dev: 'DgrD otrYAd', email: 'borys.horlynskyi@gmail.com', tg: 'namorovin' };
 const hostedPages = () => { try { return !!document.querySelector('link[rel="manifest"]') && /^https?:$/.test(window.location.protocol); } catch (e) { return false; } };
 const copyText = async t => { try { await navigator.clipboard.writeText(t); return true; } catch (e) { return false; } };
 /* ---------- Журнал ошибок: только на устройстве, без записей о тренировках. Пишет window.__logErr из index.html (работает и до запуска приложения) ---------- */
@@ -1040,6 +1040,11 @@ const fE = kg => { const v = Number(kg); return !isFinite(v) ? '—' : wUnit() =
 const kgStr = kg => String(r3(kg)).replace('.', ',');
 /* шаг для lbs: ближайшее кратное 2,5 lbs, не меньше 2,5 */
 const lbsStep = stepKg => Math.max(2.5, Math.round(stepKg * KG_LBS / 2.5) * 2.5);
+/* вес на шаг больше или меньше, как его записать; ниже нуля — пусто */
+const stepW = (kg, dir, step) => {
+  if (wUnit() === 'lbs') { const nl = Math.max(0, Math.round(kg * KG_LBS * 2) / 2 + dir * lbsStep(step)); return nl > 0 ? kgStr(nl / KG_LBS) : ''; }
+  const v = Math.max(0, Math.round((kg + dir * step) * 100) / 100); return v > 0 ? String(v).replace('.', ',') : '';
+};
 const stepDisp = stepKg => wUnit() === 'lbs' ? fmtN(lbsStep(stepKg)) : fmtN(stepKg);
 const stepAdj = (step, dir) => wUnit() === 'lbs'
   ? r3(Math.max(0.5, Math.round(step * KG_LBS * 2) / 2 + dir * 0.5) / KG_LBS)
@@ -1096,11 +1101,31 @@ function prevInfo(logs, c, w, id, dl) {
   }
   return null;
 }
+/* Последняя запись упражнения до этой недели, на какой бы неделе она ни была. Замена, облегчённая тренировка и разгрузка не считаются */
+function lastInfo(logs, c, w, id, dl) {
+  const cur = +c * 10 + +w; let best = null;
+  Object.keys(logs).forEach(k => {
+    const p = k.split('|'), sc = +p[0] * 10 + +p[1]; if (p[2] !== id || !(sc < cur) || (best && sc <= best.sc)) return;
+    const e = logs[k], wk = WEEKS[+p[1] - 1]; if (!e || e.sub || e.light || (dl && dl.has(p[0] + '|' + p[1])) || (wk && wk.type === 'deload')) return;
+    const sets = (e.sets || []).filter(s => s.done && !s.wu && num(s.w) > 0 && num(s.r) > 0);
+    if (sets.length) best = { sc, cycle: +p[0], week: +p[1], sets };
+  });
+  return best;
+}
+/* Эту неделю цикла ещё не записывали (пропустили или дошли впервые): вес прошлой тренировки пересчитываем под повторы этой недели.
+   Сила — расчётный максимум подходов с самым большим весом вместе с запасом; цель — середина диапазона с запасом 2, округление вниз до шага */
+const EST_RIR = 2, EST_REPS = 15;
+function estWeight(sets, lo, hi, step) {
+  const base = Math.max(...sets.map(x => num(x.w))), top = sets.filter(x => num(x.w) === base), reps = Math.round((lo + hi) / 2), q = step > 0 ? step : 2.5;
+  const max = top.reduce((t, x) => t + e1rm(base, Math.min(EST_REPS, num(x.r) + (typeof x.rir === 'number' ? x.rir : EST_RIR))), 0) / top.length;
+  const v = max / (1 + Math.min(EST_REPS, reps + EST_RIR) / 30), down = Math.round(Math.floor(v / q + 1e-6) * q * 100) / 100;
+  return { base, reps, next: v >= base ? Math.max(base, down) : down || base };
+}
 const roundStep = (v, k) => { const q = k > 0 ? k : 2.5; return Math.round(Math.round(v / q) * q * 100) / 100; };
 /* Снизить вес до доли k с округлением до шага. Малый вес при крупном шаге округлился бы до нуля: тогда вес остаётся прежним */
 const stepDown = (v, k, step) => roundStep(v * k, step) || v;
 function suggestion(logs, c, w, exercise, dl) {
-  const p = prevInfo(logs, c, w, exercise.id, dl);
+  let p = prevInfo(logs, c, w, exercise.id, dl);
   const wkc = WEEKS[w - 1], lo = wkc.lo, hi = wkc.hi, step = exercise.step;
   let peak = 0;
   let lastW = NW(); while (lastW > 1 && WEEKS[lastW - 1].type === 'deload') lastW--;
@@ -1109,7 +1134,16 @@ function suggestion(logs, c, w, exercise, dl) {
     const l3 = logs[lk(c - 1, lastW, exercise.id)] || {}, e3 = (l3.sub || l3.light ? [] : (l3.sets || [])).filter(x => x.done && !x.wu && num(x.w) > 0 && num(x.r) > 0);
     if (e3.length) peak = Math.max(...e3.map(x => num(x.w)));
   }
-  if (!p && !peak) return null;
+  if (!p && !peak) {
+    p = lastInfo(logs, c, w, exercise.id, dl);
+    if (!p) return null;
+    const from = WEEKS[p.week - 1];
+    /* диапазон той недели такой же — ниже сработает обычная прогрессия, иначе пересчёт */
+    if (!from || from.lo !== lo || from.hi !== hi) {
+      const x = estWeight(p.sets, lo, hi, step);
+      return { cycle: p.cycle, week: p.week, sets: p.sets, hit: false, base: x.base, next: x.next, reps: x.reps, hi, kind: 'est', label: tpl(RQ('Вес под {a}–{b} повт.', 'Weight for {a}–{b} reps'), { a: lo, b: hi }), why: tpl(RQ('Записей за такую неделю ещё нет. Вес рассчитан по последней тренировке: столько, чтобы сделать {r} повт. и оставить запас 2.', 'There is no record for this week of the cycle yet. The weight is worked out from your last workout: enough for {r} reps with 2 left in reserve.'), { r: x.reps }) };
+    }
+  }
   if (!p) {
     const next = stepDown(peak, 0.925, step);
     return { cycle: c - 1, sets: [], hit: false, base: peak, next, reps: lo, hi, kind: 'start', label: i18t("Cycle start"), why: i18t("Cycle start: 5–10% below the week 3 peak ({{w}} {{u}}).", { w: fW(peak), u: wLab() }) };
@@ -1137,7 +1171,7 @@ function suggestion(logs, c, w, exercise, dl) {
     const cap = stepDown(peak, 0.95, step);
     if (next > cap) { next = cap; kind = 'start'; label = i18t("Cycle start"); rp = lo; why = i18t("Cycle start: 5–10% below the week 3 peak ({{w}} {{u}}).", { w: fW(peak), u: wLab() }); }
   }
-  return { cycle: p.cycle, sets: p.sets, hit: kind === 'up', base, next, reps: rp, hi, kind, label, why };
+  return { cycle: p.cycle, week: p.week, sets: p.sets, hit: kind === 'up', base, next, reps: rp, hi, kind, label, why };
 }
 
 /* ---------- Секундомер ---------- */
@@ -2960,29 +2994,30 @@ const oddGuessR = (v, ref) => {
 const ODD_OK = { key: '', ids: {} };
 /* Вопрос на экране: check — вышли из поля, of — вопрос этого подхода, gate — нажали «Старт» или «Готово», не ответив:
    первое нажатие подсвечивает вопрос, второе считаем согласием */
-function useOdd({ st, k0, ctxOf, setField }) {
+function useOdd({ st, k0, ctxOf, setField, editDone }) {
   const [q, setQ] = useState(null);
   if (ODD_OK.key !== k0) { ODD_OK.key = k0; ODD_OK.ids = {}; }
   const val = (s, kind) => num(kind === 'w' ? s.w : s.r);
   /* где сейчас это число: подход могли убрать или вернуть, и номера сдвинулись. -1 — число уже поменяли */
-  const at = sets => { const j = q ? [q.i, q.i + sets.length - q.n].find(k => sets[k] && !sets[k].done && Math.abs(val(sets[k], q.kind) - q.v) < 0.01) : undefined; return j === undefined ? -1 : j; };
+  const at = sets => { const j = q ? [q.i, q.i + sets.length - q.n].find(k => sets[k] && !sets[k].done === !q.done && Math.abs(val(sets[k], q.kind) - q.v) < 0.01) : undefined; return j === undefined ? -1 : j; };
   const accept = () => { if (q) ODD_OK.ids[q.id] = 1; setQ(null); };
   return {
     of: (e, i, sets) => (q && q.id === e.id && at(sets) === i ? q : null),
-    check(e, i, kind) {
-      const c = ctxOf(e), s = c.sets[i]; if (!s || s.done || ODD_OK.ids[e.id]) return;
-      const v = val(s, kind), lib = c.sub ? null : libFor(e);
+    /* fixed — новое число сделанного подхода: в запись оно попадёт следующим кадром */
+    check(e, i, kind, fixed) {
+      const c = ctxOf(e), s = c.sets[i]; if (!s || (s.done && fixed == null) || ODD_OK.ids[e.id]) return;
+      const v = fixed == null ? val(s, kind) : fixed, lib = c.sub ? null : libFor(e);
       let refs = oddRefs(st, e, c.sets, i, c.sug);
       /* разминку сравниваем с рабочим весом, повторы — ещё и с планом */
       if (s.wu) { const b = workBase(c.sets, c.sug, (refs[0] || {}).w); refs = b > 0 ? [{ src: 'work', w: b, r: 0 }] : []; }
       if (kind === 'r') refs = [{ src: 'plan', w: 0, r: num(c.phR(s, i)) }, ...refs];
       const hit = kind === 'w' ? oddW(v, refs, s.wu, lib && lib.eq) : oddR(v, refs);
-      if (hit) setQ({ id: e.id, e, n: c.sets.length, i, kind, v, src: hit.src, ref: kind === 'w' ? hit.w : hit.r, guess: kind === 'w' ? oddGuess(v, hit.w, s.wu) : oddGuessR(v, hit.r), hot: 0 });
+      if (hit) setQ({ id: e.id, e, done: !!s.done, n: c.sets.length, i, kind, v, src: hit.src, ref: kind === 'w' ? hit.w : hit.r, guess: kind === 'w' ? oddGuess(v, hit.w, s.wu) : oddGuessR(v, hit.r), hot: 0 });
       else if (q && q.id === e.id && q.i === i && q.kind === kind) setQ(null);
     },
     fix() {
       const o = q, i = o ? at(ctxOf(o.e).sets) : -1; if (!o) return; setQ(null); if (i < 0) return;
-      if (o.guess > 0) { setField(o.id, i, o.kind === 'w' ? { w: kgStr(o.guess) } : { r: String(o.guess) }); return; }
+      if (o.guess > 0) { (o.done ? editDone : setField)(o.id, i, o.kind === 'w' ? { w: kgStr(o.guess) } : { r: String(o.guess) }); return; }
       const f = [(o.kind === 'w' ? 'w-' : 'r-') + o.id + '-' + i, (o.kind === 'w' ? 'fw-' : 'fr-') + i, o.kind === 'w' ? 'g-w' : 'g-r'].map(x => document.getElementById(x)).find(Boolean); if (f) f.focus();
     },
     ok: accept,
@@ -3022,19 +3057,45 @@ function OddAsk({ q, onFix, onOk }) {
     )}</Reveal>
   );
 }
+/* ---------- Правка сделанного подхода ----------
+   Вес, повторы и запас меняют прямо в строке, галочка, дата и отдых остаются. Пока человек печатает, запись прежняя: новое число
+   попадает в неё, когда он вышел из поля. Пустой вес и пустые повторы не записываем, возвращается прежнее число.
+   doneEdit — что поменять в записи; null — менять нечего */
+function doneEdit(s, kind, text) {
+  if (kind === 'rir') { const v = parseRir(text); return rirText(v) === rirText(s.rir) ? null : { rir: v }; }
+  if (kind === 'r') { const v = num(text); return v > 0 && v !== num(s.r) ? { r: String(v) } : null; }
+  const kg = parseWeightInput(text, wUnit());
+  return kg > 0 && text !== doneText(s, 'w') && Math.abs(kg - num(s.w)) > 0.001 ? { w: kgStr(kg) } : null;
+}
+const doneText = (s, kind) => kind === 'rir' ? rirText(s.rir) : kind === 'r' ? String(s.r == null ? '' : s.r) : num(s.w) > 0 ? fW(num(s.w)) : '';
+/* шаг кнопками «−» и «+»: пустых повторов и запаса больше десяти не бывает */
+function doneStep(s, what, dir, step) {
+  if (what === 'rir') return { rir: Math.min(10, Math.max(0, (parseRir(rirText(s.rir)) || 0) + dir)) };
+  if (what === 'r') return { r: String(Math.max(1, num(s.r) + dir)) };
+  return { w: stepW(num(s.w), dir, step) };
+}
+function DoneField({ s, kind, onSave, ...rest }) {
+  const [draft, setDraft] = useState(null), save = useRef(null);
+  const clean = v => kind === 'w' ? cleanW(v) : kind === 'r' ? v.replace(/[^0-9]/g, '').slice(0, 3) : rirText(parseRir(v));
+  useEffect(() => { save.current = () => { const p = draft == null ? null : doneEdit(s, kind, draft); if (p) onSave(p); }; });
+  /* сняли галочку или ушли с экрана, не выходя из поля: число не теряется */
+  useEffect(() => () => save.current(), []);
+  return <input {...rest} inputMode={kind === 'w' ? 'decimal' : 'numeric'} value={draft == null ? doneText(s, kind) : draft} onFocus={selAll} onChange={ev => setDraft(clean(ev.target.value))} onBlur={() => { save.current(); setDraft(null); }} onKeyDown={ev => { if (ev.key === 'Enter') ev.currentTarget.blur(); }} />;
+}
 /* ---------- Строка подхода: одна на обычный режим и режим одного упражнения (big) ---------- */
-function SetLine({ e, c, s, i, big, isNow, delSetAt, swipeBusy, setField, lockProps, toggleDone, mainBtn, doneSt, odd }) {
+function SetLine({ e, c, s, i, big, isNow, delSetAt, swipeBusy, setField, editDone, toggleDone, mainBtn, doneSt, odd }) {
   const r0 = useRef(null); /* повторы при входе в поле: вышли, не изменив, — вопросов нет */
   const now = isNow(e.id, i) && !s.done, dim = s.done ? 0.72 : 1, H = big ? 'h-14' : 'h-12', ID = big ? ['fw-' + i, 'fr-' + i, 'frir-' + i] : ['w', 'r', 'rir'].map(x => x + '-' + e.id + '-' + i);
   const inp = 'rounded-[var(--radius-control)] w-full px-0.5 text-center font-semibold num ' + H + ' ' + c.fld(s, i), fs = big ? SET_FS_F : SET_FS;
+  const doneField = (kind, id, label) => <DoneField key={'done-' + kind} s={s} kind={kind} id={id} aria-label={label} className={inp} style={{ opacity: dim, fontSize: fs }} placeholder="—" onSave={p => { editDone(e.id, i, p); if (kind !== 'rir') odd.check(e, i, kind, num(p[kind])); }} />;
   return (<>
     <SwipeRow onDelete={() => delSetAt(e.id, i)} disabled={s.done || (swipeBusy(e.id) && !s.was)} className={'grid gap-2 items-center' + (isFresh(e.id, i) ? ' enter' : '') + (now ? ' set-now' : '')} style={{ gridTemplateColumns: big ? SET_COLS_F : SET_COLS }}>
       <span aria-label={s.wu ? i18t("Warm-up set ") + (c.wuIdx(i) + 1) : i18t("Working set ") + (c.wIdx(i) + 1)} aria-current={now ? 'step' : undefined} className={'num font-bold text-center ' + (big ? 'text-[15px]' : 'text-[14px]')} style={{ color: now ? 'var(--accent)' : s.wu ? 'var(--text-muted)' : 'var(--text-primary)', opacity: dim }}>{s.wu ? i18t("W") + (c.wuIdx(i) + 1) : c.wIdx(i) + 1}</span>
-      <WInput aria-label={i18t("Weight, set {{n}}", { n: i + 1 })} id={ID[0]} className={inp} style={{ opacity: dim, fontSize: fs }} placeholder={c.phW(s, i)} kg={s.w} onKg={v => setField(e.id, i, { w: v })} onLeave={() => odd.check(e, i, 'w')} {...lockProps(s)} />
-      <input aria-label={i18t("Reps, set {{n}}", { n: i + 1 })} id={ID[1]} inputMode="numeric" className={inp} style={{ opacity: dim, fontSize: fs }} placeholder={c.phR(s, i)} value={s.r} onFocus={ev => { r0.current = s.r; selAll(ev); }} onBlur={() => { if (s.r !== r0.current) odd.check(e, i, 'r'); }} onChange={ev => setField(e.id, i, { r: ev.target.value.replace(/[^0-9]/g, '') })} {...lockProps(s)} />
+      {s.done ? doneField('w', ID[0], i18t("Weight, set {{n}}", { n: i + 1 })) : <WInput aria-label={i18t("Weight, set {{n}}", { n: i + 1 })} id={ID[0]} className={inp} style={{ opacity: dim, fontSize: fs }} placeholder={c.phW(s, i)} kg={s.w} onKg={v => setField(e.id, i, { w: v })} onLeave={() => odd.check(e, i, 'w')} />}
+      {s.done ? doneField('r', ID[1], i18t("Reps, set {{n}}", { n: i + 1 })) : <input aria-label={i18t("Reps, set {{n}}", { n: i + 1 })} id={ID[1]} inputMode="numeric" className={inp} style={{ opacity: dim, fontSize: fs }} placeholder={c.phR(s, i)} value={s.r} onFocus={ev => { r0.current = s.r; selAll(ev); }} onBlur={() => { if (s.r !== r0.current) odd.check(e, i, 'r'); }} onChange={ev => setField(e.id, i, { r: ev.target.value.replace(/[^0-9]/g, '') })} />}
       {s.wu
         ? <span aria-label={i18t("RIR is not needed for warm-up")} className={'flex items-center justify-center t-mut ' + (big ? 'h-14 text-[20px]' : 'h-12 text-[18px]')}>—</span>
-        : <input aria-label={i18t("RIR, set {{n}}", { n: i + 1 })} id={ID[2]} inputMode="numeric" maxLength={3} className={inp} style={{ opacity: dim, fontSize: fs }} placeholder="—" value={rirText(s.rir)} onFocus={selAll} onChange={ev => setField(e.id, i, { rir: parseRir(ev.target.value) })} {...lockProps(s)} />}
+        : s.done ? doneField('rir', ID[2], i18t("RIR, set {{n}}", { n: i + 1 })) : <input aria-label={i18t("RIR, set {{n}}", { n: i + 1 })} id={ID[2]} inputMode="numeric" maxLength={3} className={inp} style={{ opacity: dim, fontSize: fs }} placeholder="—" value={rirText(s.rir)} onFocus={selAll} onChange={ev => setField(e.id, i, { rir: parseRir(ev.target.value) })} />}
       {(!s.done && i === c.curIdx && !s.was && !canRetick(s, Date.now())) ? mainBtn(e, i, big ? 'h-14 w-14' : 'h-12 w-12', !!big)
         : <button aria-label={i18t("Set done")} aria-pressed={!!s.done} onClick={() => toggleDone(e, i)} className={'rounded-full flex items-center justify-center border-2 ' + (big ? 'h-14 w-14' : 'h-12 w-12')} style={doneSt(s, i === c.curW)}>
           {s.done && <span className="pop flex"><Icon n="check" size={big ? 26 : 24} sw={3} /></span>}
@@ -3104,7 +3165,7 @@ const setsText = (sets, u = true) => { /* «47,5 кг × 9 · 9 · 8», при �
 };
 const planChip = (st, sug, light) => {
   if (light) return RQ('Лёгкий день, вес −10%', 'Light day, weight −10%');
-  if (sug.kind === 'up') { const x = '+' + fW(sug.next - sug.base) + '\u00a0' + wLab(); return sug.cycle === st.cycle - 1 ? tpl(RQ('{x} к прошлому циклу', '{x} vs last cycle'), { x }) : tpl(RQ('{x} к циклу {n}', '{x} vs cycle {n}'), { x, n: sug.cycle }); }
+  if (sug.kind === 'up') { const x = '+' + fW(sug.next - sug.base) + '\u00a0' + wLab(); if (sug.week) return tpl(RQ('{x} к неделе {n}', '{x} vs week {n}'), { x, n: sug.week }); return sug.cycle === st.cycle - 1 ? tpl(RQ('{x} к прошлому циклу', '{x} vs last cycle'), { x }) : tpl(RQ('{x} к циклу {n}', '{x} vs cycle {n}'), { x, n: sug.cycle }); }
   if (sug.kind === 'rep') return RQ('+1 повтор', '+1 rep');
   if (sug.kind === 'deload') return sug.label + ' −15%';
   if (sug.kind === 'cut') return RQ('Шаг назад, −10%', 'Step back, −10%');
@@ -3120,14 +3181,14 @@ function PlanInfo({ e, sug, light, open, onClose }) {
   const kg = light ? Math.max(e.step || 2.5, roundStep(sug.next * 0.9, e.step)) : sug.next, was = setsText(sug.sets || []);
   const row = (a, b) => <div className="flex items-baseline justify-between gap-3"><span className="shrink-0">{a}</span><span className="num t-pri font-semibold text-end">{b}</span></div>;
   return <Reveal open={open}><div data-planinfo="" role="status" onClick={ev => { ev.stopPropagation(); tapClose(ev, onClose); }} className="mt-2.5 rounded-[var(--radius-control)] p-3 bg-[var(--bg-control)] text-[14px] leading-snug t-sec space-y-1">
-    {was && row(i18t("Cycle") + ' ' + sug.cycle, was)}
+    {was && row(i18t("Cycle") + ' ' + sug.cycle + (sug.week ? tpl(RQ(', неделя {n}', ', week {n}'), { n: sug.week }) : ''), was)}
     {row(RQ('Сегодня по плану', 'Planned today'), fW(kg) + '\u00a0' + wLab() + ' × ' + sug.reps)}
     <p className="pt-0.5">{light ? RQ('Вы выбрали облегчённую тренировку.', 'You chose a lighter workout.') : sug.why}</p>
   </div></Reveal>;
 }
 /* Законченное упражнение одной строкой: что сделано и на сколько выросли. Нажатие разворачивает */
 function DoneRow({ sets, sug, name, next, onOpen }) {
-  const ws = sets.filter(x => !x.wu && x.done), best = Math.max(0, ...ws.map(x => num(x.w))), up = sug && (sug.sets || []).length && sug.base > 0 ? best - sug.base : 0, txt = setsText(ws);
+  const ws = sets.filter(x => !x.wu && x.done), best = Math.max(0, ...ws.map(x => num(x.w))), up = sug && sug.kind !== 'est' && (sug.sets || []).length && sug.base > 0 ? best - sug.base : 0, txt = setsText(ws);
   return <h2><button onClick={onOpen} aria-expanded={false} aria-label={i18t("Expand exercise") + ': ' + [name, i18t("Completed"), txt].filter(Boolean).join(', ')} className="enter w-full flex items-center gap-3 px-4 py-3 text-start" style={{ ...tapStyle, minHeight: 68 }}>
     <span className="shrink-0 w-8 h-8 rounded-full flex items-center justify-center" style={{ background: 'var(--accent-soft)', color: 'var(--accent)' }}><Icon n="check" size={18} sw={2.8} /></span>
     <span className="flex-1 min-w-0"><span className="block text-[16px] font-semibold leading-snug break-words" lang={LOC()}>{name}</span>{txt && <span className="num block text-[14px] t-sec leading-snug mt-0.5">{txt}{up > 0.01 && <span className="font-semibold whitespace-nowrap" style={{ color: 'var(--accent)' }}>{'\u2002+' + fW(up)}</span>}</span>}{next && <span className="block text-[13px] t-sec leading-snug mt-0.5">{RQ('Со следующей тренировки: ', 'From the next workout: ') + next}</span>}</span>
@@ -3158,7 +3219,7 @@ const guideLive = st => st.guide === true && st.gRun === guideKey(st);
 const isBodyEq = e => { const l = libFor(e); return !!l && l.eq === 'body'; };
 /* какой подход показать: правка прошлого → выбранное упражнение → следующий в суперсете → дальше по порядку. Пропущенная разминка очередь не занимает */
 function guideCell(exs, setsOf, { edit, pick, last, noWu, ssNext }) {
-  if (edit) { const s = (exs.some(x => x.id === edit.id) ? setsOf(edit.id) : [])[edit.i]; if (s && !s.done) return edit; }
+  if (edit) { const s = (exs.some(x => x.id === edit.id) ? setsOf(edit.id) : [])[edit.i]; if (s) return edit; }
   const open = id => { const ss = setsOf(id), past = noWu[id] || ss.some(x => !x.wu && x.done), ok = x => !x.done && !(x.wu && past); const i = ss.findIndex(x => ok(x) && !x.was); return i >= 0 ? i : ss.findIndex(x => ok(x) && !x.wu); };
   if (pick && exs.some(x => x.id === pick) && open(pick) >= 0) return { id: pick, i: open(pick) };
   const at = last ? exs.findIndex(x => x.id === last.id) : -1;
@@ -3176,18 +3237,33 @@ function GuideStep({ label, unit, value, ph, onMinus, onPlus, down, up, children
     </div>
   );
 }
-function GuideView({ odd, busyFor, restoreSub, st, setSt, day, wk, ci, last, setsOf, ctxOf, ssNext, sw, setField, adjust, toggleDone, notDone, finishPress, fillStart, startSkip, setStartSkip, working, action, aimRest, onSummary, pendingMk, openMk, safety }) {
+/* сделанные подходы упражнения: нажали на строку — открывается правка */
+function DoneList({ c, onPick }) {
+  return <div className="divide-y divide-[color:var(--border-subtle)]">{c.sets.map((s, i) => s.done && (
+    <button key={i} data-fix={i} onClick={() => onPick(i)} className="w-full min-h-12 py-2 flex items-center gap-3 text-start" style={tapStyle}>
+      <span className="flex-1 min-w-0"><span className="block text-[13px] t-sec">{tpl(s.wu ? RQ('Разминка {a}', 'Warm-up {a}') : RQ('Подход {a}', 'Set {a}'), { a: (s.wu ? c.wuIdx(i) : c.wIdx(i)) + 1 })}</span>
+        <span className="block num text-[15px] font-semibold leading-snug">{(num(s.w) > 0 ? fW(num(s.w)) + ' ' + wLab() + ' × ' : '') + (num(s.r) || '—')}{!s.wu && rirText(s.rir) !== '' && <span className="font-normal t-sec">{' · ' + RQ('запас', 'RIR') + ' ' + rirText(s.rir)}</span>}</span></span>
+      <span className="shrink-0 flex t-mut"><Icon n="right" size={16} /></span>
+    </button>))}</div>;
+}
+function GuideView({ odd, busyFor, restoreSub, st, setSt, day, wk, ci, last, setsOf, ctxOf, ssNext, sw, setField, editDone, adjust, notDone, finishPress, fillStart, startSkip, setStartSkip, working, action, aimRest, onSummary, pendingMk, openMk, safety }) {
   const live = guideLive(st);
-  const [pick, setPick] = useState(null), [edit, setEdit] = useState(null), [noWu, setNoWu] = useState({}), [how, setHow] = useState(false), [other, setOther] = useState(false), [addW, setAddW] = useState({});
+  const [pick, setPick] = useState(null), [edit, setEdit] = useState(null), [noWu, setNoWu] = useState({}), [how, setHow] = useState(false), [other, setOther] = useState(false), [addW, setAddW] = useState({}), [fix, setFix] = useState(null);
   const exs = day.exercises, key = guideKey(st);
   const run = on => { setSt(p => ({ ...p, gRun: on ? guideKey(p) : '' })); try { window.scrollTo(0, 0); } catch (e) { quiet(e); } };
-  useEffect(() => { setPick(null); setEdit(null); setNoWu({}); setHow(false); }, [key]);
+  useEffect(() => { setPick(null); setEdit(null); setNoWu({}); setHow(false); setFix(null); }, [key]);
   const cell = working || guideCell(exs, setsOf, { edit, pick, last, noWu, ssNext });
   /* разминку пропустили или выбрали другое упражнение: кольцо отдыха считает паузу перед тем подходом, который на экране */
   useEffect(() => { if (live && cell && !working && !edit) aimRest(cell); }, [cell && cell.id + '|' + cell.i, !!working, !!edit, live]);
-  const toPlan = () => { setPick(null); run(false); };
+  const toPlan = () => { setPick(null); setEdit(null); setFix(null); run(false); };
   useBack(toPlan, live && !!cell, 1, 'set');
-  useEffect(() => { setHow(false); }, [cell && cell.id]);
+  useEffect(() => { setHow(false); setFix(null); }, [cell && cell.id, !!working]);
+  /* список раскрылся под кнопкой: подводим к его концу, там последние подходы */
+  const fixBox = useRef(null);
+  useEffect(() => { if (fix !== 'here') return; const t = setTimeout(() => { if (fixBox.current) fixBox.current.scrollIntoView({ block: 'end', behavior: reduceMotion() ? 'auto' : 'smooth' }); }, 320); return () => clearTimeout(t); }, [fix]);
+  /* правка сделанного подхода: числа записываются сразу, галочка остаётся. plan — открыли из плана, туда же и вернёмся */
+  const openEdit = (id, i, plan) => { setFix(null); setPick(null); setEdit({ id, i, plan }); if (plan) run(true); else try { window.scrollTo(0, 0); } catch (e) { quiet(e); } };
+  const closeEdit = () => { const plan = edit && edit.plan; setEdit(null); if (plan) run(false); };
   const work = id => setsOf(id).filter(x => !x.wu), full = id => { const w = work(id); return w.length > 0 && w.every(x => x.done); };
   const some = exs.some(e => setsOf(e.id).some(x => x.done));
   const linkCls = 'min-h-11 px-3 text-[14px] font-semibold t-sec';
@@ -3203,12 +3279,12 @@ function GuideView({ odd, busyFor, restoreSub, st, setSt, day, wk, ci, last, set
           {exs.length > 0 && <div className="num text-[14px] t-sec mt-1">{i18p("plural.exercises", exs.length)}{' · ' + tpl(RQ('по {a}–{b} повторений', '{a}–{b} reps per set'), { a: wk.lo, b: wk.hi })}</div>}
           {!ci && cell && !day.isMk && !st.mkActive && <div className="mt-2"><TimePill st={st} setSt={setSt} busy={working ? { ex: working.id, i: working.i } : null} onStart={() => { setPick(null); run(true); }} /></div>}
           <div className="mt-3 divide-y divide-[color:var(--border-subtle)]">
-            {exs.map((e, k) => { const c = ctxOf(e), w = work(e.id), dn = w.filter(x => x.done).length, ok = full(e.id), l = c.sub ? null : libFor(e); return (
-              <button key={e.id} data-gx={e.id} disabled={!!ci || ok} onClick={() => { setPick(e.id); setEdit(null); run(true); }} aria-label={c.dispName + ': ' + (ok ? RQ('выполнено', 'done') : RQ('начать', 'start'))} className="w-full py-2.5 flex items-center gap-3 text-start" style={{ ...tapStyle, opacity: 1 }}>
+            {exs.map((e, k) => { const c = ctxOf(e), w = work(e.id), dn = w.filter(x => x.done).length, ok = full(e.id), list = (!!ci || ok) && c.sets.some(x => x.done), l = c.sub ? null : libFor(e); return (
+              <div key={e.id}><button data-gx={e.id} disabled={!!ci && !list} aria-expanded={list ? fix === e.id : undefined} onClick={() => { if (list) { setFix(f => (f === e.id ? null : e.id)); return; } setPick(e.id); setEdit(null); run(true); }} aria-label={c.dispName + ': ' + (ok ? RQ('выполнено', 'done') : RQ('начать', 'start'))} className="w-full py-2.5 flex items-center gap-3 text-start" style={{ ...tapStyle, opacity: 1 }}>
                 <span className="shrink-0 rounded-[12px] bg-[var(--bg-control)] flex items-center justify-center" style={{ width: 48, height: 48 }} aria-hidden="true">{l && POSE_OF[l.name] ? <ExPose lib={l} size={48} /> : <span className="num text-[15px] font-semibold t-sec">{k + 1}</span>}</span>
                 <span className="flex-1 min-w-0"><span className="block text-[15px] font-semibold leading-snug break-words">{c.gName}</span><span className="block num text-[13px] t-sec">{dn > 0 && !ok ? tpl(RQ('{a} из {b} подходов', '{a} of {b} sets'), { a: dn, b: w.length }) : i18p("plural.sets", w.length)}</span></span>
                 {ok ? <span className="shrink-0 flex" style={{ color: 'var(--accent)' }}><Icon n="check" size={20} sw={2.8} /></span> : !ci && <span className="shrink-0 flex t-mut"><Icon n="right" size={16} /></span>}
-              </button>); })}
+              </button>{list && <Reveal open={fix === e.id}><div className="mb-2.5 px-3 rounded-[var(--radius-control)] bg-[var(--bg-control)]"><DoneList c={c} onPick={i => openEdit(e.id, i, true)} /></div></Reveal>}</div>); })}
           </div>
           {exs.length === 0 ? <p className="mt-3 text-[14px] t-sec leading-snug">{i18t("No exercises in this day yet. Add them in the \"Program\" tab.")}</p>
             : ci ? <button onClick={onSummary} className="mt-3 w-full h-12 rounded-[var(--radius-control)] text-[16px] font-semibold" style={{ ...tapStyle, ...btnSoft }}>{i18t("Summary")}</button>
@@ -3228,16 +3304,21 @@ function GuideView({ odd, busyFor, restoreSub, st, setSt, day, wk, ci, last, set
 
   const e = exs.find(x => x.id === cell.id), c = ctxOf(e), i = cell.i, s = c.sets[i], n = exs.length, k = exs.findIndex(x => x.id === e.id);
   const l = c.sub ? null : libFor(e), body = !c.sub && isBodyEq(e), kinds = c.sets.filter(x => !!x.wu === !!s.wu), pos = s.wu ? c.wuIdx(i) : c.wIdx(i);
-  const ask = !c.sub && !body && !startSkip[e.id] && c.noLast && !c.sug && !c.sets.some(x => num(x.w) > 0);
+  const ask = !edit && !c.sub && !body && !startSkip[e.id] && c.noLast && !c.sug && !c.sets.some(x => num(x.w) > 0);
   const showW = !body || addW[e.id] || c.sets.some(x => num(x.w) > 0) || num(c.phWkg(s, i)) > 0;
   const inp = 'w-full h-14 rounded-[var(--radius-control)] bg-[var(--bg-card)] text-center num font-bold';
   const busy = edit || working ? null : busyFor(e);
-  const lastEx = last && exs.find(x => x.id === last.id), lastSet = lastEx && setsOf(last.id)[last.i], canFix = !edit && !working && !!(lastSet && lastSet.done);
-  const small = typeof window !== 'undefined' && window.innerHeight < 620, resting = canFix && (sw.running || sw.sec > 0) && sw.sec <= REST_MAX;
+  const lastEx = last && exs.find(x => x.id === last.id), lastSet = lastEx && setsOf(last.id)[last.i], after = !edit && !working && !!(lastSet && lastSet.done);
+  /* что можно исправить с этого экрана: прошлое упражнение и нынешнее; остальные открываются из плана */
+  const fixable = edit || working ? [] : [lastEx && lastEx.id !== e.id ? lastEx : null, e].filter(x => x && setsOf(x.id).some(z => z.done));
+  const small = typeof window !== 'undefined' && window.innerHeight < 620, resting = after && (sw.running || sw.sec > 0) && sw.sec <= REST_MAX;
   const inSt = { fontSize: 'max(var(--fld),var(--step,30px))', border: '1px solid var(--border-accent)' };
+  /* «−» и «+» в правке: сначала дописываем число из поля, потом шагаем от записанного */
+  const step = (what, dir) => { if (!edit) { adjust(e, i, what, dir); return; } const a = document.activeElement; if (a && a.tagName === 'INPUT') a.blur(); editDone(e.id, i, x => doneStep(x, what, dir, e.step), true); };
+  const doneField = (kind, id, label) => <DoneField key={e.id + '-' + i} s={s} kind={kind} id={id} aria-label={label} className={inp} style={inSt} placeholder="—" onSave={p => { editDone(e.id, i, p); if (kind !== 'rir') odd.check(e, i, kind, num(p[kind])); }} />;
   const ask1 = odd.of(e, i, c.sets);
   /* как в полном дневнике: «Старт» включает время подхода, вторая кнопка записывает подход и включает отдых */
-  const press = () => { if (!edit) action(e, i); else { if (odd.gate(e)) return; toggleDone(e, i); setEdit(null); } if (!edit && !working) return; setPick(null); try { window.scrollTo(0, 0); } catch (err) { quiet(err); } };
+  const press = () => { if (!edit) action(e, i); else { if (odd.gate(e)) return; closeEdit(); } if (!edit && !working) return; setPick(null); try { window.scrollTo(0, 0); } catch (err) { quiet(err); } };
   return (
     <div className="space-y-3" data-guide="set" data-msgtop="">
       <div className="flex items-center gap-2">
@@ -3252,14 +3333,15 @@ function GuideView({ odd, busyFor, restoreSub, st, setSt, day, wk, ci, last, set
         {ask ? <StartWeight key={c.grip || 'std'} now step={e.step} initial={c.grip ? 0 : impLastWork(st, c.dispName)} eq={l && l.eq} onFill={kg => fillStart(e, kg, true)} onSkip={() => setStartSkip(o => ({ ...o, [e.id]: true }))} /> : (<>
           {!edit && !st.mkActive && !c.sub && !c.sets.some(x => !x.wu && (x.done || x.was)) && <StallNote st={st} setSt={setSt} e={e} day={day} />}
           <div className="flex justify-center gap-1.5 mt-2" aria-hidden="true">{kinds.map((x, j) => <span key={j} style={{ width: 28, height: 5, borderRadius: 9, background: x.done ? 'var(--accent)' : j === pos ? 'var(--accent-mid)' : 'var(--accent-low)', transition: 'background var(--dur) var(--ease)' }} />)}</div>
-          <div className="num text-[15px] font-semibold text-center mt-2" aria-live="polite">{edit ? RQ('Исправьте и сохраните', 'Correct it and save') : tpl(s.wu ? RQ('Разминка {a} из {b}', 'Warm-up {a} of {b}') : RQ('Подход {a} из {b}', 'Set {a} of {b}'), { a: pos + 1, b: kinds.length })}</div>
+          <div className="num text-[15px] font-semibold text-center mt-2" aria-live="polite">{tpl(s.wu ? RQ('Разминка {a} из {b}', 'Warm-up {a} of {b}') : RQ('Подход {a} из {b}', 'Set {a} of {b}'), { a: pos + 1, b: kinds.length }) + (edit ? RQ(': исправьте и сохраните', ': correct it and save') : '')}</div>
           <div className="flex gap-4 mt-3">
-            {showW && <GuideStep label={i18t("Weight, ") + wLab()} onMinus={() => adjust(e, i, 'w', -1)} onPlus={() => adjust(e, i, 'w', 1)} down={i18t("Decrease weight by one step")} up={i18t("Increase weight by one step")}>
-              <WInput id="g-w" aria-label={i18t("Weight, ") + wLab()} className={inp} style={inSt} placeholder={c.phW(s, i)} kg={s.w} onKg={v => setField(e.id, i, { w: v })} onLeave={() => odd.check(e, i, 'w')} /></GuideStep>}
-            <GuideStep label={i18t("Repetitions")} onMinus={() => adjust(e, i, 'r', -1)} onPlus={() => adjust(e, i, 'r', 1)} down={i18t("Minus one rep")} up={i18t("Plus one rep")}>
-              <input id="g-r" aria-label={i18t("Repetitions")} inputMode="numeric" className={inp} style={inSt} placeholder={c.phR(s, i)} value={s.r} onFocus={selAll} onBlur={() => odd.check(e, i, 'r')} onChange={ev => setField(e.id, i, { r: ev.target.value.replace(/[^0-9]/g, '').slice(0, 3) })} /></GuideStep>
+            {showW && <GuideStep label={i18t("Weight, ") + wLab()} onMinus={() => step('w', -1)} onPlus={() => step('w', 1)} down={i18t("Decrease weight by one step")} up={i18t("Increase weight by one step")}>
+              {edit ? doneField('w', 'g-w', i18t("Weight, ") + wLab()) : <WInput id="g-w" aria-label={i18t("Weight, ") + wLab()} className={inp} style={inSt} placeholder={c.phW(s, i)} kg={s.w} onKg={v => setField(e.id, i, { w: v })} onLeave={() => odd.check(e, i, 'w')} />}</GuideStep>}
+            <GuideStep label={i18t("Repetitions")} onMinus={() => step('r', -1)} onPlus={() => step('r', 1)} down={i18t("Minus one rep")} up={i18t("Plus one rep")}>
+              {edit ? doneField('r', 'g-r', i18t("Repetitions")) : <input id="g-r" aria-label={i18t("Repetitions")} inputMode="numeric" className={inp} style={inSt} placeholder={c.phR(s, i)} value={s.r} onFocus={selAll} onBlur={() => odd.check(e, i, 'r')} onChange={ev => setField(e.id, i, { r: ev.target.value.replace(/[^0-9]/g, '').slice(0, 3) })} />}</GuideStep>
           </div>
-          {showW && <PlatesLine key={e.id} st={st} setSt={setSt} e={e} c={c} i={i} setField={setField} />}
+          {edit && !s.wu && <div className="flex mt-4"><GuideStep label={<TermTip id="rir" className="tap" label={RQ('Запас', 'RIR')} />} onMinus={() => step('rir', -1)} onPlus={() => step('rir', 1)} down={RQ('Уменьшить запас', 'Decrease RIR')} up={RQ('Увеличить запас', 'Increase RIR')}>{doneField('rir', 'g-rir', RQ('Запас', 'RIR'))}</GuideStep></div>}
+          {showW && !edit && <PlatesLine key={e.id} st={st} setSt={setSt} e={e} c={c} i={i} setField={setField} />}
           <div className={ask1 ? 'mt-3' : ''}><OddAsk q={ask1} onFix={odd.fix} onOk={odd.ok} /></div>
           {!showW && <button onClick={() => setAddW(o => ({ ...o, [e.id]: true }))} className="mx-auto mt-2 h-10 px-3 text-[14px] font-semibold flex items-center gap-1 t-sec" style={tapStyle}><Icon n="plus" size={14} />{RQ('Добавить вес', 'Add weight')}</button>}
           <button onClick={press} data-gdone={edit ? 'edit' : working ? 'done' : 'start'} className="mt-4 w-full h-14 rounded-[var(--radius-control)] text-[17px] font-bold flex items-center justify-center gap-2" style={{ ...tapStyle, ...btnPri }}>{edit || working ? <Icon n="check" size={20} sw={2.8} /> : <Icon n="play" size={18} />}{edit ? RQ('Сохранить', 'Save') : !working ? i18t("Start") : s.wu ? RQ('Разминка сделана', 'Warm-up done') : RQ('Подход сделан', 'Set done')}</button>
@@ -3271,9 +3353,10 @@ function GuideView({ odd, busyFor, restoreSub, st, setSt, day, wk, ci, last, set
         {busy && <button data-busy="1" onClick={busy.toggle} aria-expanded={busy.open} className={linkCls} style={{ ...tapStyle, color: busy.open ? 'var(--accent)' : undefined }}>{RQ('Тренажёр занят', 'Machine in use')}</button>}
         {c.sub && !c.sets.some(x => x.done) && !edit && !working && <button onClick={() => restoreSub(e)} className={linkCls} style={tapStyle}>{RQ('Вернуть: ', 'Back to: ') + e.name}</button>}
         {s.wu && !ask && !edit && !working && <button onClick={() => setNoWu(o => ({ ...o, [e.id]: true }))} className={linkCls} style={tapStyle}>{RQ('Пропустить разминку', 'Skip warm-up')}</button>}
-        {edit && !ci && <button data-notdone="1" onClick={() => { notDone(e, i); setEdit(null); }} className={linkCls} style={tapStyle}>{RQ('Этот подход я не делал', 'I didn\'t do this set')}</button>}
-        {canFix && <button onClick={() => { toggleDone(lastEx, last.i, { edit: true }); setEdit({ id: last.id, i: last.i }); }} className={linkCls} style={tapStyle}>{RQ('Исправить прошлый подход', 'Fix the last set')}</button>}
+        {edit && !ci && <button data-notdone="1" onClick={() => { notDone(e, i); closeEdit(); }} className={linkCls} style={tapStyle}>{RQ('Этот подход я не делал', 'I didn\'t do this set')}</button>}
+        {fixable.length > 0 && <button data-fixopen="1" onClick={() => setFix(f => (f === 'here' ? null : 'here'))} aria-expanded={fix === 'here'} className={linkCls} style={{ ...tapStyle, color: fix === 'here' ? 'var(--accent)' : undefined }}>{RQ('Исправить сделанный подход', 'Fix a completed set')}</button>}
       </div>
+      {fixable.length > 0 && <Reveal open={fix === 'here'}><div ref={fixBox} className={cardCls + ' px-4 py-2'} style={{ scrollMarginBottom: 110 }}>{fixable.map(x => <div key={x.id} className="py-1"><div className="text-[14px] font-semibold leading-snug pt-1 break-words">{ctxOf(x).gName}</div><DoneList c={ctxOf(x)} onPick={j => openEdit(x.id, j, false)} /></div>)}</div></Reveal>}
     </div>
   );
 }
@@ -3546,7 +3629,7 @@ function LogTab({ st, setSt, sw, cyc, last, setLast, moveSets }) {
   const [col, setCol] = useState(() => (mem0 && mem0.col) || {});
   const [planOpen, setPlanOpen] = useState({}), [gripOpen, setGripOpen] = useState({});
   const toggleGrip = id => setGripOpen(o => ({ ...o, [id]: !o[id] }));
-  const odd = useOdd({ st, k0: memKey, ctxOf: e => ctxOf(e), setField: (...a) => setField(...a) });
+  const odd = useOdd({ st, k0: memKey, ctxOf: e => ctxOf(e), setField: (...a) => setField(...a), editDone: (...a) => editDone(...a) });
   const [focus, setFocus] = useState(() => (mem0 && mem0.focus && day.exercises.some(x => x.id === mem0.focus) ? mem0.focus : null));
   usePopToRoot(!!focus, () => setFocus(null));
   useBack(() => setFocus(null), !!focus && st.guide !== true && day.exercises.some(x => x.id === focus), 1, 'focus');
@@ -3562,7 +3645,7 @@ function LogTab({ st, setSt, sw, cyc, last, setLast, moveSets }) {
   const ckKey = mk ? 'mk:' + mk.id : st.cycle + '|' + st.week + '|' + day.id;
   const ci = (st.checkins && st.checkins[ckKey]) || null;
   const acts = useSetActions({ st, setSt, sw, cyc, last, setLast, day, wk, ci, odd, focus, setCol, setSummary, setHintTick, cardRefs, startSkip, moveSets });
-  const { updateSets, setMeta, metaOf, toggleDisc, lockProps, setField, ssTrans, ssNext, notDone, toggleDone, mainAction, isNow, doneSt, mainBtn, addSet, delSetAt, swipeBusy, delSet } = acts;
+  const { updateSets, setMeta, metaOf, toggleDisc, editDone, setField, ssTrans, ssNext, notDone, toggleDone, mainAction, isNow, doneSt, mainBtn, addSet, delSetAt, swipeBusy, delSet } = acts;
   /* суперсеты: круг подходов, переход внутри круга пишется отдельно от отдыха между кругами */
   const ssEditable = !mkCand;
   const ssEdit = fn => setSt(p => ({ ...p, program: p.program.map(d => d.id !== day.id ? d : { ...d, exercises: fn(d.exercises) }) }));
@@ -3636,7 +3719,7 @@ function LogTab({ st, setSt, sw, cyc, last, setLast, moveSets }) {
   };
   let activeId = null;
   /* всё, что нужно строке подхода: одинаково для обычного режима и режима одного упражнения */
-  const setAct = { isNow, delSetAt, swipeBusy, setField, lockProps, toggleDone, mainBtn, doneSt, odd };
+  const setAct = { isNow, delSetAt, swipeBusy, setField, editDone, toggleDone, mainBtn, doneSt, odd };
   const ctxOf = e => setsView({ st, cyc, wk, isNow, activeId }, e);
 
   let total = 0, done = 0;
@@ -3656,9 +3739,7 @@ function LogTab({ st, setSt, sw, cyc, last, setLast, moveSets }) {
   const adjust = (e, i, what, dir) => {
     const c = ctxOf(e), s = c.sets[i]; if (!s || s.done) return;
     if (what === 'r') { setField(e.id, i, { r: String(Math.max(0, (num(s.r) || num(c.phR(s, i))) + dir)) }); return; }
-    const b = num(s.w) || c.phWkg(s, i);
-    if (wUnit() === 'lbs') { const nl = Math.max(0, Math.round(b * KG_LBS * 2) / 2 + dir * lbsStep(e.step)); setField(e.id, i, { w: nl > 0 ? kgStr(nl / KG_LBS) : '' }); return; }
-    const v = Math.max(0, Math.round((b + dir * e.step) * 100) / 100); setField(e.id, i, { w: v > 0 ? String(v).replace('.', ',') : '' });
+    setField(e.id, i, { w: stepW(num(s.w) || c.phWkg(s, i), dir, e.step) });
   };
   const on = workoutOn(st, { working: cyc.phase === 'work', resting: sw.running && sw.sec <= REST_MAX });
   const sheets = (<>
@@ -3668,7 +3749,7 @@ function LogTab({ st, setSt, sw, cyc, last, setLast, moveSets }) {
   </>);
   if (st.guide === true) return (
     <div>
-      <GuideView odd={odd} busyFor={e => (canBusy(e) ? busyFor(e) : null)} restoreSub={restoreSub} st={st} setSt={setSt} day={day} wk={wk} ci={ci} last={last} setsOf={id => getSets(st.logs, st.cycle, st.week, id)} ctxOf={ctxOf} ssNext={ssNext} sw={sw} setField={setField} adjust={adjust} toggleDone={toggleDone} notDone={notDone} finishPress={finishPress} fillStart={fillStart} startSkip={startSkip} setStartSkip={setStartSkip}
+      <GuideView odd={odd} busyFor={e => (canBusy(e) ? busyFor(e) : null)} restoreSub={restoreSub} st={st} setSt={setSt} day={day} wk={wk} ci={ci} last={last} setsOf={id => getSets(st.logs, st.cycle, st.week, id)} ctxOf={ctxOf} ssNext={ssNext} sw={sw} setField={setField} editDone={editDone} adjust={adjust} notDone={notDone} finishPress={finishPress} fillStart={fillStart} startSkip={startSkip} setStartSkip={setStartSkip}
         working={cyc.phase === 'work' && day.exercises.some(x => x.id === cyc.ex) ? { id: cyc.ex, i: cyc.i } : null} action={mainAction} aimRest={t => { if (cyc.target && cyc.phase !== 'work' && (cyc.target.id !== t.id || cyc.target.i !== t.i)) cyc.aim(t); }} onSummary={() => setSummary(true)} pendingMk={mk ? [] : pendingMk} openMk={openMk} safety={!mk && !on && safetyShown(st) ? <SafetyCard st={st} onChange={() => setHintTick(t => t + 1)} /> : null} />
       {sheets}
     </div>
@@ -3816,9 +3897,13 @@ function useSetActions({ st, setSt, sw, cyc, last, setLast, day, wk, ci, odd, fo
   const metaOf = id => { const lg = st.logs[lk(st.cycle, st.week, id)] || {}; return { on: lg.discomfort === true, text: typeof lg.sessionNote === 'string' ? lg.sessionNote : '' }; };
   const toggleDisc = id => { const m = metaOf(id); setMeta(id, m.on ? { discomfort: false, sessionNote: '' } : { discomfort: true }); };
   /* смена веса рабочего подхода пересчитывает несделанную разминку, если она стоит по прошлой рекомендации (ручной ввод не трогаем) */
-  /* законченный подход закрыт для правок: чтобы исправить, снимают галочку */
-  const lockMsg = () => notify(RQ('Чтобы изменить, снимите галочку', 'Untick the set to change it'));
-  const lockProps = s => s.done ? { readOnly: true, onMouseDown: ev => ev.preventDefault(), onClick: lockMsg } : {};
+  const lockMsg = () => notify(RQ('Чтобы удалить, снимите галочку', 'Untick the set to delete it'));
+  /* правка сделанного подхода: меняются только эти числа. Неделя — та, что была на экране, даже если её уже переключили */
+  const editDone = (id, i, patch, quietly) => {
+    const k = lk(st.cycle, st.week, id);
+    if (!quietly) undoable(RQ('Подход изменён', 'Set changed'));
+    setSt(p => { const lg = p.logs[k]; return lg && lg.sets && lg.sets[i] ? { ...p, logs: { ...p.logs, [k]: { ...lg, sets: lg.sets.map((x, j) => (j === i ? { ...x, ...(typeof patch === 'function' ? patch(x) : patch) } : x)) } } } : p; });
+  };
   const setField = (id, i, patch) => updateSets(id, sets => {
     if (sets[i] && sets[i].done) return sets;
     let next = sets.map((s, j) => j === i ? { ...s, ...patch } : s);
@@ -3876,7 +3961,7 @@ function useSetActions({ st, setSt, sw, cyc, last, setLast, day, wk, ci, odd, fo
     sw.startFrom(t); cyc.aim(q); setLast({ id: exercise.id, i });
   };
   /* пошаговая тренировка: открыли прошлый подход и сказали, что его не было */
-  const notDone = (exercise, i) => { const s = setsNow(exercise.id)[i]; if (!s || s.done) return; updateSets(exercise.id, arr => unmarkSets(arr, i, true, 0)); if (!laterDone(setsNow(exercise.id), i)) rewind(exercise.id, i, s.was && s.was.t); };
+  const notDone = (exercise, i) => { const s = setsNow(exercise.id)[i]; if (!s) return; updateSets(exercise.id, arr => unmarkSets(arr, i, true, 0)); if (!laterDone(setsNow(exercise.id), i)) rewind(exercise.id, i, s.was ? s.was.t : s.t); };
   const toggleDone = (exercise, i, extra) => {
     const sets = getSets(st.logs, st.cycle, st.week, exercise.id);
     const s = sets[i];
@@ -3909,8 +3994,7 @@ function useSetActions({ st, setSt, sw, cyc, last, setLast, day, wk, ci, odd, fo
       } catch (err) { quiet(err); }
     }
     if (!becoming) {
-      /* в пошаговой тренировке «Исправить прошлый подход» — всегда правка: отдых идёт дальше */
-      const live = !ci && s.d === today() && !(extra && extra.edit);
+      const live = !ci && s.d === today();
       updateSets(exercise.id, arr => unmarkSets(arr, i, live, Date.now()));
       if (live && !laterDone(sets, i)) { rewind(exercise.id, i, s.t); setTimeout(() => setHintTick(n => n + 1), BACK_MS + 50); }
       return;
@@ -3981,7 +4065,7 @@ function useSetActions({ st, setSt, sw, cyc, last, setLast, day, wk, ci, odd, fo
   /* убрали добавленный советом пятый подход — в следующие тренировки он тоже не переносится */
   const dropExtra = id => { if (stallRec(st, id).xset && getSets(st.logs, st.cycle, st.week, id).filter(x => !x.wu).length === 5) setSt(p => setStall(p, id, { xset: 0 })); };
   const delSet = id => { const ws = getSets(st.logs, st.cycle, st.week, id), i = ws.length - 1; if (i < 0 || ws[i].wu) return; delSetAt(id, i); if (!ws[i].done) dropExtra(id); };
-  return { updateSets, setMeta, metaOf, toggleDisc, lockProps, setField, ssTrans, ssNext, notDone, toggleDone, mainAction, isNow, doneSt, mainBtn, addSet, delSetAt, swipeBusy, delSet };
+  return { updateSets, setMeta, metaOf, toggleDisc, editDone, setField, ssTrans, ssNext, notDone, toggleDone, mainAction, isNow, doneSt, mainBtn, addSet, delSetAt, swipeBusy, delSet };
 }
 /* Всё, что нужно для показа упражнения: подходы, рекомендация, поля, текущая строка. activeId — упражнение, которое сейчас выполняют */
 function setsView({ st, cyc, wk, isNow, activeId }, e) {
@@ -10180,7 +10264,7 @@ function sugFor(st, e) {
     return { cycle: st.cycle, sets: [], hit: false, base, next: stepDown(base, DL_PCT, e.step), reps: WEEKS[st.week - 1].lo, hi: WEEKS[st.week - 1].hi, kind: 'deload', label: i18t("Deload"), why: i18t("Planned deload week: about 15% lighter than your last working weight.") };
   }
   const s = suggestion(st.logs, st.cycle, st.week, e, dlKeys(st));
-  if (s && s.base > 0 && !isDl(st, st.cycle, st.week) && s.cycle * 10 + st.week < stallRec(st, e.id).cut && cutNow(st, e)) return { ...s, hit: false, next: cutWeight(s.base, e.step), reps: WEEKS[st.week - 1].hi, kind: 'cut', label: RQ('шаг назад', 'step back'), why: RQ('Вес стоял на месте, поэтому на один цикл сбавили 10%. Дальше приложение прибавляет от этого веса.', 'The weight had stalled, so it is 10% lower for one cycle. From here the app builds it up again.') };
+  if (s && s.base > 0 && !isDl(st, st.cycle, st.week) && s.cycle * 10 + (s.week || st.week) < stallRec(st, e.id).cut && cutNow(st, e)) return { ...s, hit: false, next: cutWeight(s.kind === 'est' ? s.next : s.base, e.step), reps: WEEKS[st.week - 1].hi, kind: 'cut', label: RQ('шаг назад', 'step back'), why: RQ('Вес стоял на месте, поэтому на один цикл сбавили 10%. Дальше приложение прибавляет от этого веса.', 'The weight had stalled, so it is 10% lower for one cycle. From here the app builds it up again.') };
   if (!s || !isDl(st, st.cycle, st.week)) return s;
   return { ...s, next: stepDown(s.next, DL_PCT, e.step), kind: 'deload', hit: false, label: i18t("Deload"), why: i18t("Deload: about 15% lighter than usual.") };
 }

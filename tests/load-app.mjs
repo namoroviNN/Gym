@@ -26,7 +26,7 @@ const NAMES = [
   // недели цикла
   'PER_MAXW', 'PER_TYPES', 'PER_PRESETS', 'cloneW', 'normPer', 'PER', 'perFlat', 'WEEKS', 'applyPer', 'NW',
   // подсказка веса
-  'lk', 'prevInfo', 'roundStep', 'stepDown', 'suggestion',
+  'tpl', 'e1rm', 'lk', 'prevInfo', 'lastInfo', 'EST_RIR', 'estWeight', 'roundStep', 'stepDown', 'suggestion',
   // обновление старых данных
   'renameOld', 'migrate',
   // блины на штангу
@@ -59,6 +59,7 @@ const code = [
   // Вместо словарей: английский текст с подстановкой значений.
   "const i18t = (key, v) => key.replace(/\\{\\{\\s*(\\w+)\\s*\\}\\}/g, (m, k) => v && v[k] != null ? String(v[k]) : m);",
   "const LOC = () => 'en-US';",
+  'const RQ = (ru, en) => en;',
   ...NAMES.map(n => declaration(lines, n)),
   'applyPer(null);',
   'return { suggestion, stepDown, renameOld, migrate, parseWorkoutCsv, applyPer, WEEKS, platesFor, normPlates, unmarkSets, canRetick, healSets, lastMark, sleepHours, sleepAvg, fmtD, fE, bodyParts, muscleRest, muscleWeeks, mergeByName, findCopies, reviveEx, dayWorkouts, outDays, UNIT };',

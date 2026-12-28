@@ -126,6 +126,153 @@ test('полный дневник: правка веса, снятая гало�
   assert.deepEqual(errors, []);
 });
 
+test('сделанный подход правят прямо в строке: галочка, дата и отдых остаются', async t => {
+  const { page, errors } = await open(t);
+  await button(page, 'Начать').click();
+  await button(page, 'Полный дневник').click();
+  await page.getByLabel('Рабочий вес').first().fill('60');
+  await button(page, 'Заполнить').first().click();
+  const id = (await page.locator('input[id^="w-"]').first().getAttribute('id')).split('-')[1];
+  const field = (k, i) => page.locator(`#${k}-${id}-${i}`), row = i => field('w', i).locator('xpath=..').getByRole('button', { name: 'Подход выполнен' });
+  await field('r', 2).fill('9');
+  await row(2).click();
+  await row(3).click();
+  await waitSaved(page, enoughDone, 2);
+  const [before, next] = doneSets(await saved(page));
+
+  await field('r', 2).fill('7');
+  await field('rir', 2).fill('0');
+  await field('w', 2).fill('57,5');
+  await field('w', 2).blur();
+  await waitSaved(page, s => doneSets(s)[0].w === '57,5');
+  assert.deepEqual(doneSets(await saved(page)), [{ ...before, w: '57,5', r: '7', rir: 0 }, next]);
+
+  await field('r', 2).fill(''); // стёрли и передумали: прежнее число на месте
+  await field('r', 2).blur();
+  assert.equal(await field('r', 2).inputValue(), '7');
+
+  await field('r', 2).fill('8');
+  await field('r', 2).blur();
+  await waitSaved(page, s => doneSets(s)[0].r === '8');
+  await button(page, 'Отменить').click();
+  await waitSaved(page, s => doneSets(s)[0].r === '7');
+
+  await field('r', 2).fill('70'); // лишний ноль: вопрос тот же, что и при обычном вводе
+  await field('r', 2).blur();
+  await button(page, 'Исправить на 7').click();
+  await waitSaved(page, s => doneSets(s)[0].r === '7');
+
+  await field('r', 2).fill('6'); // галочку сняли, не выходя из поля: число не потерялось
+  await row(2).evaluate(b => b.click());
+  await waitSaved(page, s => enoughDone(s, 1));
+  assert.equal(await field('r', 2).inputValue(), '6');
+  assert.deepEqual(errors, []);
+});
+
+test('пошаговая тренировка: правка любого сделанного подхода вместе с запасом', async t => {
+  const { page, errors } = await open(t);
+  await button(page, 'Начать').click();
+  await button(page, 'Начать тренировку').click();
+  await page.getByLabel('Рабочий вес').fill('40');
+  await button(page, 'Заполнить').click();
+  const doSet = async name => { await button(page, 'Старт').click(); await button(page, name).click(); };
+  for (const name of ['Разминка сделана', 'Разминка сделана', 'Подход сделан', 'Подход сделан']) await doSet(name);
+  await waitSaved(page, enoughDone, 2);
+  const [before, next] = doneSets(await saved(page));
+
+  await button(page, 'Исправить сделанный подход').click();
+  await page.locator('[data-fix="2"]').click(); // первый рабочий, а не последний
+  await page.getByText('Подход 1 из 4: исправьте и сохраните').waitFor();
+  await page.locator('#g-r').fill('7');
+  await button(page, 'Плюс один повтор').click(); // шаг от только что вписанного числа
+  await page.locator('#g-rir').fill('0');
+  await button(page, 'Увеличить запас').click();
+  await button(page, 'Сохранить').click();
+  await page.getByText('Подход 3 из 4').waitFor();
+  await waitSaved(page, s => doneSets(s)[0].rir === 1);
+  assert.deepEqual(doneSets(await saved(page)), [{ ...before, r: '8', rir: 1 }, next]);
+
+  await button(page, 'Исправить сделанный подход').click(); // последнего подхода на самом деле не было
+  await page.locator('[data-fix="3"]').click();
+  await button(page, 'Этот подход я не делал').click();
+  await waitSaved(page, enoughDone, 1);
+  await page.getByText('Подход 2 из 4').waitFor();
+
+  for (let n = 0; n < 3; n++) await doSet('Подход сделан');
+  await waitSaved(page, enoughDone, 4);
+  await button(page, 'План').click(); // законченное упражнение открывается из плана
+  await page.locator('[data-gx]').first().click();
+  await page.locator('[data-fix="5"]').first().click();
+  await page.locator('#g-r').fill('5');
+  await button(page, 'Сохранить').click();
+  await page.locator('[data-guide="plan"]').waitFor();
+  await waitSaved(page, s => doneSets(s)[3].r === '5');
+  assert.equal(doneSets(await saved(page)).length, 4);
+  assert.deepEqual(errors, []);
+});
+
+test('правка сделанного подхода не меняет длительность: ни его, ни того, что идёт сейчас', async t => {
+  const { page, errors } = await open(t);
+  await page.clock.install();
+  await page.reload();
+  await button(page, 'Начать').click();
+  await button(page, 'Начать тренировку').click();
+  await page.getByLabel('Рабочий вес').fill('40');
+  await button(page, 'Заполнить').click();
+  const pass = s => page.clock.runFor(s * 1000), near = (v, n) => assert.ok(v >= n && v <= n + 3, `длительность ${v}, ожидали ${n}`);
+  for (const name of ['Разминка сделана', 'Разминка сделана', 'Подход сделан']) {
+    await button(page, 'Старт').click(); await pass(35);
+    await button(page, name).click(); await pass(150); // правим позже двух минут после отметки
+  }
+  const first = async () => { await pass(1); return doneSets(await saved(page))[0]; };
+  const before = await first();
+  near(before.workDuration, 35);
+
+  await button(page, 'Исправить сделанный подход').click(); await pass(1);
+  await page.locator('[data-fix="2"]').click();
+  await page.locator('#g-r').fill('7');
+  await button(page, 'Увеличить запас').click(); await pass(60); // сколько ни держать правку открытой
+  await button(page, 'Сохранить').click();
+  assert.deepEqual(await first(), { ...before, r: '7', rir: 3 });
+
+  await button(page, 'План').click();
+  await button(page, 'Полный дневник').click(); await pass(1);
+  const id = (await page.locator('input[id^="w-"]').first().getAttribute('id')).split('-')[1];
+  await page.locator(`#main-${id}-3`).click(); await pass(20); // идёт второй подход, правим первый
+  await page.locator(`#r-${id}-2`).fill('6');
+  await page.locator(`#rir-${id}-2`).fill('1');
+  await page.locator(`#rir-${id}-2`).blur(); await pass(20);
+  await page.locator(`#main-${id}-3`).click();
+  assert.deepEqual(await first(), { ...before, r: '6', rir: 1 });
+  near(doneSets(await saved(page))[1].workDuration, 40);
+  assert.deepEqual(errors, []);
+});
+
+test('записана только первая неделя: на следующих вес подставляется сам', async t => {
+  const { page, context, errors } = await open(t);
+  await button(page, 'Начать').click();
+  await button(page, 'Полный дневник').click();
+  await waitSaved(page, s => s.guide === false);
+  const state = await saved(page), id = state.program[0].exercises[0].id;
+  await page.close(); // два открытых окна подхватывают записи друг друга
+  const at = async (cycle, week) => { // тот же дневник, но открыт на другой неделе
+    const p = await context.newPage(), done = { w: '60', r: '12', rir: 2, wu: false, done: true, d: '2026-01-05', t: 1767600000000 };
+    p.on('pageerror', e => errors.push(e.message));
+    await p.addInitScript(([k, v]) => localStorage.setItem(k, v), [KEY, JSON.stringify({ ...state, cycle, week, logs: { [`1|1|${id}`]: { sets: [done, done, done, done] } } })]);
+    await p.goto(url);
+    const out = [];
+    for (const k of ['w', 'r']) out.push(await p.locator(`#${k}-${id}-2`).getAttribute('placeholder'));
+    if (week === 3) await p.locator('[data-plan="est"]').first().click();
+    if (week === 3) await p.getByText('Записей за такую неделю ещё нет', { exact: false }).first().waitFor();
+    await p.close();
+    return out;
+  };
+  assert.deepEqual(await at(1, 2), ['65', '8']);
+  assert.deepEqual(await at(1, 3), ['70', '5']);
+  assert.deepEqual(await at(2, 2), ['65', '8']);
+  assert.deepEqual(errors, []);
+});
+
 test('без интернета приложение открывается с прежними записями', async t => {
   const { page, context, errors } = await open(t, { serviceWorkers: 'allow' });
   await button(page, 'Начать').click();
