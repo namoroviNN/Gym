@@ -7,7 +7,7 @@ const setsText = (sets, u = true) => { /* «47,5 кг × 9 · 9 · 8», при �
 };
 const planChip = (st, sug, light) => {
   if (light) return RQ('Лёгкий день, вес −10%', 'Light day, weight −10%');
-  if (sug.kind === 'up') { const x = '+' + fW(sug.next - sug.base) + '\u00a0' + wLab(); return sug.cycle === st.cycle - 1 ? tpl(RQ('{x} к прошлому циклу', '{x} vs last cycle'), { x }) : tpl(RQ('{x} к циклу {n}', '{x} vs cycle {n}'), { x, n: sug.cycle }); }
+  if (sug.kind === 'up') { const x = '+' + fW(sug.next - sug.base) + '\u00a0' + wLab(); if (sug.week) return tpl(RQ('{x} к неделе {n}', '{x} vs week {n}'), { x, n: sug.week }); return sug.cycle === st.cycle - 1 ? tpl(RQ('{x} к прошлому циклу', '{x} vs last cycle'), { x }) : tpl(RQ('{x} к циклу {n}', '{x} vs cycle {n}'), { x, n: sug.cycle }); }
   if (sug.kind === 'rep') return RQ('+1 повтор', '+1 rep');
   if (sug.kind === 'deload') return sug.label + ' −15%';
   if (sug.kind === 'cut') return RQ('Шаг назад, −10%', 'Step back, −10%');
@@ -23,14 +23,14 @@ function PlanInfo({ e, sug, light, open, onClose }) {
   const kg = light ? Math.max(e.step || 2.5, roundStep(sug.next * 0.9, e.step)) : sug.next, was = setsText(sug.sets || []);
   const row = (a, b) => <div className="flex items-baseline justify-between gap-3"><span className="shrink-0">{a}</span><span className="num t-pri font-semibold text-end">{b}</span></div>;
   return <Reveal open={open}><div data-planinfo="" role="status" onClick={ev => { ev.stopPropagation(); tapClose(ev, onClose); }} className="mt-2.5 rounded-[var(--radius-control)] p-3 bg-[var(--bg-control)] text-[14px] leading-snug t-sec space-y-1">
-    {was && row(i18t("Cycle") + ' ' + sug.cycle, was)}
+    {was && row(i18t("Cycle") + ' ' + sug.cycle + (sug.week ? tpl(RQ(', неделя {n}', ', week {n}'), { n: sug.week }) : ''), was)}
     {row(RQ('Сегодня по плану', 'Planned today'), fW(kg) + '\u00a0' + wLab() + ' × ' + sug.reps)}
     <p className="pt-0.5">{light ? RQ('Вы выбрали облегчённую тренировку.', 'You chose a lighter workout.') : sug.why}</p>
   </div></Reveal>;
 }
 /* Законченное упражнение одной строкой: что сделано и на сколько выросли. Нажатие разворачивает */
 function DoneRow({ sets, sug, name, next, onOpen }) {
-  const ws = sets.filter(x => !x.wu && x.done), best = Math.max(0, ...ws.map(x => num(x.w))), up = sug && (sug.sets || []).length && sug.base > 0 ? best - sug.base : 0, txt = setsText(ws);
+  const ws = sets.filter(x => !x.wu && x.done), best = Math.max(0, ...ws.map(x => num(x.w))), up = sug && sug.kind !== 'est' && (sug.sets || []).length && sug.base > 0 ? best - sug.base : 0, txt = setsText(ws);
   return <h2><button onClick={onOpen} aria-expanded={false} aria-label={i18t("Expand exercise") + ': ' + [name, i18t("Completed"), txt].filter(Boolean).join(', ')} className="enter w-full flex items-center gap-3 px-4 py-3 text-start" style={{ ...tapStyle, minHeight: 68 }}>
     <span className="shrink-0 w-8 h-8 rounded-full flex items-center justify-center" style={{ background: 'var(--accent-soft)', color: 'var(--accent)' }}><Icon n="check" size={18} sw={2.8} /></span>
     <span className="flex-1 min-w-0"><span className="block text-[16px] font-semibold leading-snug break-words" lang={LOC()}>{name}</span>{txt && <span className="num block text-[14px] t-sec leading-snug mt-0.5">{txt}{up > 0.01 && <span className="font-semibold whitespace-nowrap" style={{ color: 'var(--accent)' }}>{'\u2002+' + fW(up)}</span>}</span>}{next && <span className="block text-[13px] t-sec leading-snug mt-0.5">{RQ('Со следующей тренировки: ', 'From the next workout: ') + next}</span>}</span>

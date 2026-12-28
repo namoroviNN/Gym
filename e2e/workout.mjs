@@ -248,6 +248,31 @@ test('правка сделанного подхода не меняет дли�
   assert.deepEqual(errors, []);
 });
 
+test('записана только первая неделя: на следующих вес подставляется сам', async t => {
+  const { page, context, errors } = await open(t);
+  await button(page, 'Начать').click();
+  await button(page, 'Полный дневник').click();
+  await waitSaved(page, s => s.guide === false);
+  const state = await saved(page), id = state.program[0].exercises[0].id;
+  await page.close(); // два открытых окна подхватывают записи друг друга
+  const at = async (cycle, week) => { // тот же дневник, но открыт на другой неделе
+    const p = await context.newPage(), done = { w: '60', r: '12', rir: 2, wu: false, done: true, d: '2026-01-05', t: 1767600000000 };
+    p.on('pageerror', e => errors.push(e.message));
+    await p.addInitScript(([k, v]) => localStorage.setItem(k, v), [KEY, JSON.stringify({ ...state, cycle, week, logs: { [`1|1|${id}`]: { sets: [done, done, done, done] } } })]);
+    await p.goto(url);
+    const out = [];
+    for (const k of ['w', 'r']) out.push(await p.locator(`#${k}-${id}-2`).getAttribute('placeholder'));
+    if (week === 3) await p.locator('[data-plan="est"]').first().click();
+    if (week === 3) await p.getByText('Записей за такую неделю ещё нет', { exact: false }).first().waitFor();
+    await p.close();
+    return out;
+  };
+  assert.deepEqual(await at(1, 2), ['65', '8']);
+  assert.deepEqual(await at(1, 3), ['70', '5']);
+  assert.deepEqual(await at(2, 2), ['65', '8']);
+  assert.deepEqual(errors, []);
+});
+
 test('без интернета приложение открывается с прежними записями', async t => {
   const { page, context, errors } = await open(t, { serviceWorkers: 'allow' });
   await button(page, 'Начать').click();

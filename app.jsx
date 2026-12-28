@@ -1101,11 +1101,31 @@ function prevInfo(logs, c, w, id, dl) {
   }
   return null;
 }
+/* Последняя запись упражнения до этой недели, на какой бы неделе она ни была. Замена, облегчённая тренировка и разгрузка не считаются */
+function lastInfo(logs, c, w, id, dl) {
+  const cur = +c * 10 + +w; let best = null;
+  Object.keys(logs).forEach(k => {
+    const p = k.split('|'), sc = +p[0] * 10 + +p[1]; if (p[2] !== id || !(sc < cur) || (best && sc <= best.sc)) return;
+    const e = logs[k], wk = WEEKS[+p[1] - 1]; if (!e || e.sub || e.light || (dl && dl.has(p[0] + '|' + p[1])) || (wk && wk.type === 'deload')) return;
+    const sets = (e.sets || []).filter(s => s.done && !s.wu && num(s.w) > 0 && num(s.r) > 0);
+    if (sets.length) best = { sc, cycle: +p[0], week: +p[1], sets };
+  });
+  return best;
+}
+/* Эту неделю цикла ещё не записывали (пропустили или дошли впервые): вес прошлой тренировки пересчитываем под повторы этой недели.
+   Сила — расчётный максимум подходов с самым большим весом вместе с запасом; цель — середина диапазона с запасом 2, округление вниз до шага */
+const EST_RIR = 2, EST_REPS = 15;
+function estWeight(sets, lo, hi, step) {
+  const base = Math.max(...sets.map(x => num(x.w))), top = sets.filter(x => num(x.w) === base), reps = Math.round((lo + hi) / 2), q = step > 0 ? step : 2.5;
+  const max = top.reduce((t, x) => t + e1rm(base, Math.min(EST_REPS, num(x.r) + (typeof x.rir === 'number' ? x.rir : EST_RIR))), 0) / top.length;
+  const v = max / (1 + Math.min(EST_REPS, reps + EST_RIR) / 30), down = Math.round(Math.floor(v / q + 1e-6) * q * 100) / 100;
+  return { base, reps, next: v >= base ? Math.max(base, down) : down || base };
+}
 const roundStep = (v, k) => { const q = k > 0 ? k : 2.5; return Math.round(Math.round(v / q) * q * 100) / 100; };
 /* Снизить вес до доли k с округлением до шага. Малый вес при крупном шаге округлился бы до нуля: тогда вес остаётся прежним */
 const stepDown = (v, k, step) => roundStep(v * k, step) || v;
 function suggestion(logs, c, w, exercise, dl) {
-  const p = prevInfo(logs, c, w, exercise.id, dl);
+  let p = prevInfo(logs, c, w, exercise.id, dl);
   const wkc = WEEKS[w - 1], lo = wkc.lo, hi = wkc.hi, step = exercise.step;
   let peak = 0;
   let lastW = NW(); while (lastW > 1 && WEEKS[lastW - 1].type === 'deload') lastW--;
@@ -1114,7 +1134,16 @@ function suggestion(logs, c, w, exercise, dl) {
     const l3 = logs[lk(c - 1, lastW, exercise.id)] || {}, e3 = (l3.sub || l3.light ? [] : (l3.sets || [])).filter(x => x.done && !x.wu && num(x.w) > 0 && num(x.r) > 0);
     if (e3.length) peak = Math.max(...e3.map(x => num(x.w)));
   }
-  if (!p && !peak) return null;
+  if (!p && !peak) {
+    p = lastInfo(logs, c, w, exercise.id, dl);
+    if (!p) return null;
+    const from = WEEKS[p.week - 1];
+    /* диапазон той недели такой же — ниже сработает обычная прогрессия, иначе пересчёт */
+    if (!from || from.lo !== lo || from.hi !== hi) {
+      const x = estWeight(p.sets, lo, hi, step);
+      return { cycle: p.cycle, week: p.week, sets: p.sets, hit: false, base: x.base, next: x.next, reps: x.reps, hi, kind: 'est', label: tpl(RQ('Вес под {a}–{b} повт.', 'Weight for {a}–{b} reps'), { a: lo, b: hi }), why: tpl(RQ('Записей за такую неделю ещё нет. Вес рассчитан по последней тренировке: столько, чтобы сделать {r} повт. и оставить запас 2.', 'There is no record for this week of the cycle yet. The weight is worked out from your last workout: enough for {r} reps with 2 left in reserve.'), { r: x.reps }) };
+    }
+  }
   if (!p) {
     const next = stepDown(peak, 0.925, step);
     return { cycle: c - 1, sets: [], hit: false, base: peak, next, reps: lo, hi, kind: 'start', label: i18t("Cycle start"), why: i18t("Cycle start: 5–10% below the week 3 peak ({{w}} {{u}}).", { w: fW(peak), u: wLab() }) };
@@ -1142,7 +1171,7 @@ function suggestion(logs, c, w, exercise, dl) {
     const cap = stepDown(peak, 0.95, step);
     if (next > cap) { next = cap; kind = 'start'; label = i18t("Cycle start"); rp = lo; why = i18t("Cycle start: 5–10% below the week 3 peak ({{w}} {{u}}).", { w: fW(peak), u: wLab() }); }
   }
-  return { cycle: p.cycle, sets: p.sets, hit: kind === 'up', base, next, reps: rp, hi, kind, label, why };
+  return { cycle: p.cycle, week: p.week, sets: p.sets, hit: kind === 'up', base, next, reps: rp, hi, kind, label, why };
 }
 
 /* ---------- Секундомер ---------- */
@@ -3136,7 +3165,7 @@ const setsText = (sets, u = true) => { /* «47,5 кг × 9 · 9 · 8», при �
 };
 const planChip = (st, sug, light) => {
   if (light) return RQ('Лёгкий день, вес −10%', 'Light day, weight −10%');
-  if (sug.kind === 'up') { const x = '+' + fW(sug.next - sug.base) + '\u00a0' + wLab(); return sug.cycle === st.cycle - 1 ? tpl(RQ('{x} к прошлому циклу', '{x} vs last cycle'), { x }) : tpl(RQ('{x} к циклу {n}', '{x} vs cycle {n}'), { x, n: sug.cycle }); }
+  if (sug.kind === 'up') { const x = '+' + fW(sug.next - sug.base) + '\u00a0' + wLab(); if (sug.week) return tpl(RQ('{x} к неделе {n}', '{x} vs week {n}'), { x, n: sug.week }); return sug.cycle === st.cycle - 1 ? tpl(RQ('{x} к прошлому циклу', '{x} vs last cycle'), { x }) : tpl(RQ('{x} к циклу {n}', '{x} vs cycle {n}'), { x, n: sug.cycle }); }
   if (sug.kind === 'rep') return RQ('+1 повтор', '+1 rep');
   if (sug.kind === 'deload') return sug.label + ' −15%';
   if (sug.kind === 'cut') return RQ('Шаг назад, −10%', 'Step back, −10%');
@@ -3152,14 +3181,14 @@ function PlanInfo({ e, sug, light, open, onClose }) {
   const kg = light ? Math.max(e.step || 2.5, roundStep(sug.next * 0.9, e.step)) : sug.next, was = setsText(sug.sets || []);
   const row = (a, b) => <div className="flex items-baseline justify-between gap-3"><span className="shrink-0">{a}</span><span className="num t-pri font-semibold text-end">{b}</span></div>;
   return <Reveal open={open}><div data-planinfo="" role="status" onClick={ev => { ev.stopPropagation(); tapClose(ev, onClose); }} className="mt-2.5 rounded-[var(--radius-control)] p-3 bg-[var(--bg-control)] text-[14px] leading-snug t-sec space-y-1">
-    {was && row(i18t("Cycle") + ' ' + sug.cycle, was)}
+    {was && row(i18t("Cycle") + ' ' + sug.cycle + (sug.week ? tpl(RQ(', неделя {n}', ', week {n}'), { n: sug.week }) : ''), was)}
     {row(RQ('Сегодня по плану', 'Planned today'), fW(kg) + '\u00a0' + wLab() + ' × ' + sug.reps)}
     <p className="pt-0.5">{light ? RQ('Вы выбрали облегчённую тренировку.', 'You chose a lighter workout.') : sug.why}</p>
   </div></Reveal>;
 }
 /* Законченное упражнение одной строкой: что сделано и на сколько выросли. Нажатие разворачивает */
 function DoneRow({ sets, sug, name, next, onOpen }) {
-  const ws = sets.filter(x => !x.wu && x.done), best = Math.max(0, ...ws.map(x => num(x.w))), up = sug && (sug.sets || []).length && sug.base > 0 ? best - sug.base : 0, txt = setsText(ws);
+  const ws = sets.filter(x => !x.wu && x.done), best = Math.max(0, ...ws.map(x => num(x.w))), up = sug && sug.kind !== 'est' && (sug.sets || []).length && sug.base > 0 ? best - sug.base : 0, txt = setsText(ws);
   return <h2><button onClick={onOpen} aria-expanded={false} aria-label={i18t("Expand exercise") + ': ' + [name, i18t("Completed"), txt].filter(Boolean).join(', ')} className="enter w-full flex items-center gap-3 px-4 py-3 text-start" style={{ ...tapStyle, minHeight: 68 }}>
     <span className="shrink-0 w-8 h-8 rounded-full flex items-center justify-center" style={{ background: 'var(--accent-soft)', color: 'var(--accent)' }}><Icon n="check" size={18} sw={2.8} /></span>
     <span className="flex-1 min-w-0"><span className="block text-[16px] font-semibold leading-snug break-words" lang={LOC()}>{name}</span>{txt && <span className="num block text-[14px] t-sec leading-snug mt-0.5">{txt}{up > 0.01 && <span className="font-semibold whitespace-nowrap" style={{ color: 'var(--accent)' }}>{'\u2002+' + fW(up)}</span>}</span>}{next && <span className="block text-[13px] t-sec leading-snug mt-0.5">{RQ('Со следующей тренировки: ', 'From the next workout: ') + next}</span>}</span>
@@ -10235,7 +10264,7 @@ function sugFor(st, e) {
     return { cycle: st.cycle, sets: [], hit: false, base, next: stepDown(base, DL_PCT, e.step), reps: WEEKS[st.week - 1].lo, hi: WEEKS[st.week - 1].hi, kind: 'deload', label: i18t("Deload"), why: i18t("Planned deload week: about 15% lighter than your last working weight.") };
   }
   const s = suggestion(st.logs, st.cycle, st.week, e, dlKeys(st));
-  if (s && s.base > 0 && !isDl(st, st.cycle, st.week) && s.cycle * 10 + st.week < stallRec(st, e.id).cut && cutNow(st, e)) return { ...s, hit: false, next: cutWeight(s.base, e.step), reps: WEEKS[st.week - 1].hi, kind: 'cut', label: RQ('шаг назад', 'step back'), why: RQ('Вес стоял на месте, поэтому на один цикл сбавили 10%. Дальше приложение прибавляет от этого веса.', 'The weight had stalled, so it is 10% lower for one cycle. From here the app builds it up again.') };
+  if (s && s.base > 0 && !isDl(st, st.cycle, st.week) && s.cycle * 10 + (s.week || st.week) < stallRec(st, e.id).cut && cutNow(st, e)) return { ...s, hit: false, next: cutWeight(s.kind === 'est' ? s.next : s.base, e.step), reps: WEEKS[st.week - 1].hi, kind: 'cut', label: RQ('шаг назад', 'step back'), why: RQ('Вес стоял на месте, поэтому на один цикл сбавили 10%. Дальше приложение прибавляет от этого веса.', 'The weight had stalled, so it is 10% lower for one cycle. From here the app builds it up again.') };
   if (!s || !isDl(st, st.cycle, st.week)) return s;
   return { ...s, next: stepDown(s.next, DL_PCT, e.step), kind: 'deload', hit: false, label: i18t("Deload"), why: i18t("Deload: about 15% lighter than usual.") };
 }
