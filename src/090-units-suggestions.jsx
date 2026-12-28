@@ -125,13 +125,20 @@ function lastInfo(logs, c, w, id, dl) {
   return best;
 }
 /* Эту неделю цикла ещё не записывали (пропустили или дошли впервые): вес прошлой тренировки пересчитываем под повторы этой недели.
-   Сила — расчётный максимум подходов с самым большим весом вместе с запасом; цель — середина диапазона с запасом 2, округление вниз до шага */
+   Сила — расчётный максимум подходов с самым большим весом вместе с запасом; цель — середина диапазона с запасом 2, округление вниз до шага.
+   Повторов стало меньше, а вес после округления не вырос — тренировка вышла бы легче прошлой. Тогда прибавляем шаг, если с ним выходит
+   хотя бы нижняя граница и повтор в запасе; не выходит (шаг слишком крупный) — вес прежний, а повторов больше середины */
 const EST_RIR = 2, EST_REPS = 15;
 function estWeight(sets, lo, hi, step) {
   const base = Math.max(...sets.map(x => num(x.w))), top = sets.filter(x => num(x.w) === base), reps = Math.round((lo + hi) / 2), q = step > 0 ? step : 2.5;
   const max = top.reduce((t, x) => t + e1rm(base, Math.min(EST_REPS, num(x.r) + (typeof x.rir === 'number' ? x.rir : EST_RIR))), 0) / top.length;
   const v = max / (1 + Math.min(EST_REPS, reps + EST_RIR) / 30), down = Math.round(Math.floor(v / q + 1e-6) * q * 100) / 100;
-  return { base, reps, next: v >= base ? Math.max(base, down) : down || base };
+  const next = v >= base ? Math.max(base, down) : down || base, can = kg => Math.floor((max / kg - 1) * 30 + 1e-6); /* can — сколько повторов по силам */
+  if (next > base || reps >= Math.min(...top.map(x => num(x.r)))) return { base, reps, next, rir: EST_RIR };
+  const more = Math.round((base + q) * 100) / 100, r = Math.min(reps, can(more) - 1);
+  if (r >= lo) return { base, reps: r, next: more, rir: Math.min(EST_RIR, can(more) - r) };
+  const same = Math.min(hi, Math.max(reps, can(base) - 1));
+  return { base, reps: same, next: base, rir: Math.max(0, Math.min(EST_RIR, can(base) - same)) };
 }
 const roundStep = (v, k) => { const q = k > 0 ? k : 2.5; return Math.round(Math.round(v / q) * q * 100) / 100; };
 /* Снизить вес до доли k с округлением до шага. Малый вес при крупном шаге округлился бы до нуля: тогда вес остаётся прежним */
@@ -153,7 +160,7 @@ function suggestion(logs, c, w, exercise, dl) {
     /* диапазон той недели такой же — ниже сработает обычная прогрессия, иначе пересчёт */
     if (!from || from.lo !== lo || from.hi !== hi) {
       const x = estWeight(p.sets, lo, hi, step);
-      return { cycle: p.cycle, week: p.week, sets: p.sets, hit: false, base: x.base, next: x.next, reps: x.reps, hi, kind: 'est', label: tpl(RQ('Вес под {a}–{b} повт.', 'Weight for {a}–{b} reps'), { a: lo, b: hi }), why: tpl(RQ('Записей за такую неделю ещё нет. Вес рассчитан по последней тренировке: столько, чтобы сделать {r} повт. и оставить запас 2.', 'There is no record for this week of the cycle yet. The weight is worked out from your last workout: enough for {r} reps with 2 left in reserve.'), { r: x.reps }) };
+      return { cycle: p.cycle, week: p.week, sets: p.sets, hit: false, base: x.base, next: x.next, reps: x.reps, hi, kind: 'est', label: tpl(RQ('Вес под {a}–{b} повт.', 'Weight for {a}–{b} reps'), { a: lo, b: hi }), why: tpl(RQ('Записей за такую неделю ещё нет. Вес рассчитан по последней тренировке: столько, чтобы сделать {r} повт. и оставить запас {z}.', 'There is no record for this week of the cycle yet. The weight is worked out from your last workout: enough for {r} reps with {z} left in reserve.'), { r: x.reps, z: x.rir }) };
     }
   }
   if (!p) {

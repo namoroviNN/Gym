@@ -127,8 +127,20 @@ describe('suggestion: такой недели цикла ещё не было', 
     assert.equal(suggestion({ '2|2|e1': log([set(60, 8)]) }, 1, 2, EX), null);
   });
 
-  test('подходы без запаса дают меньший вес, но не ниже прежнего', () => {
-    assert.equal(suggestion({ '1|1|e1': log([set(60, 10, 0)]) }, 1, 2, EX).next, 60);
+  test('тяжёлая первая неделя: повторов меньше, но вес всё равно прибавляется', () => {
+    const plan = (rir, ex = EX) => { const s = suggestion({ '1|1|e1': log(Array(4).fill(set(50, 10, rir))) }, 1, 2, ex); return [s.next, s.reps]; };
+    assert.deepEqual(plan(2), [52.5, 8]);
+    assert.deepEqual(plan(1), [52.5, 8]);
+    assert.deepEqual(plan(0), [52.5, 7]);
+    // шаг слишком крупный: вес прежний, зато повторов столько, чтобы не стало легче
+    assert.deepEqual(plan(1, { ...EX, step: 10 }), [50, 9]);
+  });
+
+  test('когда повторов на неделе меньше, план никогда не легче прошлой тренировки', () => {
+    for (const w of [8, 20, 50, 100]) for (const r of [9, 10, 12]) for (const rir of [0, 1, 2, 3]) for (const step of [1.25, 2.5, 5, 10]) {
+      const s = suggestion({ '1|1|e1': log([set(w, r, rir)]) }, 1, 3, { ...EX, step });
+      assert.ok(s.next > w || s.reps === 6, `${w}×${r}, запас ${rir}, шаг ${step}: ${s.next}×${s.reps}`);
+    }
   });
 
   test('повторов стало больше: вес ниже, но не ноль', () => {
