@@ -144,6 +144,15 @@ function useSetActions({ st, setSt, sw, cyc, last, setLast, day, wk, ci, odd, fo
     }
     return null;
   };
+  /* суперсет разъединили во время перехода: это уже обычный отдых, и ведёт он к следующему подходу по порядку */
+  useLayoutEffect(() => {
+    const t = cyc.target;
+    if (!cyc.trans || !t || cyc.phase === 'work' || !day.exercises.some(x => x.id === t.id)) return;
+    const p = last || lastMark(day.exercises, setsNow, today()), run = ssRunOf(day.exercises, t.id);
+    if (!p || (run && run.some(x => x.id === p.id))) return;
+    const q = nextTarget(p, p.i);
+    if (q) cyc.aim(q);
+  });
   const buzz = pat => { try { if (navigator.vibrate) navigator.vibrate(pat); } catch (e) { quiet(e); } };
   /* новое упражнение с весом нельзя записать пустым: сначала вес (или «Пропустить» в вопросе о весе) */
   const needW = e => { const l = libFor(e), ent = st.logs[lk(st.cycle, st.week, e.id)]; return !!l && l.eq !== 'body' && !(ent && ent.sub) && !startSkip[e.id] && !getSets(st.logs, st.cycle, st.week, e.id).some(x => num(x.w) > 0) && !Object.keys(st.logs).some(k => k.split('|')[2] === e.id && anyDoneLog(st.logs[k])); };
