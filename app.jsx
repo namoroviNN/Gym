@@ -243,7 +243,7 @@ const SET_FS = 'max(var(--fld),clamp(16px,4.6vw,17px))', SET_FS_F = 'max(var(--f
 /* Колонки строки подхода. Вес не уже, чем нужно числу «102,5» при этом размере цифр: место отдают повторы */
 const setCols = (n, fs, rir, ok) => n + ' minmax(calc(' + fs + '*2.95 + 6px),1fr) minmax(0,1fr) ' + rir + ' ' + ok;
 const SET_COLS = setCols('clamp(26px,8vw,32px)', SET_FS, 'clamp(42px,13vw,56px)', '48px'), SET_COLS_F = setCols('clamp(28px,8vw,36px)', SET_FS_F, 'clamp(44px,14vw,64px)', 'clamp(48px,15vw,56px)');
-const APP = { version: '2.2.1', dev: 'DgrD otrYAd', email: 'borys.horlynskyi@gmail.com', tg: 'namorovin' };
+const APP = { version: '2.2.2', dev: 'DgrD otrYAd', email: 'borys.horlynskyi@gmail.com', tg: 'namorovin' };
 const hostedPages = () => { try { return !!document.querySelector('link[rel="manifest"]') && /^https?:$/.test(window.location.protocol); } catch (e) { return false; } };
 const copyText = async t => { try { await navigator.clipboard.writeText(t); return true; } catch (e) { return false; } };
 /* ---------- Журнал ошибок: только на устройстве, без записей о тренировках. Пишет window.__logErr из index.html (работает и до запуска приложения) ---------- */
@@ -4042,6 +4042,15 @@ function useSetActions({ st, setSt, sw, cyc, last, setLast, day, wk, ci, odd, fo
     }
     return null;
   };
+  /* суперсет разъединили во время перехода: это уже обычный отдых, и ведёт он к следующему подходу по порядку */
+  useLayoutEffect(() => {
+    const t = cyc.target;
+    if (!cyc.trans || !t || cyc.phase === 'work' || !day.exercises.some(x => x.id === t.id)) return;
+    const p = last || lastMark(day.exercises, setsNow, today()), run = ssRunOf(day.exercises, t.id);
+    if (!p || (run && run.some(x => x.id === p.id))) return;
+    const q = nextTarget(p, p.i);
+    if (q) cyc.aim(q);
+  });
   const buzz = pat => { try { if (navigator.vibrate) navigator.vibrate(pat); } catch (e) { quiet(e); } };
   /* новое упражнение с весом нельзя записать пустым: сначала вес (или «Пропустить» в вопросе о весе) */
   const needW = e => { const l = libFor(e), ent = st.logs[lk(st.cycle, st.week, e.id)]; return !!l && l.eq !== 'body' && !(ent && ent.sub) && !startSkip[e.id] && !getSets(st.logs, st.cycle, st.week, e.id).some(x => num(x.w) > 0) && !Object.keys(st.logs).some(k => k.split('|')[2] === e.id && anyDoneLog(st.logs[k])); };

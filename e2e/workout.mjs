@@ -332,6 +332,43 @@ test('рекорд и цель пересчитываются после пра�
   assert.deepEqual(errors, []);
 });
 
+for (const reopened of [false, true]) test('суперсет убрали во время перехода: дальше обычный отдых в том же упражнении' + (reopened ? ', даже если приложение открыли заново' : ''), async t => {
+  const { page: first, context, errors } = await open(t);
+  await button(first, 'Начать').click();
+  await button(first, 'Полный дневник').click();
+  await waitSaved(first, s => s.guide === false);
+  const s = await saved(first);
+  await first.close(); // два открытых окна подхватывают записи друг друга
+  const [a, b] = s.program[0].exercises, set = { w: '60', r: '9', rir: 2, wu: false, done: false, d: null };
+  a.ss = b.ss = 'ss1';
+  s.logs = Object.fromEntries([a, b].map(e => [`${s.cycle}|${s.week}|${e.id}`, { sets: [set, set, set] }]));
+  const page = await context.newPage();
+  page.on('pageerror', e => errors.push(e.message));
+  await page.addInitScript(([k, v]) => { if (!sessionStorage.seeded) { sessionStorage.seeded = 1; localStorage.setItem(k, v); } }, [KEY, JSON.stringify(s)]);
+  await page.goto(url);
+  const target = () => page.evaluate(() => { const c = JSON.parse(localStorage.getItem('smart-training-diary-cycle')); return [c.target.id, c.target.i, c.trans]; });
+  await page.locator(`#main-${a.id}-0`).click();
+  await page.locator(`#main-${a.id}-0`).click();
+  const pill = page.locator('[data-rest]');
+  await pill.getByText('переход', { exact: true }).waitFor();
+  assert.deepEqual(await target(), [b.id, 0, true]);
+  await waitSaved(page, enoughDone, 1);
+  if (reopened) { await page.reload(); await pill.getByText('переход', { exact: true }).waitFor(); }
+
+  await button(page, 'Убрать из суперсета').first().click();
+  await pill.getByText('отдых', { exact: true }).waitFor();
+  assert.equal(await page.getByText(/^переход/i).count(), 0, 'слова «Переход» на экране нет');
+  assert.deepEqual(await target(), [a.id, 1, false]);
+  await page.waitForTimeout(1100);
+  if (process.env.SHOT_SS) await page.screenshot({ path: process.env.SHOT_SS });
+  await page.locator(`#main-${a.id}-1`).click();
+  await page.locator(`#main-${a.id}-1`).click();
+  await waitSaved(page, enoughDone, 2);
+  const x = doneSets(await saved(page))[1];
+  assert.ok(x.rest > 0 && !x.trans, 'пауза записана как отдых');
+  assert.deepEqual(errors, []);
+});
+
 test('без интернета приложение открывается с прежними записями', async t => {
   const { page, context, errors } = await open(t, { serviceWorkers: 'allow' });
   await button(page, 'Начать').click();
